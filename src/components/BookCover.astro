@@ -3,9 +3,9 @@ import { clothColour, clothTextColour } from '../lib/site';
 import type { Book } from '../lib/types';
 
 /**
- * A book cover: the uploaded image when there is one, otherwise a
- * flat colour-block placeholder in one of six flagship colours
- * chosen by hashing the title. Never a gradient blob.
+ * A book cover. Use the uploaded image if the image exists. If
+ * no image exists, use a solid color block. The title selects 1
+ * of 6 colors.
  */
 interface Props {
   book: Book;
@@ -17,7 +17,7 @@ const { book, coverUrl } = Astro.props;
 <div class="book-cover">
   {
     coverUrl ? (
-      <img src={coverUrl} alt={book.cover_image_alt || `Cover of ${book.title}`} loading="lazy" />
+      <img src={coverUrl} alt={book.cover_image_alt || `Cover image for ${book.title}`} loading="lazy" />
     ) : (
       <div class="cloth-cover" style={`background:${clothColour(book.title)};color:${clothTextColour(clothColour(book.title))}`} aria-hidden="true">
         <div class="cloth-frame">

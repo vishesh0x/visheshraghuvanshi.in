@@ -1,12 +1,13 @@
 /**
- * The site logo: a clean generic mark by default, changeable in
- * dashboard Settings without touching code.
+ * The site logo uses a generic mark by default. The owner can
+ * change the logo in dashboard Settings. The owner does not change code.
  *
- * Choices: an initial in a rounded square (the default), an initial
- * in a circle, an asterisk, a plain wordmark, or an uploaded image
- * stored in R2. A custom letter or short text can replace the
- * initial. The same helpers drive the navbar, footer, dashboard,
- * favicon and the social preview fallback, so they never drift.
+ * The choices are an initial in a rounded square, an initial in a
+ * circle, an asterisk, a plain wordmark, and an uploaded image in
+ * R2. The rounded square is the default. A custom letter or short
+ * text can replace the initial. The same helpers control the
+ * navbar, the footer, the dashboard, the favicon, and the social
+ * preview image. The parts then match.
  */
 import { mediaUrl } from './images';
 import type { LogoPreset, SiteSettings } from './types';
@@ -32,12 +33,12 @@ type LogoSettings = Pick<
   'display_name' | 'logo_preset' | 'logo_image_key' | 'logo_text'
 >;
 
-/** True when the uploaded image should actually be shown. */
+/** The function returns true if the site must show the uploaded image. */
 export function logoUsesUpload(settings: LogoSettings): boolean {
   return settings.logo_preset === 'upload' && settings.logo_image_key.trim() !== '';
 }
 
-/** Short text inside the square or circle mark. */
+/** The function gives the short text in the square mark or the circle mark. */
 export function logoMarkText(settings: LogoSettings): string {
   const custom = settings.logo_text.trim();
   if (custom) return custom.slice(0, 3);
@@ -45,7 +46,7 @@ export function logoMarkText(settings: LogoSettings): string {
   return (initial || 'Y').toUpperCase();
 }
 
-/** Text for the plain wordmark preset. */
+/** The function gives the text for the plain wordmark preset. */
 export function logoWordmarkText(settings: LogoSettings): string {
   return settings.logo_text.trim() || settings.display_name.trim() || 'Your Name';
 }
@@ -58,7 +59,7 @@ function escapeXml(value: string): string {
     .replaceAll('"', '&quot;');
 }
 
-/** Standalone SVG for the chosen mark, used as the favicon. */
+/** The function gives a standalone SVG for the mark. The site uses the SVG as the favicon. */
 export function logoSvg(settings: LogoSettings): string {
   const ink = '#171512';
   const paper = '#FAFAF7';
@@ -96,8 +97,9 @@ export function logoSvg(settings: LogoSettings): string {
 }
 
 /**
- * Favicon href: the uploaded image when one is chosen, otherwise a
- * generated SVG data URI for the preset, so the tab icon always
+ * The function gives the favicon href. The href gives the uploaded
+ * image if the owner selected the image. The href gives a generated
+ * SVG data URI for a preset in other cases. The tab icon then
  * matches the logo in Settings.
  */
 export function logoFaviconHref(settings: LogoSettings): string {
@@ -108,8 +110,9 @@ export function logoFaviconHref(settings: LogoSettings): string {
 }
 
 /**
- * Social preview fallback when a page has no image of its own: the
- * uploaded logo, or the generated poster at /og.svg.
+ * The function gives a social preview image for a page with no
+ * image. The function gives the uploaded logo or the generated
+ * image at /og.svg.
  */
 export function logoOgImage(settings: LogoSettings): string {
   if (logoUsesUpload(settings)) {

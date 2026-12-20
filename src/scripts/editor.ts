@@ -1,9 +1,9 @@
 /**
- * Generic dashboard editor: list plus form for one collection.
- * Explicit save, inline errors, demo chips and filters, search,
- * keyboard reorder, image upload to R2, ladder steps, rating input.
- * Pages supply the field definitions; this drives the DOM skeleton
- * rendered by src/components/EditorShell.astro.
+ * The generic dashboard editor shows a list and a form for 1 collection.
+ * The editor controls save actions, field errors, demo marks, filters,
+ * search, order buttons, R2 image uploads, steps, and ratings. Each page
+ * gives the field definitions. The editor controls the DOM structure
+ * from src/components/EditorShell.astro.
  */
 import {
   ApiError,
@@ -86,7 +86,7 @@ export function initEditor(config: EditorConfig): void {
   const adminPath = `/api/admin/${config.collection}`;
 
   // ---------------------------------------------------------------
-  // Form construction
+  // Form structure
   // ---------------------------------------------------------------
   function fieldHtml(field: FieldDef): string {
     const hint = field.hint ? `<p class="hint">${escapeHtml(field.hint)}</p>` : '';
@@ -108,19 +108,19 @@ export function initEditor(config: EditorConfig): void {
         return `<div class="field"><span class="field-label" id="f-${field.name}-label">${escapeHtml(field.label)}</span><div class="rating-input" role="radiogroup" aria-labelledby="f-${field.name}-label" data-rating>${[1, 2, 3, 4, 5]
           .map(
             (star) =>
-              `<button type="button" role="radio" aria-checked="false" aria-label="${star} of 5" data-star="${star}">${icon('star', 26)}</button>`,
+              `<button type="button" role="radio" aria-checked="false" aria-label="Rating ${star} of 5" data-star="${star}">${icon('star', 26)}</button>`,
           )
-          .join('')}<button type="button" class="btn btn-text" data-rating-clear style="min-height:44px">No rating</button></div>${hint}</div>`;
+          .join('')}<button type="button" class="btn btn-text" data-rating-clear style="min-height:44px">Remove the rating</button></div>${hint}</div>`;
       case 'ladder':
-        return `<div class="field"><span class="field-label">${escapeHtml(field.label)}</span><div class="ladder-editor" data-ladder></div><button class="btn btn-quiet" type="button" data-ladder-add style="margin-top:10px">${icon('plus', 17)} Add a rung</button>${hint}</div>`;
+        return `<div class="field"><span class="field-label">${escapeHtml(field.label)}</span><div class="ladder-editor" data-ladder></div><button class="btn btn-quiet" type="button" data-ladder-add style="margin-top:10px">${icon('plus', 17)} Add a step</button>${hint}</div>`;
       case 'image':
         return `<div class="field upload-field" data-image-field="${field.name}"><span class="field-label">${escapeHtml(field.label)}</span>
-          <label class="drop" data-drop>${icon('upload', 28)}<span>Drop an image here, or click to choose</span><span class="meta">JPEG, PNG, WebP, GIF, AVIF or SVG, up to 10 MB</span><input type="file" accept="image/*" data-file /></label>
+          <label class="drop" data-drop>${icon('upload', 28)}<span>Put an image in this area. Or select the area to choose an image.</span><span class="meta">Use a JPEG, PNG, WebP, GIF, AVIF, or SVG image. The maximum size is 10 MB.</span><input type="file" accept="image/*" data-file /></label>
           <div class="upload-preview" data-preview>
-            <span class="print"><span class="tape" aria-hidden="true"></span><img alt="Uploaded image preview" data-preview-img /></span>
+            <span class="print"><span class="tape" aria-hidden="true"></span><img alt="Preview of the uploaded image" data-preview-img /></span>
             <span class="upload-actions">
-              <button class="btn btn-quiet" type="button" data-image-replace>${icon('refresh', 17)} Replace</button>
-              <button class="btn btn-text" type="button" data-image-remove>Remove image</button>
+              <button class="btn btn-quiet" type="button" data-image-replace>${icon('refresh', 17)} Replace the image</button>
+              <button class="btn btn-text" type="button" data-image-remove>Remove the image</button>
             </span>
           </div>${hint}</div>`;
       default:
@@ -231,12 +231,12 @@ export function initEditor(config: EditorConfig): void {
     const row = document.createElement('div');
     row.className = 'ladder-row';
     row.innerHTML = `
-      <label class="checkbox-field" title="Rung done">
-        <input type="checkbox" data-ladder-done ${done ? 'checked' : ''} aria-label="Rung done" />
+      <label class="checkbox-field" title="Step is complete">
+        <input type="checkbox" data-ladder-done ${done ? 'checked' : ''} aria-label="Step is complete" />
         ${checkboxDraw()}
       </label>
-      <input type="text" data-ladder-label placeholder="A smaller step" value="${escapeHtml(label)}" aria-label="Rung label" />
-      <button class="icon-button" type="button" data-ladder-remove aria-label="Remove rung">${icon('x', 19)}</button>`;
+      <input type="text" data-ladder-label placeholder="Write a small step." value="${escapeHtml(label)}" aria-label="Step text" />
+      <button class="icon-button" type="button" data-ladder-remove aria-label="Remove the step">${icon('x', 19)}</button>`;
     row.querySelector('[data-ladder-remove]')?.addEventListener('click', () => {
       row.remove();
       markDirty();
@@ -250,18 +250,18 @@ export function initEditor(config: EditorConfig): void {
     )!;
     const drop = fieldEl.querySelector<HTMLElement>('[data-drop]')!;
     const original = drop.innerHTML;
-    drop.innerHTML = `${icon('spinner', 28)}<span>Uploading</span>`;
+    drop.innerHTML = `${icon('spinner', 28)}<span>The system uploads the image.</span>`;
     try {
       const result = await apiUpload<{ key: string }>(file, field.folder ?? 'misc');
       imageKeys[field.name] = result.key;
       paintImageField(field.name);
       markDirty();
-      toast('Image uploaded. Save to keep it on this entry.');
+      toast('The system uploaded the image. Save the entry to keep the image.');
     } catch (error) {
       showFormError(message, error);
     } finally {
       drop.innerHTML = original;
-      // The file input was replaced with the drop contents; rewire it.
+      // The system replaced the file input. The code connects the new input again.
       wireImageInput(field);
     }
   }
@@ -299,7 +299,7 @@ export function initEditor(config: EditorConfig): void {
   }
 
   // ---------------------------------------------------------------
-  // Values in and out
+  // Form values
   // ---------------------------------------------------------------
   function fillForm(item: any | null): void {
     clearFieldErrors(form);
@@ -336,9 +336,9 @@ export function initEditor(config: EditorConfig): void {
     }
     draftNote.textContent = item
       ? item.is_demo
-        ? 'Demo entry. Saving makes it yours.'
+        ? 'This entry is a demo entry. Save the entry to keep the entry.'
         : ''
-      : 'New entry. Nothing is saved until you press Save.';
+      : 'This entry is new. Select Save to save the entry.';
   }
 
   function readForm(): Record<string, unknown> {
@@ -383,7 +383,7 @@ export function initEditor(config: EditorConfig): void {
   function markDirty(): void {
     if (dirty) return;
     dirty = true;
-    draftNote.textContent = 'Unsaved changes.';
+    draftNote.textContent = 'The entry has changes with no save.';
   }
   function markClean(note: string): void {
     dirty = false;
@@ -414,8 +414,8 @@ export function initEditor(config: EditorConfig): void {
     if (visible.length === 0) {
       emptyEl.innerHTML =
         items.length === 0
-          ? `${icon(config.icon, 64)}<h2>Nothing here yet.</h2><p>Add the first ${escapeHtml(config.singular)} with the button above.</p>`
-          : `<h2>Nothing matches that.</h2><p>Try a different search or filter.</p><button class="btn btn-text" type="button" data-reset-filters>Show everything</button>`;
+          ? `${icon(config.icon, 64)}<h2>No entries exist.</h2><p>Use the button in this section to add the first ${escapeHtml(config.singular)}.</p>`
+          : `<h2>No entries match the search.</h2><p>Change the search text or the filter.</p><button class="btn btn-text" type="button" data-reset-filters>Show all entries</button>`;
       emptyEl.querySelector('[data-reset-filters]')?.addEventListener('click', () => {
         searchInput.value = '';
         setFilter('all');
@@ -435,10 +435,10 @@ export function initEditor(config: EditorConfig): void {
           ${chip ? `<span class="chip ${escapeHtml(chip.className)}">${escapeHtml(chip.label)}</span>` : ''}
           ${item.is_demo ? '<span class="chip chip-demo">Demo</span>' : ''}
           <span class="row-actions">
-            <button class="icon-button" type="button" data-move="-1" aria-label="Move up">${icon('chevron-up', 18)}</button>
-            <button class="icon-button" type="button" data-move="1" aria-label="Move down">${icon('chevron-down', 18)}</button>
-            <button class="icon-button" type="button" data-edit aria-label="Edit ${escapeHtml(config.titleOf(item))}">${icon('edit', 19)}</button>
-            <button class="icon-button danger" type="button" data-row-delete aria-label="Delete ${escapeHtml(config.titleOf(item))}">${icon('trash', 19)}</button>
+            <button class="icon-button" type="button" data-move="-1" aria-label="Move the entry up">${icon('chevron-up', 18)}</button>
+            <button class="icon-button" type="button" data-move="1" aria-label="Move the entry down">${icon('chevron-down', 18)}</button>
+            <button class="icon-button" type="button" data-edit aria-label="Edit the entry ${escapeHtml(config.titleOf(item))}">${icon('edit', 19)}</button>
+            <button class="icon-button danger" type="button" data-row-delete aria-label="Delete the entry ${escapeHtml(config.titleOf(item))}">${icon('trash', 19)}</button>
           </span>
         </li>`;
       })
@@ -473,17 +473,17 @@ export function initEditor(config: EditorConfig): void {
     } catch (error) {
       listEl.innerHTML = '';
       emptyEl.hidden = false;
-      emptyEl.innerHTML = `<h2>Could not load the list.</h2><p>${escapeHtml(error instanceof ApiError ? error.message : 'Try again.')}</p>`;
+      emptyEl.innerHTML = `<h2>The system cannot load the list.</h2><p>${escapeHtml(error instanceof ApiError ? error.message : 'Try again.')}</p>`;
     }
   }
 
   function select(id: string | null, scroll = false): void {
     selectedId = id;
     const item = items.find((entry) => entry.id === id) ?? null;
-    formTitle.innerHTML = `${icon(config.icon, 22)} ${item ? `Edit ${escapeHtml(config.singular)}` : `Add a ${escapeHtml(config.singular)}`}`;
+    formTitle.innerHTML = `${icon(config.icon, 22)} ${item ? `Edit the ${escapeHtml(config.singular)}` : `Add a ${escapeHtml(config.singular)}`}`;
     formSub.textContent = item
       ? config.titleOf(item)
-      : `A new ${config.singular} for the journal.`;
+      : `Add a new ${config.singular} to the site.`;
     deleteButton.hidden = !item;
     fillForm(item);
     dirty = false;
@@ -498,8 +498,8 @@ export function initEditor(config: EditorConfig): void {
     const item = items[index];
     const itemOrder = item.sort_order;
     const otherOrder = other.sort_order;
-    // Normalise orders first when they collide (seed data is ordered,
-    // but hand edits can tie).
+    // The code first corrects equal order values. Manual edits can
+    // give 2 entries the same order value.
     const base = Math.min(itemOrder, otherOrder);
     try {
       await api(`${adminPath}/${item.id}`, {
@@ -516,7 +516,7 @@ export function initEditor(config: EditorConfig): void {
       other.sort_order = base + (direction > 0 ? 0 : 1);
       renderList();
     } catch (error) {
-      toast(error instanceof ApiError ? error.message : 'Could not reorder.');
+      toast(error instanceof ApiError ? error.message : 'The system cannot change the order. Try again.');
       await load();
     }
   }
@@ -524,10 +524,10 @@ export function initEditor(config: EditorConfig): void {
   async function deleteItem(item: any): Promise<void> {
     if (!item) return;
     const done = await confirmAction({
-      title: `Delete this ${config.singular}?`,
-      body: `"${config.titleOf(item)}" will be removed from the journal. This cannot be undone.`,
-      confirmLabel: 'Delete',
-      successMessage: 'Deleted.',
+      title: `Delete the ${config.singular}?`,
+      body: `The system removes "${config.titleOf(item)}" from the site. You cannot restore the entry.`,
+      confirmLabel: 'Delete the entry',
+      successMessage: 'The system deleted the entry.',
       action: async () => {
         await api(`${adminPath}/${item.id}`, { method: 'DELETE' });
       },
@@ -536,12 +536,12 @@ export function initEditor(config: EditorConfig): void {
       items = items.filter((entry) => entry.id !== item.id);
       if (selectedId === item.id) select(null);
       renderList();
-      toast('Deleted.');
+      toast('The system deleted the entry.');
     }
   }
 
   // ---------------------------------------------------------------
-  // Wiring
+  // Event connections
   // ---------------------------------------------------------------
   buildForm();
   root.querySelectorAll<HTMLButtonElement>('[data-list-filter]').forEach((tab) => {
@@ -558,11 +558,11 @@ export function initEditor(config: EditorConfig): void {
     const demoItems = items.filter((item) => item.is_demo);
     if (demoItems.length === 0) return;
     const done = await confirmAction({
-      title: `Clear demo ${config.plural}?`,
-      body: 'Only untouched demo entries in this section are removed. Anything you created or edited stays.',
+      title: `Remove the demo ${config.plural}?`,
+      body: 'The system removes demo entries with no edits in this section. The system keeps entries with your edits.',
       counts: [{ label: `Demo ${config.plural}`, count: demoItems.length }],
-      confirmLabel: 'Clear demo',
-      successMessage: 'Demo cleared.',
+      confirmLabel: 'Remove the demo entries',
+      successMessage: 'The system removed the demo entries.',
       action: async () => {
         for (const item of demoItems) {
           await api(`${adminPath}/${item.id}`, { method: 'DELETE' });
@@ -573,7 +573,7 @@ export function initEditor(config: EditorConfig): void {
       items = items.filter((item) => !item.is_demo);
       if (selectedId && !items.some((item) => item.id === selectedId)) select(null);
       renderList();
-      toast('Demo entries cleared from this section.');
+      toast('The system removed the demo entries from this section.');
     }
   });
 
@@ -601,12 +601,12 @@ export function initEditor(config: EditorConfig): void {
         hour: '2-digit',
         minute: '2-digit',
       });
-      markClean(`Saved ${time}.`);
-      formTitle.innerHTML = `${icon(config.icon, 22)} Edit ${escapeHtml(config.singular)}`;
+      markClean(`The system saved the entry at ${time}.`);
+      formTitle.innerHTML = `${icon(config.icon, 22)} Edit the ${escapeHtml(config.singular)}`;
       formSub.textContent = config.titleOf(saved);
       deleteButton.hidden = false;
       renderList();
-      toast(wasDemo ? 'Saved. This is yours now.' : 'Saved.');
+      toast(wasDemo ? 'The system saved the entry. The system keeps the entry after demo removal.' : 'The system saved the entry.');
     } catch (error) {
       setSaving(saveButton, false);
       applyValidationErrors(form, error);

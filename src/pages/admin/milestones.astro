@@ -10,7 +10,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
 
 <AdminLayout
   title="Milestones"
-  lede="Dates worth remembering. Category picks the little icon on the timeline."
+  lede="Edit the milestones. The category controls the icon on the timeline."
   active="milestones"
   shell={shell}
 >
@@ -25,18 +25,18 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
       icon: 'path',
       defaults: { title: '', note: '', date: '', category: '', image_key: null, image_alt: '' },
       fields: [
-        { name: 'title', label: 'Milestone', type: 'text', placeholder: 'First sketchbook page' },
+        { name: 'title', label: 'Milestone', type: 'text', placeholder: 'Write the milestone.' },
         { name: 'date', label: 'Date', type: 'date', half: true },
         {
           name: 'category', label: 'Category', type: 'text', half: true,
-          placeholder: 'life, travel, home, book',
-          hint: 'Known categories get their own timeline icon: life, site, drawing, book, travel, home, work, family, health.',
+          placeholder: 'Write a category.',
+          hint: 'The system has icons for these categories: life, site, drawing, book, travel, home, work, family, and health.',
         },
-        { name: 'note', label: 'Note', type: 'textarea', rows: 3, placeholder: 'Why this date matters' },
-        { name: 'image_key', label: 'Photo', type: 'image', folder: 'milestones', hint: 'Optional. Shown as a taped print on the timeline and the milestone page.' },
+        { name: 'note', label: 'Note', type: 'textarea', rows: 3, placeholder: 'Write why the date is important.' },
+        { name: 'image_key', label: 'Photo', type: 'image', folder: 'milestones', hint: 'This photo is optional. The site shows the photo on the timeline and the milestone page.' },
         {
           name: 'image_alt', label: 'Photo alt text', type: 'text',
-          placeholder: 'Describe the photo for screen readers',
+          placeholder: 'Describe the photo.',
         },
       ],
       titleOf: (item) => item.title,

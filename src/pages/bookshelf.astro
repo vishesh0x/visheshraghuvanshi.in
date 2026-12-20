@@ -35,7 +35,7 @@ const finishedThisYear = finished.filter(
 ).length;
 
 const FILTERS = [
-  { key: 'all', label: 'All shelves', icon: 'book' },
+  { key: 'all', label: 'All books', icon: 'book' },
   { key: 'reading', label: 'Reading now', icon: 'bookmark' },
   { key: 'finished', label: 'Finished', icon: 'check-circle' },
   { key: 'favourite', label: 'Favourites', icon: 'heart' },
@@ -45,13 +45,13 @@ const underline =
   '<svg class="tab-underline" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 4 C 30 1.5, 65 5, 99 2.5"/></svg>';
 
 const shelves = [
-  { key: 'reading', title: 'Also reading', icon: 'bookmark', items: restReading },
+  { key: 'reading', title: 'More books in progress', icon: 'bookmark', items: restReading },
   { key: 'finished', title: 'Finished', icon: 'check-circle', items: finished },
   { key: 'want', title: 'Want to read', icon: 'star', items: want },
 ].filter((shelf) => shelf.items.length > 0);
 ---
 
-<Base title="Bookshelf" description="Books reading, finished, and waiting, with ratings and notes." settings={settings} auth={auth} active="books">
+<Base title="Bookshelf" description="Books in progress, finished books, and books to read, with ratings and notes." settings={settings} auth={auth} active="books">
   <div class="container">
     <SectionHead
       icon="book"
@@ -60,8 +60,8 @@ const shelves = [
       aside={settings.aside_books}
       lede={
         books.length
-          ? `${finished.length} finished${finishedThisYear ? `, ${finishedThisYear} of them this year` : ''}. ${favourites.length} marked as favourites.`
-          : 'Reading, finished, and waiting. Covers stand on the shelf; the ones without art wear cloth.'
+          ? `${finished.length} books are finished${finishedThisYear ? `, and ${finishedThisYear} books are from this year` : ''}. ${favourites.length} books are favourites.`
+          : 'This page shows books in progress and finished books. It also shows books to read.'
       }
       demo={hasDemo(books)}
       loggedIn={auth.authenticated}
@@ -71,15 +71,15 @@ const shelves = [
       books.length === 0 ? (
         <EmptyState
           icon="shelf"
-          title="The shelf is empty."
-          text="Books you are reading will stand here."
-          aside="room for plenty"
+          title="No books yet."
+          text="Books in progress will show here."
+          aside="space for many books"
           actionHref={auth.authenticated ? '/admin/books' : undefined}
           actionLabel="Add a book"
         />
       ) : (
         <div>
-          <div class="filter-tabs" role="tablist" aria-label="Filter books">
+          <div class="filter-tabs" role="tablist" aria-label="Filter books by status">
             {FILTERS.map((filter, index) => (
               <button
                 class="filter-tab"
@@ -115,12 +115,12 @@ const shelves = [
                   {featured.author && (
                     <p style="color:var(--ink-soft);font-style:italic;margin-top:6px">by {featured.author}</p>
                   )}
-                  <div class="progress-line" style="max-width:420px" role="img" aria-label={`${featured.progress_percent} percent read`}>
+                  <div class="progress-line" style="max-width:420px" role="img" aria-label={`${featured.progress_percent} percent complete`}>
                     <span style={`width:${featured.progress_percent}%`} />
                   </div>
                   <p class="meta tnum">
-                    {featured.progress_percent}% read
-                    {featured.started_at && ` · started ${formatDateShort(featured.started_at)}`}
+                    {featured.progress_percent}% complete
+                    {featured.started_at && ` · started on ${formatDateShort(featured.started_at)}`}
                   </p>
                   {featured.note && <p style="margin-top:16px;color:var(--ink-soft);max-width:56ch">{featured.note}</p>}
                   <p style="margin-top:14px;display:flex;gap:16px;align-items:center">
@@ -162,10 +162,10 @@ const shelves = [
                     {book.author && <p class="book-author">by {book.author}</p>}
                     {book.status === 'reading' && (
                       <>
-                        <div class="progress-line" role="img" aria-label={`${book.progress_percent} percent read`}>
+                        <div class="progress-line" role="img" aria-label={`${book.progress_percent} percent complete`}>
                           <span style={`width:${book.progress_percent}%`} />
                         </div>
-                        <p class="meta tnum">{book.progress_percent}% read</p>
+                        <p class="meta tnum">{book.progress_percent}% complete</p>
                       </>
                     )}
                     {book.note && <p class="book-note">{book.note}</p>}
@@ -175,7 +175,7 @@ const shelves = [
                         <span class="fav-mark"><Icon name="heart" size={16} /> Favourite</span>
                       )}
                       {book.finished_at && (
-                        <span class="meta">Finished {formatDateShort(book.finished_at)}</span>
+                        <span class="meta">Finished on {formatDateShort(book.finished_at)}</span>
                       )}
                       {book.status === 'want' && <span class="chip">{BOOK_STATUS_LABELS.want}</span>}
                     </p>
@@ -186,8 +186,8 @@ const shelves = [
           ))}
 
           <p class="empty-state" data-filter-empty hidden style="padding:40px 24px">
-            <span style="font-family:var(--font-display);font-size:1.375rem">Nothing matches that.</span>
-            <button class="btn btn-text" type="button" data-clear-filter>Show every shelf</button>
+            <span style="font-family:var(--font-display);font-size:1.375rem">No books match the filter.</span>
+            <button class="btn btn-text" type="button" data-clear-filter>Show all books</button>
           </p>
         </div>
       )

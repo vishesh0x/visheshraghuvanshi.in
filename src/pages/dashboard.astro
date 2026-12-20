@@ -21,35 +21,35 @@ const demoAnywhere =
 const rows = [
   {
     href: '/bookshelf', icon: 'book', title: 'Books finished this year',
-    desc: `${stats.books_finished_total} finished in total, ${stats.books_reading} being read`,
+    desc: `${stats.books_finished_total} books are finished in total. ${stats.books_reading} books are in progress.`,
     count: String(stats.books_finished_this_year),
   },
   {
-    href: '/life-list', icon: 'flag', title: 'Dreams done',
-    desc: `${stats.dreams_in_progress} in progress right now`,
+    href: '/life-list', icon: 'flag', title: 'Dreams complete',
+    desc: `${stats.dreams_in_progress} dreams are in progress.`,
     count: `${stats.dreams_done} of ${stats.dreams_total}`,
   },
   {
-    href: '/sketchbook', icon: 'pencil', title: 'Drawings taped up',
-    desc: 'Every sketch in the book',
+    href: '/sketchbook', icon: 'pencil', title: 'Drawings',
+    desc: 'All sketches in the sketchbook.',
     count: String(stats.drawings_count),
   },
   {
-    href: '/milestones', icon: 'path', title: 'Milestones marked',
-    desc: 'Dates worth remembering',
+    href: '/milestones', icon: 'path', title: 'Milestones',
+    desc: 'Important dates.',
     count: String(stats.milestones_count),
   },
 ];
 ---
 
-<Base title="Stats" description="The journal in numbers: books, dreams, drawings, milestones." settings={settings} auth={auth} active="stats">
+<Base title="Stats" description="Counts for books, dreams, drawings, and milestones." settings={settings} auth={auth} active="stats">
   <div class="container">
     <SectionHead
       icon="chart"
       title="Stats"
       chapter="06"
       aside={settings.aside_stats}
-      lede={`The journal in numbers, for ${year} and for the whole run so far. No charts shouting; just counts, kept honestly.`}
+      lede={`This page shows counts for ${year} and for all years.`}
       demo={demoAnywhere}
       loggedIn={auth.authenticated}
     />
@@ -74,15 +74,15 @@ const rows = [
     {
       stats.dreams_total > 0 && (
         <section aria-labelledby="dreams-heading" style="margin-bottom:64px">
-          <h2 id="dreams-heading" style="margin-bottom:12px">The life list, as a line</h2>
+          <h2 id="dreams-heading" style="margin-bottom:12px">The life list</h2>
           <p style="color:var(--ink-soft)">
-            <strong class="tnum">{stats.dreams_done} of {stats.dreams_total}</strong> done, so far.
+            <strong class="tnum">{stats.dreams_done} of {stats.dreams_total}</strong> dreams are complete.
           </p>
           <div
             class="progress-line"
             style="max-width:640px"
             role="img"
-            aria-label={`${stats.dreams_done} of ${stats.dreams_total} dreams done`}
+            aria-label={`${stats.dreams_done} of ${stats.dreams_total} dreams complete`}
           >
             <span style={`width:${Math.round((stats.dreams_done / stats.dreams_total) * 100)}%`} />
           </div>
@@ -98,24 +98,24 @@ const rows = [
             Life in weeks
           </h2>
           <p style="color:var(--ink-soft);margin-top:12px;max-width:62ch">
-            One dot per week, ninety years of them. About{' '}
-            <strong class="tnum">{weeks.livedWeeks.toLocaleString('en-IN')}</strong> lived
-            so far, at {weeks.ageYears}. The rest are still unwritten, which is
-            the encouraging part.
+            Each dot is 1 week. The grid shows 90 years. About{' '}
+            <strong class="tnum">{weeks.livedWeeks.toLocaleString('en')}</strong> weeks
+            are complete. The age is {weeks.ageYears} years. The other weeks are
+            in the future.
           </p>
           <div
             class="weeks-grid"
             role="img"
-            aria-label={`${weeks.livedWeeks} of ${weeks.totalWeeks} weeks lived`}
+            aria-label={`${weeks.livedWeeks} of ${weeks.totalWeeks} weeks complete`}
           >
             {Array.from({ length: weeks.totalWeeks }, (_, i) => (
               <span class={i < weeks.livedWeeks - 1 ? 'lived' : i === weeks.livedWeeks - 1 ? 'current' : ''} />
             ))}
           </div>
           <p class="weeks-legend">
-            <span class="meta"><span class="dot" style="background:var(--verm)" /> Weeks lived</span>
+            <span class="meta"><span class="dot" style="background:var(--verm)" /> Completed weeks</span>
             <span class="meta"><span class="dot" style="background:var(--mari)" /> This week</span>
-            <span class="meta"><span class="dot" style="background:var(--paper-sunken);border:1px solid var(--paper-edge)" /> Still ahead</span>
+            <span class="meta"><span class="dot" style="background:var(--paper-sunken);border:1px solid var(--paper-edge)" /> Future weeks</span>
           </p>
         </section>
       )

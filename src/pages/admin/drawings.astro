@@ -10,7 +10,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
 
 <AdminLayout
   title="Drawings"
-  lede="The sketchbook. Upload a drawing, give it a caption in your own hand, date it."
+  lede="Edit the drawings. Add an image, a caption, and a date for each drawing."
   active="drawings"
   shell={shell}
 >
@@ -25,17 +25,17 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
       icon: 'pencil',
       defaults: { title: '', note: '', image_key: null, image_alt: '', drawn_date: null },
       fields: [
-        { name: 'image_key', label: 'Drawing', type: 'image', folder: 'drawings', hint: 'Stored in R2 and resized on the site.' },
-        { name: 'title', label: 'Caption', type: 'text', placeholder: 'Hands, again', hint: 'Shown under the print in handwriting.' },
+        { name: 'image_key', label: 'Drawing', type: 'image', folder: 'drawings', hint: 'The system stores the image in R2. The site changes the image size for each page.' },
+        { name: 'title', label: 'Caption', type: 'text', placeholder: 'Write a caption.', hint: 'The site shows the caption under the image.' },
         {
           name: 'image_alt', label: 'Alt text', type: 'text',
-          placeholder: 'Describe the drawing for screen readers',
-          hint: 'Falls back to the caption if left blank.',
+          placeholder: 'Describe the drawing.',
+          hint: 'The system uses the caption if you leave this field empty.',
         },
-        { name: 'drawn_date', label: 'Drawn on', type: 'date', half: true },
-        { name: 'note', label: 'Note', type: 'textarea', rows: 3, placeholder: 'What you were practising, or what went wrong' },
+        { name: 'drawn_date', label: 'Drawing date', type: 'date', half: true },
+        { name: 'note', label: 'Note', type: 'textarea', rows: 3, placeholder: 'Write a note about the drawing.' },
       ],
-      titleOf: (item) => item.title || 'Untitled sketch',
+      titleOf: (item) => item.title || 'Drawing with no title',
       subOf: (item) => item.drawn_date ?? 'No date',
       chipOf: () => null,
       thumbOf: (item) => item.image_url,

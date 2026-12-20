@@ -16,7 +16,7 @@ const email = ownerEmail(settings);
 
 <Base
   title="Terms"
-  description={`Plain terms for reading and writing to ${settings.display_name}'s personal journal.`}
+  description={`Terms for the personal journal of ${settings.display_name}.`}
   settings={settings}
   auth={auth}
   active="terms"
@@ -26,22 +26,22 @@ const email = ownerEmail(settings);
       <SectionHead
         icon="doc"
         title="Terms"
-        aside="plain words, no traps"
-        lede="Plain terms for a personal journal: read along, link freely, write kindly, and do not mistake journal notes for professional advice."
+        aside="simple words"
+        lede="Read the journal. Link to pages. Send kind messages. Journal notes are not professional advice."
       />
       <p class="legal-starter-note">
         <Icon name="pencil" size={17} />
         <span>
-          Starter text, editable by the owner in dashboard Settings. It is
-          not legal advice and the owner should review it, including adding
-          anything local law requires.
+          This starter text is editable in dashboard Settings. The text is
+          not legal advice. The owner must review the text. The owner must
+          add text that local law requires.
         </span>
       </p>
       <LegalText text={settings.terms_text} settings={settings} />
       <p class="legal-contact-line">
         <Icon name="mail" size={18} />
         <span>
-          Questions about these terms:{' '}
+          Send questions about these terms to:{' '}
           {email ? <a href={`mailto:${email}`}>{email}</a> : 'use the contact page'}
           {email && (
             <>

@@ -10,7 +10,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
 
 <AdminLayout
   title="Books"
-  lede="Reading, finished, and want to read. Covers optional; cloth placeholders stand in."
+  lede="Edit the books. Set the status for each book. A cover image is optional."
   active="books"
   shell={shell}
 >
@@ -43,22 +43,22 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
         cover_image_alt: '',
       },
       fields: [
-        { name: 'title', label: 'Title', type: 'text', placeholder: 'The book title' },
-        { name: 'author', label: 'Author', type: 'text', half: true, placeholder: 'Who wrote it' },
+        { name: 'title', label: 'Title', type: 'text', placeholder: 'Write the book title.' },
+        { name: 'author', label: 'Author', type: 'text', half: true, placeholder: 'Write the author name.' },
         {
-          name: 'status', label: 'Shelf', type: 'select', half: true,
+          name: 'status', label: 'Status', type: 'select', half: true,
           options: Object.entries(STATUSES).map(([value, label]) => ({ value, label })),
         },
-        { name: 'progress_percent', label: 'Reading progress', type: 'range', hint: 'For the book being read. Finished books sit at 100%.' },
+        { name: 'progress_percent', label: 'Reading progress', type: 'range', hint: 'Set the progress for a book with the Reading status. The progress for a finished book is 100%.' },
         { name: 'rating', label: 'Rating', type: 'rating' },
-        { name: 'favourite', label: 'Favourite', type: 'checkbox', hint: 'Favourites get a heart on the shelf and their own filter.' },
-        { name: 'started_at', label: 'Started', type: 'date', half: true },
-        { name: 'finished_at', label: 'Finished', type: 'date', half: true },
-        { name: 'note', label: 'Note', type: 'textarea', rows: 3, placeholder: 'One line, or a few, on what it left behind' },
-        { name: 'cover_image_key', label: 'Cover image', type: 'image', folder: 'books', hint: 'Optional. Without one, a clothbound cover is generated from the title.' },
+        { name: 'favourite', label: 'Favourite', type: 'checkbox', hint: 'The site shows a heart for a favourite book. The site also has a filter for favourite books.' },
+        { name: 'started_at', label: 'Start date', type: 'date', half: true },
+        { name: 'finished_at', label: 'Finish date', type: 'date', half: true },
+        { name: 'note', label: 'Note', type: 'textarea', rows: 3, placeholder: 'Write a note about the book.' },
+        { name: 'cover_image_key', label: 'Cover image', type: 'image', folder: 'books', hint: 'This image is optional. The system makes a cover from the title if you do not add an image.' },
         {
           name: 'cover_image_alt', label: 'Cover alt text', type: 'text',
-          placeholder: 'Defaults to the book title if left blank',
+          placeholder: 'Describe the cover image.',
         },
       ],
       titleOf: (item) => item.title,

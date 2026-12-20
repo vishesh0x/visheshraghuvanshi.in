@@ -2,8 +2,9 @@
 import Icon from './Icon.astro';
 
 /**
- * DOM skeleton for one dashboard editor. src/scripts/editor.ts
- * fills the list and builds the form fields from page config.
+ * The HTML structure for 1 dashboard editor. The file
+ * src/scripts/editor.ts adds the list items. The file also
+ * makes the form fields from the page configuration.
  */
 interface Props {
   singular: string;
@@ -21,7 +22,7 @@ const underline =
       <Icon name="search" size={18} />
       <input type="search" data-search placeholder={`Search ${plural}`} aria-label={`Search ${plural}`} />
     </div>
-    <div class="filter-tabs" role="tablist" aria-label="Filter entries">
+    <div class="filter-tabs" role="tablist" aria-label="Filter the entries">
       <button class="filter-tab" role="tab" type="button" data-list-filter="all" aria-selected="true">
         All <Fragment set:html={underline} />
       </button>
@@ -34,7 +35,7 @@ const underline =
     </div>
     <div class="toolbar-actions">
       <button class="btn btn-quiet" type="button" data-clear-demo hidden>
-        <Icon name="eraser" size={17} /> Clear demo in this section
+        <Icon name="eraser" size={17} /> Remove demo entries
       </button>
       <button class="btn btn-primary" type="button" data-add>
         <Icon name="plus" size={17} /> Add a {singular}

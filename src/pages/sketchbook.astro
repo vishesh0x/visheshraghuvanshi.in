@@ -15,14 +15,14 @@ const [settings, auth, drawings] = await Promise.all([
 ]);
 ---
 
-<Base title="Sketchbook" description="Drawings taped up as they come, newest first." settings={settings} auth={auth} active="sketch">
+<Base title="Sketchbook" description="Drawings in date order. The newest drawing is first." settings={settings} auth={auth} active="sketch">
   <div class="container">
     <SectionHead
       icon="pencil"
       title="Sketchbook"
       chapter="04"
       aside={settings.aside_sketch}
-      lede="Drawings taped up as they come. Click one to see it large."
+      lede="Select a drawing to see a large image."
       demo={hasDemo(drawings)}
       loggedIn={auth.authenticated}
     />
@@ -31,9 +31,9 @@ const [settings, auth, drawings] = await Promise.all([
       drawings.length === 0 ? (
         <EmptyState
           icon="taped"
-          title="No sketches yet."
-          text="Drawings will be taped up here."
-          aside="first page is the hardest"
+          title="No drawings yet."
+          text="New drawings will show here."
+          aside="the first page"
           actionHref={auth.authenticated ? '/admin/drawings' : undefined}
           actionLabel="Add a sketch"
         />
@@ -52,16 +52,16 @@ const [settings, auth, drawings] = await Promise.all([
                   data-note={drawing.note}
                   data-date={drawing.drawn_date ? formatDateShort(drawing.drawn_date) : ''}
                   data-large={large ?? ''}
-                  aria-label={`Open ${drawing.title || 'sketch'} large`}
+                  aria-label={`Open a large image of ${drawing.title || 'the sketch'}`}
                 >
                   <span class="print" style="display:block">
                     <span class="tape" aria-hidden="true" />
                     {thumb ? (
-                      <img src={thumb} alt={drawing.image_alt || drawing.title || 'Sketch'} loading="lazy" />
+                      <img src={thumb} alt={drawing.image_alt || drawing.title || 'Drawing'} loading="lazy" />
                     ) : (
                       <span class="missing-image">
                         <Icon name="pencil" size={32} />
-                        Image missing. The caption below is what remains.
+                        The image is not available. The text below is available.
                       </span>
                     )}
                   </span>
@@ -84,9 +84,9 @@ const [settings, auth, drawings] = await Promise.all([
     }
   </div>
 
-  <dialog class="lightbox" id="lightbox" aria-label="Sketch, large">
+  <dialog class="lightbox" id="lightbox" aria-label="Large sketch image">
     <div class="lightbox-inner">
-      <button class="icon-button lightbox-close" type="button" data-lightbox-close aria-label="Close">
+      <button class="icon-button lightbox-close" type="button" data-lightbox-close aria-label="Close the large image">
         <Icon name="x" size={22} />
       </button>
       <img id="lightbox-img" src="" alt="" />
@@ -124,7 +124,7 @@ const [settings, auth, drawings] = await Promise.all([
         current = (index + items.length) % items.length;
         var item = items[current];
         img.src = item.dataset.large || '';
-        img.alt = item.dataset.title || 'Sketch';
+        img.alt = item.dataset.title || 'Drawing';
         title.textContent = item.dataset.title || '';
         date.textContent = item.dataset.date || '';
         note.textContent = item.dataset.note || '';

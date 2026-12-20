@@ -1,25 +1,25 @@
 /**
- * The one geometric icon set, shared by the server component
- * (src/components/Icon.astro) and the client helper
- * (src/scripts/icons.ts) so the two can never drift apart.
+ * The server component in src/components/Icon.astro uses this icon set.
+ * The browser helper in src/scripts/icons.ts uses the same icon set.
+ * The 2 parts then match.
  *
- * Drawing rules, tuned for reading clearly at 16px:
- * - 24px viewBox, stroke 1.7, round caps and joins, currentColor.
- * - One bold geometric silhouette per icon, in the spirit of the
- *   simple marks on grok.com and virek.in. No double outlines, no
- *   detail smaller than about 2 units, generous counters.
- * - Exactly one part per icon is vermilion (the dot-fill and
- *   fill-soft parts, coloured from global.css); the rest is ink.
- * - Named parts (rays, flag-cloth, page, squiggle, trail, key-turn,
- *   stamp-head and so on) are animated from global.css on hover,
- *   focus, active state or entry.
- * - Soft fills (class fill-soft) and solid dots (class dot-fill)
- *   are currentColor at low or full opacity. They give the flag,
- *   star, bookmark and sun a body at small sizes without turning
- *   the set into filled icons.
- * - Every stroked path carries pathLength="1" so stroke draw
- *   animations can use dasharray 1. Decorative by default: state
- *   is always also written in text next to the icon.
+ * The drawing rules give clear icons at 16px:
+ * - The viewBox is 24px. The stroke is 1.7. The caps and joins are
+ *   round. The color is currentColor.
+ * - Each icon has 1 bold geometric shape. An icon has no double
+ *   outline. A detail has a size of 2 units or more. A counter is large.
+ * - Each icon has 1 vermilion part. The dot-fill part and the
+ *   fill-soft part get color from global.css. The other parts use ink.
+ * - Global.css animates named parts on hover, focus, active state,
+ *   and entry. Examples are rays, flag-cloth, page, squiggle, trail,
+ *   key-turn, and stamp-head.
+ * - A soft fill uses the fill-soft class. A solid dot uses the
+ *   dot-fill class. The parts use currentColor with low opacity or
+ *   full opacity. The flag, the star, the bookmark, and the sun have
+ *   a body at a small size. The set does not use filled icons.
+ * - Each stroked path has pathLength="1". A stroke animation can use
+ *   dasharray 1. An icon is decorative by default. Text next to the
+ *   icon gives the state.
  */
 export const ICON_STROKE = 1.7;
 
@@ -29,7 +29,7 @@ const c = (cx: number, cy: number, r: number, cls = '') =>
   `<circle ${cls ? `class="${cls}" ` : ''}pathLength="1" cx="${cx}" cy="${cy}" r="${r}"/>`;
 
 export const ICON_PATHS: Record<string, string> = {
-  /* Journal sections and chrome */
+  /* Site sections and page parts */
   notebook:
     p('M7.4 3.6h10.4c.8 0 1.4.6 1.4 1.4v13.8c0 .8-.6 1.4-1.4 1.4H7.4') +
     p('M7.4 3.6c-.9.2-1.6 1-1.6 2v12.6c0 1 .7 1.8 1.6 2') +
@@ -161,7 +161,7 @@ export const ICON_PATHS: Record<string, string> = {
     `<g class="stamp-head">${p('M9.6 3.6h4.8v3.9c1.9.8 3 2.3 3 4.5H6.6c0-2.2 1.1-3.7 3-4.5Z', 'fill-soft')}${p('M4.2 15.6h15.6v3.4H4.2Z', 'stamp-base')}</g>` +
     p('M3.8 21.2h16.4', 'stamp-line'),
 
-  /* Empty states and milestone kinds */
+  /* Empty states and milestone types */
   shelf:
     p('M6.2 19.4V8h3.8v11.4') +
     p('M10 19.4V5.8h3.8v13.6') +
@@ -191,8 +191,8 @@ export const ICON_PATHS: Record<string, string> = {
     p('M12 10.7c0-3.3 2.3-5.4 6.3-5.4 0 4-2.3 5.8-6.3 5.4Z', 'leaf leaf-right fill-soft') +
     p('M7.6 21.3h8.8', 'sprout-ground'),
 
-  /* Socials, contact and legal. Simple recognisable glyphs drawn
-     by hand in the same line style; no brand artwork is copied. */
+  /* Social links, contact, and legal pages. The glyphs use the same
+     line style. The glyphs do not copy brand artwork. */
   instagram:
     p('M5.2 3.8c4.5-.3 9.1-.3 13.6 0 1.1.8 1.7 2 1.7 3.6v9.2c0 1.6-.6 2.8-1.7 3.6-4.5.3-9.1.3-13.6 0-1.1-.8-1.7-2-1.7-3.6V7.4c0-1.6.6-2.8 1.7-3.6Z') +
     c(12, 12, 3.9, 'insta-lens fill-soft') +

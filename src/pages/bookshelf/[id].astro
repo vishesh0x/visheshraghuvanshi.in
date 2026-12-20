@@ -31,7 +31,7 @@ const next = index >= 0 && index < books.length - 1 ? books[index + 1] : null;
 const coverUrl = book ? img(book.cover_image_key, 720, Astro.request) : null;
 const description = book
   ? book.note || `${BOOK_STATUS_LABELS[book.status]}${book.author ? `, by ${book.author}` : ''}.`
-  : 'This book is not on the shelf.';
+  : 'This book is not on the bookshelf.';
 ---
 
 <Base
@@ -47,11 +47,11 @@ const description = book
       !book ? (
         <EmptyState
           icon="shelf"
-          title="This book is not on the shelf."
-          text="The link may be old, or the entry may have been demo data that got cleared."
-          aside="check the other shelves"
+          title="This book is not on the bookshelf."
+          text="The link can be old. The entry can also be removed demo data."
+          aside="see the other books"
           actionHref="/bookshelf"
-          actionLabel="Back to the bookshelf"
+          actionLabel="Go to the bookshelf"
         />
       ) : (
         <article>
@@ -89,16 +89,16 @@ const description = book
 
               {book.status === 'reading' && (
                 <>
-                  <div class="progress-line" style="max-width:420px" role="img" aria-label={`${book.progress_percent} percent read`}>
+                  <div class="progress-line" style="max-width:420px" role="img" aria-label={`${book.progress_percent} percent complete`}>
                     <span style={`width:${book.progress_percent}%`} />
                   </div>
-                  <p class="meta tnum">{book.progress_percent}% read</p>
+                  <p class="meta tnum">{book.progress_percent}% complete</p>
                 </>
               )}
               <p class="meta" style="margin-top:16px">
-                {book.started_at && `Started ${formatDate(book.started_at)}`}
+                {book.started_at && `Started on ${formatDate(book.started_at)}`}
                 {book.started_at && book.finished_at && ' · '}
-                {book.finished_at && `Finished ${formatDate(book.finished_at)}`}
+                {book.finished_at && `Finished on ${formatDate(book.finished_at)}`}
               </p>
               {book.note && (
                 <section class="detail-section" aria-labelledby="book-note-heading">

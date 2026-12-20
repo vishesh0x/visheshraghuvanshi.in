@@ -1,8 +1,9 @@
--- Initial schema for visheshraghuvanshi.in
--- Mirrors SCHEMA_STATEMENTS in src/lib/schema.ts. The app also creates
--- these tables on first run, so running this migration is optional.
--- Apply locally:  npm run db:migrate:local
--- Apply remote:   npm run db:migrate:remote
+-- Initial database schema.
+-- The file has the same tables as src/lib/schema.ts.
+-- The app creates the tables at the first run.
+-- The migration is optional.
+-- Local command: npm run db:migrate:local
+-- Remote command: npm run db:migrate:remote
 
 CREATE TABLE IF NOT EXISTS settings (
   key TEXT PRIMARY KEY,

@@ -1,8 +1,9 @@
 /**
- * Site settings: every word on the public site that a forker might
- * want to change. Stored as key/value rows, edited from the
- * dashboard, served to the frontend through GET /api/settings.
- * Nothing here is hardcoded into pages.
+ * Site settings store all editable public site text.
+ * The database stores the settings as key and value rows.
+ * Edit the settings in the dashboard.
+ * The GET /api/settings route serves the settings.
+ * Pages do not contain fixed personal text.
  */
 import { DEFAULT_PRIVACY_TEXT, DEFAULT_TERMS_TEXT } from './legal';
 import { nowIso } from './schema';
@@ -10,13 +11,16 @@ import type { LogoPreset, SiteSettings, SocialLink } from './types';
 import { LOGO_PRESETS } from './logo';
 import type { SettingsInput } from './validation';
 
-/** Used before setup and after demo data is cleared. */
+/** The site uses these settings before setup. The site also uses the settings after sample data removal. */
 export const DEFAULT_SETTINGS: SiteSettings = {
-  site_title: 'My corner of the internet',
+  site_title: 'Personal notes',
   display_name: 'Your Name',
-  tagline: "I don't know what's going on either.",
-  bio: '',
-  footer_text: '',
+  location: '',
+  time_zone: '',
+  hero_suffix: 'notes.',
+  tagline: 'Notes about life, books, and work.',
+  bio: 'This site has notes about goals, books, drawings, and events.',
+  footer_text: 'Notes from a personal site.',
   birthdate: '',
   now_reading: '',
   now_drawing: '',
@@ -25,8 +29,8 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   social_links: [],
   contact_email: '',
   contact_intro:
-    'Questions, corrections, book recommendations, or a kind word about a drawing. ' +
-    'Write below and it lands in my dashboard inbox. I read everything, even when a reply takes a while.',
+    'Write a message in the form. ' +
+    'The message goes to the dashboard inbox.',
   contact_form_enabled: true,
   privacy_text: DEFAULT_PRIVACY_TEXT,
   terms_text: DEFAULT_TERMS_TEXT,
@@ -39,36 +43,41 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   logo_preset: 'initial-square',
   logo_image_key: '',
   logo_text: '',
-  aside_home: 'the boring parts are the point',
-  aside_now: 'no streaks, no guilt',
-  aside_life: 'someday is not a date',
-  aside_books: 'rated in dots, not stars',
-  aside_sketch: 'dated, unedited',
-  aside_milestones: 'the person, not the CV',
-  aside_stats: 'the honest fractions',
-  aside_contact: 'a human reads these, eventually',
+  aside_home: 'Notes about each day.',
+  aside_now: 'The current work.',
+  aside_life: 'Goals with dates.',
+  aside_books: 'Books and notes.',
+  aside_sketch: 'Drawings with dates.',
+  aside_milestones: 'Important dates and events.',
+  aside_stats: 'Counts and dates.',
+  aside_contact: 'Send a message.',
   demo_mode: false,
 };
 
 /**
- * Demo settings seeded at first-run setup. Clearly sample content for
- * a fictional person, so the site looks alive before the owner
- * replaces it from the dashboard. Marked is_demo in the database and
- * removed by the clear-demo endpoint.
+ * The first setup adds these sample settings.
+ * The sample text is for a fictional person.
+ * Replace the sample text in the dashboard.
+ * The database marks the sample rows with is_demo.
+ * The clear-demo route removes the sample rows.
  */
 export const DEMO_SETTINGS: SiteSettings = {
-  site_title: 'Sample Person, somewhere on the internet',
+  site_title: 'Sample Person notes',
   display_name: 'Sample Person',
-  tagline: "I don't know what's going on either.",
-  bio: 'This is demo content. Log in to the dashboard and replace every word of it with your own story. Nothing on this page is real yet.',
-  footer_text: 'Demo footer. Edit me in the dashboard.',
+  location: 'Sample City',
+  time_zone: 'UTC',
+  hero_suffix: 'notes.',
+  tagline: 'Sample notes about life and work.',
+  bio: 'This is sample content. Open the dashboard. Replace the sample text with your text.',
+  footer_text: 'Sample footer text. Edit the text in the dashboard.',
   birthdate: '',
-  now_reading: 'A sample book about paying attention',
-  now_drawing: 'Hands. Always hands. (Sample entry.)',
-  now_learning: 'How to keep a plant alive for a whole year',
-  now_obsession: 'Old maps of places that no longer exist',
-  // Clearly sample socials for a fictional person. Replace them in
-  // Settings; empty rows are hidden on the site.
+  now_reading: 'Sample book title',
+  now_drawing: 'Sample drawing subject',
+  now_learning: 'Sample learning topic',
+  now_obsession: 'Sample interest topic',
+  // These social links are sample links for a fictional person.
+  // Replace the links in Settings.
+  // An empty row does not show on the site.
   social_links: [
     { label: 'Sample Instagram', url: 'https://instagram.com/', kind: 'instagram' },
     { label: 'Sample GitHub', url: 'https://github.com/', kind: 'github' },
@@ -80,34 +89,37 @@ export const DEMO_SETTINGS: SiteSettings = {
   ],
   contact_email: 'hello@example.com',
   contact_intro:
-    'Sample contact intro. Replace this in Settings with your own words, ' +
-    'then send yourself a test message to see the dashboard inbox work.',
+    'This is sample contact text. Edit the text in Settings. ' +
+    'Send a test message after the edit.',
   contact_form_enabled: true,
   privacy_text: DEFAULT_PRIVACY_TEXT,
   terms_text: DEFAULT_TERMS_TEXT,
   avatar_image_key: '',
   avatar_image_alt: '',
   hero_image_key: '',
-  hero_image_alt: 'Sample line drawing of a desk by a window',
+  hero_image_alt: 'Sample image description for the home page.',
   now_image_key: 'demo/now-desk.svg',
-  now_image_alt: 'Sample line drawing of a desk with a notebook and a cup',
+  now_image_alt: 'Sample image description for the Now page.',
   logo_preset: 'initial-square',
   logo_image_key: '',
   logo_text: '',
-  aside_home: 'the boring parts are the point',
-  aside_now: 'no streaks, no guilt',
-  aside_life: 'someday is not a date',
-  aside_books: 'rated in dots, not stars',
-  aside_sketch: 'dated, unedited',
-  aside_milestones: 'the person, not the CV',
-  aside_stats: 'the honest fractions',
-  aside_contact: 'a human reads these, eventually',
+  aside_home: 'Sample daily notes.',
+  aside_now: 'Sample current work.',
+  aside_life: 'Sample goals.',
+  aside_books: 'Sample books.',
+  aside_sketch: 'Sample drawings.',
+  aside_milestones: 'Sample events.',
+  aside_stats: 'Sample counts.',
+  aside_contact: 'Sample messages.',
   demo_mode: true,
 };
 
 const TEXT_KEYS = [
   'site_title',
   'display_name',
+  'location',
+  'time_zone',
+  'hero_suffix',
   'tagline',
   'bio',
   'footer_text',
@@ -202,7 +214,7 @@ async function upsertSetting(
     .run();
 }
 
-/** Write a full settings object. Used by seeding and demo clearing. */
+/** Write all settings. Setup and sample data removal use this function. */
 export async function writeSettings(
   db: D1Database,
   settings: SiteSettings,
@@ -222,9 +234,9 @@ export async function writeSettings(
 }
 
 /**
- * Apply a partial dashboard edit. Editing any setting by hand takes
- * the site out of demo mode for settings purposes: the value is now
- * the owner's, so clear-demo will not wipe it.
+ * Save a partial dashboard edit.
+ * A manual edit makes the value a user value.
+ * The clear-demo route does not delete user values.
  */
 export async function updateSettings(
   db: D1Database,

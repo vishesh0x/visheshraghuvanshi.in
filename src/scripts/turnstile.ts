@@ -1,12 +1,10 @@
 /**
- * Cloudflare Turnstile widget, mounted only when the owner has
- * configured keys (the server passes the public site key to the
- * page). Rendered explicitly so the widget theme matches the site
- * theme, and re-rendered if the visitor flips light/dark while
- * the form is open. The token lands in a hidden input named
- * cf-turnstile-response inside the mount element, as Turnstile
- * itself creates it; forms read it from there and send it as
- * turnstile_token for server side verification.
+ * The code adds the Cloudflare Turnstile widget only if the owner set
+ * the keys. The server gives the public site key to the page. The code
+ * renders the widget with the site theme. The code renders the widget
+ * again after a theme change. Turnstile puts the token in a hidden
+ * input with the name cf-turnstile-response. A form reads the token
+ * and sends the token as turnstile_token. The server checks the token.
  */
 
 interface TurnstileApi {
@@ -45,9 +43,9 @@ function loadTurnstile(): Promise<TurnstileApi> {
       script.defer = true;
       script.onload = () => {
         if (window.turnstile) resolve(window.turnstile);
-        else reject(new Error('Turnstile did not load.'));
+        else reject(new Error('The system cannot load Turnstile.'));
       };
-      script.onerror = () => reject(new Error('Turnstile did not load.'));
+      script.onerror = () => reject(new Error('The system cannot load Turnstile.'));
       document.head.appendChild(script);
     });
   }
@@ -55,9 +53,9 @@ function loadTurnstile(): Promise<TurnstileApi> {
 }
 
 export interface TurnstileMount {
-  /** Current widget token, or empty when not completed yet. */
+  /** The function gives the current widget token. The value is empty before completion. */
   token: () => string;
-  /** Fresh challenge after a failed submit; tokens are single use. */
+  /** The function starts a new test after a failed submit. Each token works 1 time. */
   reset: () => void;
 }
 
@@ -77,7 +75,7 @@ export function mountTurnstile(
       try {
         api.remove(widgetId);
       } catch {
-        /* already gone */
+        /* The widget does not exist. */
       }
       widgetId = null;
     }
@@ -99,10 +97,10 @@ export function mountTurnstile(
     })
     .catch(() => {
       element.innerHTML =
-        '<p class="hint">The spam check could not load. Check the connection and reload the page.</p>';
+        '<p class="hint">The system cannot load the spam test. Check the connection. Then reload the page.</p>';
     });
 
-  // Keep the widget in step with the site theme toggle.
+  // The code renders the widget again after a site theme change.
   const observer = new MutationObserver(() => render());
   observer.observe(document.documentElement, {
     attributes: true,

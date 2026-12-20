@@ -1,40 +1,45 @@
 /**
  * Worker bindings and environment variables.
  *
- * Bindings are declared in wrangler.toml. Secrets are set with
- * `wrangler secret put` in production and in .dev.vars locally.
- * Nothing in here is ever sent to the browser.
+ * The wrangler.toml file declares the bindings.
+ * Set secrets with `wrangler secret put` in production.
+ * Set secrets in the .dev.vars file for local use.
+ * The browser does not receive these values.
  */
 export interface AppEnv {
-  /** D1 database: content, settings, admin user, sessions. */
+  /** The D1 database stores content, settings, the admin user, and sessions. */
   DB: D1Database;
-  /** R2 bucket: uploaded images. */
+  /** The R2 bucket stores uploaded images. */
   MEDIA: R2Bucket;
-  /** Static assets binding added by the Astro Cloudflare adapter. */
+  /** The Astro Cloudflare adapter adds the static assets binding. */
   ASSETS?: Fetcher;
 
-  /** Secret. Gates the one-time first-run setup. Delete after setup. */
+  /** This secret controls the first setup. Delete the secret after setup. */
   SETUP_TOKEN?: string;
   /**
-   * Secret, optional. When set before TOTP enrolment, the TOTP
-   * secret stored in D1 is AES-GCM encrypted with a key derived from
-   * this value. Set it once and keep it: changing or removing it
-   * after enrolment means TOTP codes stop verifying (recovery codes
-   * still work). Without it the TOTP secret is stored in D1 as plain
-   * base32. See README "Two-factor authentication".
+   * This secret is optional.
+   * Set the secret before TOTP enrolment to encrypt the TOTP secret.
+   * The site uses AES-GCM encryption for the stored TOTP secret.
+   * Do not change or remove the secret after enrolment.
+   * A change makes TOTP codes invalid.
+   * Recovery codes still work after a change.
+   *
+   * With no secret, D1 stores the TOTP secret as plain base32 text.
+   * Read the README section "Two-factor authentication".
    */
   TOTP_SECRET_KEY?: string;
-  /** "on" enables /cdn-cgi/image/ URLs, anything else serves originals. */
+  /** The value "on" enables /cdn-cgi/image/ URLs. Other values serve original images. */
   IMAGE_TRANSFORMS?: string;
   /**
-   * Public Turnstile site key (a Worker var, safe to expose). When
-   * this and TURNSTILE_SECRET_KEY are both set, the contact form
-   * and login require a verified Turnstile token. When neither is
-   * set, honeypot plus rate limiting protect the forms instead.
-   * Setting only one is treated as misconfigured and fails closed.
+   * This public Turnstile site key is a Worker variable.
+   * The site can show the key to the public.
+   * Set this key and TURNSTILE_SECRET_KEY to enable Turnstile.
+   * The contact form and login page then need a valid Turnstile token.
+   * With no keys, a honeypot field and rate limits protect the forms.
+   * With 1 key only, the forms do not work.
    */
   TURNSTILE_SITE_KEY?: string;
-  /** Secret. Server side Turnstile verification key. Never exposed. */
+  /** This secret key verifies Turnstile tokens on the server. Do not show the key. */
   TURNSTILE_SECRET_KEY?: string;
 }
 
@@ -61,16 +66,17 @@ export interface SocialLink {
   label: string;
   url: string;
   /**
-   * Which platform this is, so the right icon shows. Optional for
-   * links saved before kinds existed; those are recognised from
-   * their label or URL (see src/lib/socials.ts).
+   * The platform kind controls the icon.
+   * Old links can have no kind value.
+   * The site finds the kind from the label or URL.
+   * Read the src/lib/socials.ts file for the rules.
    */
   kind?: SocialKind;
 }
 
 export type ContactStatus = 'unread' | 'read' | 'archived';
 
-/** Logo choices in dashboard Settings. Upload uses logo_image_key. */
+/** The dashboard Settings page has these logo choices. The upload choice uses logo_image_key. */
 export type LogoPreset =
   | 'initial-square'
   | 'initial-circle'
@@ -78,7 +84,7 @@ export type LogoPreset =
   | 'wordmark'
   | 'upload';
 
-/** A message from the public contact form, read in the dashboard inbox. */
+/** A public contact form message. The dashboard inbox shows the message. */
 export interface ContactMessage {
   id: string;
   name: string;
@@ -91,47 +97,54 @@ export interface ContactMessage {
   updated_at: string;
 }
 
-/** Every piece of site copy lives here so a forker edits it in the dashboard. */
+/** All editable site text is in this type. Edit the text in the dashboard. */
 export interface SiteSettings {
   site_title: string;
   display_name: string;
+  /** Place name for the clock. An empty value hides the clock. */
+  location: string;
+  /** IANA time zone name for the clock. An empty value hides the clock. */
+  time_zone: string;
+  /** Short text after the name in the home page title. */
+  hero_suffix: string;
   tagline: string;
   bio: string;
   footer_text: string;
-  /** YYYY-MM-DD or empty. Powers the life-in-weeks view when set. */
+  /** A YYYY-MM-DD date or an empty value. A date enables the life-in-weeks view. */
   birthdate: string;
   now_reading: string;
   now_drawing: string;
   now_learning: string;
   now_obsession: string;
   social_links: SocialLink[];
-  /** Owner email shown on the contact and legal pages. Empty hides it. */
+  /** The contact and legal pages show this email address. An empty value hides the address. */
   contact_email: string;
-  /** Intro line at the top of the contact page. */
+  /** The first text on the contact page. */
   contact_intro: string;
-  /** When false, /contact shows socials and email instead of the form. */
+  /** A false value hides the form. The contact page then shows social links and email. */
   contact_form_enabled: boolean;
-  /** Editable legal text for /privacy. Starter text, not legal advice. */
+  /** Editable text for the /privacy page. The first text is not legal advice. */
   privacy_text: string;
-  /** Editable legal text for /terms. Starter text, not legal advice. */
+  /** Editable text for the /terms page. The first text is not legal advice. */
   terms_text: string;
   avatar_image_key: string;
   avatar_image_alt: string;
   hero_image_key: string;
   hero_image_alt: string;
-  /** Optional photo for the Now page, shown as a taped print. */
+  /** An optional image for the Now page. */
   now_image_key: string;
   now_image_alt: string;
-  /** Generic preset, custom text mark, or an uploaded image. */
+  /** A preset style, custom text, or an uploaded image. */
   logo_preset: LogoPreset;
-  /** Uploaded logo in R2, used when logo_preset is 'upload'. */
+  /** The uploaded logo image in R2. The site uses the image for the 'upload' preset. */
   logo_image_key: string;
   /**
-   * Custom letter or short text for the mark. Empty means the first
-   * letter of display_name (or the full name for the wordmark).
+   * Custom letter or short text for the logo.
+   * An empty value uses the first letter of display_name.
+   * The wordmark style uses the full name for an empty value.
    */
   logo_text: string;
-  /** Italic annotation asides, one per section, editable in Settings. */
+  /** Italic margin notes. Each section has 1 note. Edit the notes in Settings. */
   aside_home: string;
   aside_now: string;
   aside_life: string;
@@ -140,7 +153,7 @@ export interface SiteSettings {
   aside_milestones: string;
   aside_stats: string;
   aside_contact: string;
-  /** True while untouched demo settings are in place. */
+  /** A true value means the site uses sample settings. */
   demo_mode: boolean;
 }
 
@@ -154,9 +167,9 @@ export interface LifeItem {
   target_date: string | null;
   done_date: string | null;
   proof_note: string;
-  /** Longer plan notes, shown on the item detail page. */
+  /** Long plan notes. The item page shows the notes. */
   plan_notes: string;
-  /** Optional cover or inspiration image. */
+  /** An optional cover image. */
   cover_image_key: string | null;
   cover_image_url: string | null;
   cover_image_alt: string;

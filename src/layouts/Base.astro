@@ -19,7 +19,7 @@ interface Props {
   settings: SiteSettings;
   auth: AuthStatus;
   active?: string;
-  /** Absolute or root-relative image URL for link previews. */
+  /** An absolute or root-relative image URL for link previews. */
   ogImage?: string | null;
 }
 const { title, description, settings, auth, active = '', ogImage } = Astro.props;
@@ -41,13 +41,16 @@ const dashboardHref = auth.setup_required
   : auth.authenticated
     ? '/admin'
     : '/login';
+const clockLocation = (settings.location ?? '').trim();
+const clockTimeZone = (settings.time_zone ?? '').trim();
+const showClock = Boolean(clockLocation && clockTimeZone);
 const dashboardLabel = auth.setup_required
   ? 'Set up'
   : auth.authenticated
     ? 'Open dashboard'
     : 'Dashboard';
 
-// Giant poster name in the footer: first name, letters lift on hover.
+// The footer shows the first name in large letters. Letters move on hover.
 const firstName =
   settings.display_name.trim().split(/\s+/)[0] || settings.display_name;
 const posterLetters = [...firstName.toUpperCase()];
@@ -76,7 +79,7 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
     <meta name="generator" content={Astro.generator} />
     <link rel="icon" href={logoFaviconHref(settings)} />
     <script is:inline>
-      // Theme before paint: stored choice wins, else system preference.
+      // Set the theme before paint. A stored choice has priority.
       document.documentElement.classList.add('js');
       try {
         var stored = localStorage.getItem('journal-theme');
@@ -101,7 +104,7 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
         >
           <Logo settings={settings} suffix="personal site" />
         </a>
-        <nav class="main-nav" aria-label="Journal sections">
+        <nav class="main-nav" aria-label="Site sections">
           {
             NAV.map((item) => (
               <a
@@ -115,9 +118,14 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
           }
         </nav>
         <div class="topbar-actions">
-          <span class="clock" aria-hidden="true">
-            INDORE <b data-indore-clock>--:-- IST</b>
-          </span>
+          {
+            showClock && (
+              <span class="clock" aria-hidden="true">
+                {clockLocation.toUpperCase()}{' '}
+                <b data-clock data-time-zone={clockTimeZone}>--:--</b>
+              </span>
+            )
+          }
           <button
             class="icon-button"
             id="theme-toggle"
@@ -134,7 +142,7 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
             href="/contact"
             aria-current={active === 'contact' ? 'page' : undefined}
           >
-            Say hello
+            Contact
           </a>
           <button
             class="menu-btn"
@@ -154,7 +162,7 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
       id="mobile-menu"
       role="dialog"
       aria-modal="true"
-      aria-label="Journal index"
+      aria-label="Site index"
       hidden
     >
       <div class="mobile-menu-head">
@@ -163,7 +171,7 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
           Close ×
         </button>
       </div>
-      <nav class="mobile-menu-nav" aria-label="Journal sections">
+      <nav class="mobile-menu-nav" aria-label="Site sections">
         {
           NAV.map((item, index) => (
             <a
@@ -187,15 +195,20 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
           href="/contact"
         >
           <span class="mobile-menu-no">07</span>
-          <span class="mobile-menu-title">Say hello</span>
+          <span class="mobile-menu-title">Contact</span>
           <span class="mobile-menu-arrow" aria-hidden="true">→</span>
         </a>
       </nav>
       <div class="mobile-menu-foot">
         <a href={dashboardHref}>{dashboardLabel}</a>
-        <span class="clock">
-          INDORE <b data-indore-clock>--:-- IST</b>
-        </span>
+        {
+          showClock && (
+            <span class="clock">
+              {clockLocation.toUpperCase()}{' '}
+              <b data-clock data-time-zone={clockTimeZone}>--:--</b>
+            </span>
+          )
+        }
       </div>
     </div>
 
@@ -214,25 +227,24 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
             >
               <Logo settings={settings} inverse size={34} />
             </a>
-            <p class="footer-kicker mono">End of this page of the journal</p>
+            <p class="footer-kicker mono">End of this page</p>
             <p class="footer-signoff">
               {
-                settings.footer_text ||
-                  'Kept by hand, mostly. Updated when life moves, not on a content schedule.'
+                settings.footer_text || 'Notes from a personal site.'
               }
             </p>
           </div>
           <div class="footer-grid">
-            <nav class="footer-col" aria-label="Journal">
-              <h2 class="footer-col-title">Journal</h2>
+            <nav class="footer-col" aria-label="Site">
+              <h2 class="footer-col-title">Site</h2>
               {NAV.map((item) => <a href={item.href}>{item.label}</a>)}
             </nav>
-            <nav class="footer-col" aria-label="Elsewhere">
-              <h2 class="footer-col-title">Elsewhere</h2>
+            <nav class="footer-col" aria-label="Social links">
+              <h2 class="footer-col-title">Social links</h2>
               <SocialLinks links={settings.social_links} variant="footer" />
             </nav>
-            <nav class="footer-col" aria-label="Fine print">
-              <h2 class="footer-col-title">Fine print</h2>
+            <nav class="footer-col" aria-label="Legal pages">
+              <h2 class="footer-col-title">Legal pages</h2>
               <a href="/contact">Contact</a>
               <a href="/privacy">Privacy</a>
               <a href="/terms">Terms</a>
@@ -241,10 +253,22 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
           </div>
         </div>
         <div class="colophon" aria-hidden="true">
-          <span>( A ) <b>Set in Bricolage + Archivo</b></span>
-          <span>( B ) <b>Annotated by hand</b></span>
-          <span>( C ) <b>No trackers, no newsletter</b></span>
-          <span>( D ) <b>Indore, <span data-indore-clock>--:-- IST</span></b></span>
+          <span>( A ) <b>Text in Bricolage and Archivo</b></span>
+          <span>( B ) <b>Notes in the margin</b></span>
+          <span>( C ) <b>No trackers. No newsletter.</b></span>
+          {
+            showClock ? (
+              <span>
+                ( D ){' '}
+                <b>
+                  {clockLocation},{' '}
+                  <span data-clock data-time-zone={clockTimeZone}>--:--</span>
+                </b>
+              </span>
+            ) : (
+              <span>( D ) <b>Notes with dates</b></span>
+            )
+          }
         </div>
         <p
           class="footer-poster"
@@ -255,32 +279,36 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
         </p>
         <div class="footer-base">
           <span>
-            © <span class="tnum">{year}</span> {settings.display_name}. A
-            personal journal, kept in the open.
+            © <span class="tnum">{year}</span> {settings.display_name}. This
+            is a personal site.
           </span>
-          <span class="mono footer-clock">
-            Indore, <span data-indore-clock>--:-- IST</span>
-          </span>
-          <a class="footer-top-link" href="#top">Back to the top ↑</a>
+          {
+            showClock && (
+              <span class="mono footer-clock">
+                {clockLocation},{' '}
+                <span data-clock data-time-zone={clockTimeZone}>--:--</span>
+              </span>
+            )
+          }
+          <a class="footer-top-link" href="#top">Go to the top ↑</a>
         </div>
       </div>
     </footer>
 
     <script is:inline>
       (function () {
-        // Live Indore clock, navbar and footer.
+        // Update each clock with the Settings time zone.
         function tickClock() {
-          try {
-            var time = new Intl.DateTimeFormat('en-IN', {
-              hour: '2-digit',
-              minute: '2-digit',
-              hour12: false,
-              timeZone: 'Asia/Kolkata',
-            }).format(new Date());
-            document.querySelectorAll('[data-indore-clock]').forEach(function (el) {
-              el.textContent = time + ' IST';
-            });
-          } catch (e) {}
+          document.querySelectorAll('[data-clock]').forEach(function (el) {
+            try {
+              el.textContent = new Intl.DateTimeFormat('en-GB', {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+                timeZone: el.getAttribute('data-time-zone'),
+              }).format(new Date());
+            } catch (e) {}
+          });
         }
         tickClock();
         setInterval(tickClock, 30000);
@@ -304,8 +332,9 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
           syncLabel();
         });
 
-        // Full-screen mobile index: counts load quietly, page works
-        // exactly the same if the fetch fails.
+        // The mobile menu fills the full screen.
+        // The menu loads counts from the API.
+        // The page still works after a load error.
         var menu = document.getElementById('mobile-menu');
         var openBtn = document.getElementById('menu-open');
         var closeBtn = document.getElementById('menu-close');
@@ -322,10 +351,10 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
             .then(function (data) {
               if (!data || !data.stats) return;
               var s = data.stats;
-              setCount('life', s.dreams_done + ' of ' + s.dreams_total + ' done');
-              setCount('books', s.books_total + ' on the shelf');
-              setCount('sketch', s.drawings_count + ' sketches');
-              setCount('milestones', s.milestones_count + ' marked');
+              setCount('life', s.dreams_done + ' of ' + s.dreams_total + ' goals done');
+              setCount('books', s.books_total + ' books');
+              setCount('sketch', s.drawings_count + ' drawings');
+              setCount('milestones', s.milestones_count + ' events');
             })
             .catch(function () {});
           fetch('/api/settings')
@@ -335,7 +364,7 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
               var s = data.settings;
               var n = ['now_reading', 'now_drawing', 'now_learning', 'now_obsession']
                 .filter(function (k) { return (s[k] || '').trim(); }).length;
-              setCount('now', n ? n + ' entries' : 'empty for now');
+              setCount('now', n + ' entries');
             })
             .catch(function () {});
         }
@@ -365,7 +394,7 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
           if (event.key === 'Escape' && !menu.hidden) closeMenu();
         });
 
-        // Stroke draw-in for section markers and empty states, once.
+        // Draw each section marker 1 time. Empty states use the same effect.
         var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         var drawables = document.querySelectorAll('.draw-in');
         if (reduced || !('IntersectionObserver' in window)) {

@@ -1,14 +1,16 @@
 /**
  * Demo content.
  *
- * A fresh install seeds clearly labelled sample data for a fictional
- * "Sample Person" so every page, stat and dashboard screen has
- * something to show before the owner writes anything. Forkers edit
- * or replace it all from the dashboard; nothing needs code changes.
+ * A new installation adds sample data for a fictional person.
+ * Labels identify the sample data. Each page and dashboard
+ * screen shows content before the owner adds content. A person
+ * with a copy of the code can edit all sample data in the
+ * dashboard. Code changes are not necessary.
  *
- * Every seeded row is marked is_demo = 1. The dashboard can clear
- * demo data in one click (only demo rows and untouched demo settings
- * are removed, the owner's own edits are kept) and can reseed it.
+ * Each sample row has is_demo = 1. The dashboard can remove the
+ * demo data with 1 action. The action removes demo rows and
+ * unchanged demo settings only. The action keeps owner edits.
+ * The dashboard can add the demo data again.
  */
 import { newId, nowIso } from './schema';
 import { DEFAULT_SETTINGS, DEMO_SETTINGS, getSettings, writeSettings } from './settings';
@@ -19,7 +21,7 @@ function dateOffset(days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** A date `days` ago, clamped so it stays inside the current year. */
+/** Get a date in the current year. The date is the given number of days in the past. */
 function thisYearDaysAgo(days: number): string {
   const now = new Date();
   const jan1 = Date.UTC(now.getUTCFullYear(), 0, 1);
@@ -33,7 +35,7 @@ function sampleSketchSvg(title: string, shapes: string, background: string): str
     `<rect width="800" height="600" fill="${background}"/>`,
     shapes,
     `<text x="400" y="548" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="30" fill="#171512">${title}</text>`,
-    `<text x="400" y="582" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="19" fill="#57534A">Sample sketch. Replace it from the dashboard.</text>`,
+    `<text x="400" y="582" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="19" fill="#57534A">Sample sketch. Replace the sketch in the dashboard.</text>`,
     `</svg>`,
   ].join('');
 }
@@ -42,7 +44,7 @@ const DEMO_SKETCHES = [
   {
     key: 'demo/sketch-mountains.svg',
     title: 'Sample sketch: mountains',
-    note: 'Demo drawing. Upload your own sketches from the dashboard.',
+    note: 'Demo drawing. Upload your sketches in the dashboard.',
     drawn_date: dateOffset(-12),
     svg: sampleSketchSvg(
       'Sample sketch: mountains',
@@ -54,7 +56,7 @@ const DEMO_SKETCHES = [
   {
     key: 'demo/sketch-cup.svg',
     title: 'Sample sketch: still life',
-    note: 'Demo drawing. A cup, because every sketchbook starts with a cup.',
+    note: 'Demo drawing. The image shows a cup.',
     drawn_date: dateOffset(-30),
     svg: sampleSketchSvg(
       'Sample sketch: still life',
@@ -67,7 +69,7 @@ const DEMO_SKETCHES = [
   {
     key: 'demo/sketch-hands.svg',
     title: 'Sample sketch: hands',
-    note: 'Demo drawing. Hands are hard. That is the point of practising.',
+    note: 'Demo drawing. The image shows hands.',
     drawn_date: dateOffset(-55),
     svg: sampleSketchSvg(
       'Sample sketch: hands',
@@ -78,10 +80,11 @@ const DEMO_SKETCHES = [
 ];
 
 /**
- * Optional-image demo art: line drawings stored in R2 under demo/,
- * attached to a life item cover, a proof photo, a milestone and the
- * Now page, so forkers can see how optional images look. Clear-demo
- * deletes them with the rows that reference them.
+ * Demo images for optional image fields. R2 stores the line
+ * drawings in the demo folder. The images are for a life item
+ * cover, a proof image, a milestone, and the Now page. A person
+ * with a copy of the code can see the image layout. The
+ * remove-demo action deletes the images with the related rows.
  */
 const DEMO_IMAGES = {
   lifeCover: {
@@ -96,7 +99,7 @@ const DEMO_IMAGES = {
   proof: {
     key: 'demo/life-tree-proof.svg',
     svg: sampleSketchSvg(
-      'Sample proof photo: the tree, one summer on',
+      'Sample proof image: a tree in summer',
       '<path d="M400 470 V300 M400 360 q-90 -40 -120 -120 M400 330 q90 -50 110 -130" fill="none" stroke="#171512" stroke-width="7" stroke-linecap="round"/>' +
         '<circle cx="270" cy="210" r="70" fill="none" stroke="#2440D8" stroke-width="7"/>' +
         '<circle cx="520" cy="180" r="80" fill="none" stroke="#2440D8" stroke-width="7"/>' +
@@ -107,7 +110,7 @@ const DEMO_IMAGES = {
   milestone: {
     key: 'demo/milestone-door.svg',
     svg: sampleSketchSvg(
-      'Sample image: a door, slightly open',
+      'Sample image: a partly open door',
       '<path d="M300 470 V140 h220 v330 M300 470 h260" fill="none" stroke="#171512" stroke-width="7" stroke-linejoin="round"/>' +
         '<path d="M330 470 V180 l150 -25 v315" fill="none" stroke="#E8501E" stroke-width="7" stroke-linejoin="round"/>' +
         '<circle cx="450" cy="330" r="10" fill="#E8501E"/>',
@@ -159,8 +162,8 @@ export interface SeedResult {
 }
 
 /**
- * Insert demo content. No-op when demo rows already exist, so it is
- * safe to call from setup and from the reseed endpoint.
+ * Add demo content. If demo rows exist, do no action. Setup and
+ * the reseed endpoint can call this function.
  */
 export async function seedDemo(
   db: D1Database,
@@ -182,64 +185,64 @@ export async function seedDemo(
 
   const lifeItems = [
     {
-      title: 'Sample dream: run a 10k without stopping',
+      title: 'Sample dream: run 10 km without a stop',
       horizon: 'this_year',
       status: 'in_progress',
-      next_rung: 'Three runs this week, easy pace',
+      next_rung: 'Do 3 runs this week at an easy speed',
       ladder: [
-        { label: 'Run 2k without walking', done: true },
-        { label: 'Run 5k without walking', done: true },
-        { label: 'Run 8k on a Sunday morning', done: false },
-        { label: 'Race day: 10k', done: false },
+        { label: 'Run 2 km without a walk', done: true },
+        { label: 'Run 5 km without a walk', done: true },
+        { label: 'Run 8 km on Sunday morning', done: false },
+        { label: 'Race day: run 10 km', done: false },
       ],
       target_date: `${year}-12-31`,
       done_date: null,
       proof_note: '',
       plan_notes:
-        'Sample plan notes. Easy pace on weekdays, one longer run at the weekend, ' +
-        'and no heroics in the first month. The cover image is a sample too; ' +
-        'swap it for your own inspiration photo in the dashboard.',
+        'Sample plan notes. Run at an easy speed on weekdays. ' +
+        'Do 1 long run at the weekend. Do not run too fast in the first month. ' +
+        'The cover image is also a sample. Replace the cover image in the dashboard.',
       cover: true,
       proof: false,
     },
     {
-      title: 'Sample dream: fill one whole sketchbook',
+      title: 'Sample dream: complete 1 sketchbook',
       horizon: 'this_year',
       status: 'in_progress',
-      next_rung: 'Draw for ten minutes after dinner',
+      next_rung: 'Draw for 10 minutes after dinner',
       ladder: [
-        { label: 'Buy a sketchbook that fits in a bag', done: true },
-        { label: 'First 20 pages', done: true },
-        { label: 'Page 50', done: false },
-        { label: 'Last page, sign it', done: false },
+        { label: 'Buy a small sketchbook for a bag', done: true },
+        { label: 'Complete the first 20 pages', done: true },
+        { label: 'Complete page 50', done: false },
+        { label: 'Sign the last page', done: false },
       ],
       target_date: null,
       done_date: null,
       proof_note: '',
     },
     {
-      title: 'Sample dream: learn to swim properly',
+      title: 'Sample dream: learn to swim',
       horizon: 'next_years',
       status: 'dreaming',
-      next_rung: 'Find a pool with adult beginner lessons',
+      next_rung: 'Find a pool with lessons for adult beginners',
       ladder: [
-        { label: 'Float without panicking', done: false },
-        { label: 'One full length, any stroke', done: false },
-        { label: 'Ten lengths without a break', done: false },
+        { label: 'Float without fear', done: false },
+        { label: 'Swim 1 full length with any stroke', done: false },
+        { label: 'Swim 10 lengths without a break', done: false },
       ],
       target_date: null,
       done_date: null,
       proof_note: '',
     },
     {
-      title: 'Sample dream: cook one dish really well',
+      title: 'Sample dream: cook 1 dish well',
       horizon: 'next_years',
       status: 'dreaming',
-      next_rung: 'Pick the dish. Something forgiving.',
+      next_rung: 'Select a simple dish.',
       ladder: [
-        { label: 'Cook it once, badly', done: false },
-        { label: 'Cook it for friends', done: false },
-        { label: 'Cook it from memory', done: false },
+        { label: 'Cook the dish 1 time', done: false },
+        { label: 'Cook the dish for friends', done: false },
+        { label: 'Cook the dish from memory', done: false },
       ],
       target_date: null,
       done_date: null,
@@ -249,31 +252,31 @@ export async function seedDemo(
       title: 'Sample dream: see the northern lights',
       horizon: 'lifetime',
       status: 'dreaming',
-      next_rung: 'Save a little every month in a labelled pot',
+      next_rung: 'Save a small amount each month.',
       ladder: [
-        { label: 'Pick a place and a season', done: false },
+        { label: 'Select a place and a season', done: false },
         { label: 'Book the trip', done: false },
-        { label: 'Stand in the cold and look up', done: false },
+        { label: 'Look at the sky at night', done: false },
       ],
       target_date: null,
       done_date: null,
       proof_note: '',
     },
     {
-      title: 'Sample dream: plant a tree and watch it grow',
+      title: 'Sample dream: plant a tree',
       horizon: 'lifetime',
       status: 'done',
       next_rung: '',
       ladder: [
-        { label: 'Choose a spot with morning sun', done: true },
-        { label: 'Plant it', done: true },
-        { label: 'Water it through the first summer', done: true },
+        { label: 'Select a place with morning sun', done: true },
+        { label: 'Plant the tree', done: true },
+        { label: 'Give water to the tree in the first summer', done: true },
       ],
       target_date: null,
       done_date: thisYearDaysAgo(90),
       proof_note:
-        'Sample proof note. It survived the summer and put out new leaves. ' +
-        'Replace this with a real story and a photo from the dashboard.',
+        'Sample proof note. The tree is alive after the summer. ' +
+        'The tree has new leaves. Replace the note and image in the dashboard.',
       plan_notes: '',
       cover: false,
       proof: true,
@@ -311,9 +314,9 @@ export async function seedDemo(
         item.proof_note,
         'plan_notes' in item ? item.plan_notes : '',
         cover,
-        cover ? 'Sample line drawing of a road running toward a sunrise' : '',
+        cover ? 'Sample line drawing of a road and a sunrise' : '',
         proof,
-        proof ? 'Sample line drawing of a young tree with two round canopies' : '',
+        proof ? 'Sample line drawing of a young tree' : '',
         index,
         now,
         now,
@@ -323,34 +326,34 @@ export async function seedDemo(
 
   const books = [
     {
-      title: 'Sample Book: The Art of Paying Attention',
+      title: 'Sample Book: How to Pay Attention',
       author: 'A. Example',
       status: 'reading',
       progress_percent: 42,
       rating: null,
-      note: 'Demo entry. Halfway through and underlining everything.',
+      note: 'Demo entry. The book is 42 percent complete. Many lines have marks.',
       favourite: 0,
       started_at: dateOffset(-18),
       finished_at: null,
     },
     {
-      title: 'Sample Book: A Field Guide to Ordinary Days',
+      title: 'Sample Book: A Guide to Normal Days',
       author: 'B. Placeholder',
       status: 'finished',
       progress_percent: 100,
       rating: 5,
-      note: 'Demo entry. The kind of book that makes a Tuesday feel deliberate.',
+      note: 'Demo entry. The book makes a normal day feel important.',
       favourite: 1,
       started_at: thisYearDaysAgo(80),
       finished_at: thisYearDaysAgo(45),
     },
     {
-      title: 'Sample Book: Letters I Never Sent',
+      title: 'Sample Book: Unsent Letters',
       author: 'C. Demo',
       status: 'finished',
       progress_percent: 100,
       rating: 4,
-      note: 'Demo entry. Short, strange, stayed with me.',
+      note: 'Demo entry. The book is short and different. I remember the story.',
       favourite: 1,
       started_at: thisYearDaysAgo(150),
       finished_at: thisYearDaysAgo(120),
@@ -361,7 +364,7 @@ export async function seedDemo(
       status: 'want',
       progress_percent: 0,
       rating: null,
-      note: 'Demo entry. On the list since someone mentioned it at dinner.',
+      note: 'Demo entry. A person spoke about the book at dinner.',
       favourite: 0,
       started_at: null,
       finished_at: null,
@@ -414,21 +417,21 @@ export async function seedDemo(
 
   const milestones = [
     {
-      title: 'Sample milestone: this website went live',
-      note: 'Demo entry. The day the corner of the internet got a door.',
+      title: 'Sample milestone: this website is online',
+      note: 'Demo entry. The website is now public.',
       date: dateOffset(-7),
       category: 'site',
       image: true,
     },
     {
       title: 'Sample milestone: first sketchbook page',
-      note: 'Demo entry. Ugly, honest, done.',
+      note: 'Demo entry. The first page is complete.',
       date: dateOffset(-60),
       category: 'drawing',
     },
     {
       title: 'Sample milestone: planted the tree',
-      note: 'Demo entry. See the life list for the proof note.',
+      note: 'Demo entry. Read the proof note in the life list.',
       date: thisYearDaysAgo(90),
       category: 'life',
     },
@@ -450,7 +453,7 @@ export async function seedDemo(
         milestone.date,
         milestone.category,
         imageKey,
-        imageKey ? 'Sample line drawing of a door standing slightly open' : '',
+        imageKey ? 'Sample line drawing of a partly open door' : '',
         index,
         now,
         now,
@@ -458,9 +461,10 @@ export async function seedDemo(
       .run();
   }
 
-  // One clearly dummy inbox message, so forkers can see how the
-  // contact inbox works before a real visitor writes. Clear-demo
-  // removes it with the rest of the sample data.
+  // Add 1 sample inbox message. A person with a copy of the
+  // code can see the contact inbox before a real visitor sends
+  // a message. The remove-demo action deletes the message with
+  // the other sample data.
   await db
     .prepare(
       `INSERT INTO contact_messages
@@ -472,17 +476,18 @@ export async function seedDemo(
       'Sample Sender',
       'sample-sender@example.com',
       'Sample message: hello from the demo inbox',
-      'This is a dummy contact message, seeded so you can see the inbox before ' +
-        'anyone real writes to you. Open it, mark it read, archive it, try the ' +
-        'reply button, then clear demo data and it goes away with the rest of ' +
-        'the sample content. Real messages from the contact page land here too.',
+      'This is a sample contact message. The message shows the inbox before a ' +
+        'real visitor sends a message. Open the message. Mark the message as read. ' +
+        'Archive the message. Use the reply button.\n\n' +
+        'Then remove the demo data. The sample message will also be removed. ' +
+        'Real messages from the contact page also show here.',
       now,
       now,
     )
     .run();
 
   if (options.settings) {
-    // Without R2 the demo Now image was never uploaded; do not point at it.
+    // Without R2, do not use the demo Now image. R2 has no copy of the image.
     await writeSettings(
       db,
       bucket ? DEMO_SETTINGS : { ...DEMO_SETTINGS, now_image_key: '' },
@@ -494,9 +499,9 @@ export async function seedDemo(
 }
 
 /**
- * Remove demo content. Only rows marked is_demo are deleted, plus
- * settings that are still untouched demo values (reset to defaults).
- * Anything the owner created or edited stays.
+ * Remove demo content. Delete rows with is_demo only. Reset
+ * unchanged demo settings to the default values. Keep all
+ * content from the owner.
  */
 export async function clearDemo(
   db: D1Database,
@@ -528,7 +533,7 @@ export async function clearDemo(
     await db.prepare(`DELETE FROM ${table} WHERE is_demo = 1`).run();
   }
 
-  // Reset settings that still hold demo values; keep owner edits.
+  // Reset settings with demo values. Keep owner edits.
   const current = await getSettings(db);
   const { results: demoSettings } = await db
     .prepare(`SELECT key FROM settings WHERE is_demo = 1`)

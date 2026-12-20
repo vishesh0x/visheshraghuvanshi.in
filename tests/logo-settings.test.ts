@@ -18,34 +18,44 @@ import { validateSettings } from '../src/lib/validation';
 import { fakeD1 } from './helpers';
 
 describe('logo and aside defaults', () => {
-  it('defaults to a generic initial square with flagship asides', () => {
+  it('defaults to a generic initial square with generic asides', () => {
     expect(DEFAULT_SETTINGS.logo_preset).toBe('initial-square');
     expect(DEFAULT_SETTINGS.logo_image_key).toBe('');
     expect(DEFAULT_SETTINGS.logo_text).toBe('');
-    expect(DEFAULT_SETTINGS.aside_home).toBe('the boring parts are the point');
-    expect(DEFAULT_SETTINGS.aside_life).toBe('someday is not a date');
-    expect(DEFAULT_SETTINGS.aside_contact).toBe(
-      'a human reads these, eventually',
-    );
-    // Demo seed carries the same fork-friendly defaults.
+    const asideKeys = [
+      'aside_home',
+      'aside_now',
+      'aside_life',
+      'aside_books',
+      'aside_sketch',
+      'aside_milestones',
+      'aside_stats',
+      'aside_contact',
+    ] as const;
+    for (const key of asideKeys) {
+      expect(DEFAULT_SETTINGS[key].trim().length).toBeGreaterThan(0);
+      expect(DEFAULT_SETTINGS[key]).not.toContain('@');
+      expect(DEMO_SETTINGS[key].trim().length).toBeGreaterThan(0);
+      expect(DEMO_SETTINGS[key]).not.toContain('@');
+    }
+    // The demo seed uses the same generic logo default.
     expect(DEMO_SETTINGS.logo_preset).toBe('initial-square');
-    expect(DEMO_SETTINGS.aside_books).toBe('rated in dots, not stars');
   });
 
   it('derives the mark from the display name or custom text', () => {
     expect(logoMarkText(DEFAULT_SETTINGS)).toBe('Y');
     expect(
-      logoMarkText({ ...DEFAULT_SETTINGS, display_name: 'Vishesh R.' }),
-    ).toBe('V');
+      logoMarkText({ ...DEFAULT_SETTINGS, display_name: 'Example Person' }),
+    ).toBe('E');
     expect(
-      logoMarkText({ ...DEFAULT_SETTINGS, logo_text: 'vr' }),
-    ).toBe('vr');
+      logoMarkText({ ...DEFAULT_SETTINGS, logo_text: 'ex' }),
+    ).toBe('ex');
     expect(
-      logoWordmarkText({ ...DEFAULT_SETTINGS, display_name: 'Vishesh R.' }),
-    ).toBe('Vishesh R.');
+      logoWordmarkText({ ...DEFAULT_SETTINGS, display_name: 'Example Person' }),
+    ).toBe('Example Person');
     expect(
-      logoWordmarkText({ ...DEFAULT_SETTINGS, logo_text: 'vishesh.' }),
-    ).toBe('vishesh.');
+      logoWordmarkText({ ...DEFAULT_SETTINGS, logo_text: 'example.' }),
+    ).toBe('example.');
   });
 
   it('builds a favicon and og fallback per logo choice', () => {
@@ -62,7 +72,7 @@ describe('logo and aside defaults', () => {
     expect(logoFaviconHref(uploaded)).toBe('/media/site/2026/12/logo.png');
     expect(logoOgImage(uploaded)).toBe('/media/site/2026/12/logo.png');
     expect(logoOgImage(DEFAULT_SETTINGS)).toBe('/og.svg');
-    // Upload preset without an image falls back to the generated mark.
+    // The upload preset uses the generated mark without an image.
     expect(
       logoFaviconHref({ ...DEFAULT_SETTINGS, logo_preset: 'upload' }),
     ).toContain('data:image/svg+xml,');
@@ -83,7 +93,7 @@ describe('logo and aside validation', () => {
     const result = validateSettings({
       logo_preset: 'upload',
       logo_image_key: 'site/2026/12/logo.svg',
-      logo_text: 'V',
+      logo_text: 'E',
       aside_home: 'my own aside',
       aside_stats: '',
     });
@@ -117,16 +127,16 @@ describe('logo and aside persistence', () => {
       db,
       {
         ...DEFAULT_SETTINGS,
-        display_name: 'Real Person',
+        display_name: 'Example Person',
         logo_preset: 'asterisk',
-        logo_text: 'R',
+        logo_text: 'E',
         aside_life: 'one day, dated',
       },
       false,
     );
     const settings = await getSettings(db);
     expect(settings.logo_preset).toBe('asterisk');
-    expect(settings.logo_text).toBe('R');
+    expect(settings.logo_text).toBe('E');
     expect(settings.aside_life).toBe('one day, dated');
     expect(settings.aside_now).toBe(DEFAULT_SETTINGS.aside_now);
   });

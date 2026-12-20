@@ -16,7 +16,7 @@ const email = ownerEmail(settings);
 
 <Base
   title="Privacy"
-  description={`How ${settings.display_name}'s journal handles personal data: contact messages, essential cookies only, no analytics or tracking.`}
+  description={`How the journal of ${settings.display_name} uses personal data. The site uses essential cookies only. The site has no analytics or tracking.`}
   settings={settings}
   auth={auth}
   active="privacy"
@@ -26,22 +26,22 @@ const email = ownerEmail(settings);
       <SectionHead
         icon="shield"
         title="Privacy"
-        aside="the short version is true"
-        lede="What this site collects, why, and what you can ask to have done about it. Short version: contact messages in an inbox, essential cookies only, no analytics, no tracking."
+        aside="a short summary"
+        lede="This page tells you what data the site collects. It also tells you the reason for the collection. It tells you how to make a data request."
       />
       <p class="legal-starter-note">
         <Icon name="pencil" size={17} />
         <span>
-          Starter text, editable by the owner in dashboard Settings. It is
-          written to match how this site actually behaves, but it is not
-          legal advice and the owner should review it.
+          This starter text is editable in dashboard Settings. The text
+          matches the current site behavior. The text is not legal advice.
+          The owner must review the text.
         </span>
       </p>
       <LegalText text={settings.privacy_text} settings={settings} />
       <p class="legal-contact-line">
         <Icon name="mail" size={18} />
         <span>
-          Data questions and requests:{' '}
+          Send data questions and requests to:{' '}
           {email ? <a href={`mailto:${email}`}>{email}</a> : 'use the contact page'}
           {email && (
             <>

@@ -38,14 +38,14 @@ const rows = milestones.map((milestone) => {
 });
 ---
 
-<Base title="Milestones" description="Dates worth remembering, newest first." settings={settings} auth={auth} active="milestones">
+<Base title="Milestones" description="Important dates in order. The newest date is first." settings={settings} auth={auth} active="milestones">
   <div class="container">
     <SectionHead
       icon="path"
       title="Milestones"
       chapter="05"
       aside={settings.aside_milestones}
-      lede="Dates worth remembering, marked along the way. Newest first, because the path is still being walked."
+      lede="This page shows important dates. The newest date is first."
       demo={hasDemo(milestones)}
       loggedIn={auth.authenticated}
     />
@@ -54,9 +54,9 @@ const rows = milestones.map((milestone) => {
       milestones.length === 0 ? (
         <EmptyState
           icon="path"
-          title="The path starts here."
-          text="Milestones will mark the way."
-          aside="one dot, then another"
+          title="No milestones yet."
+          text="Milestones will show here."
+          aside="one date, then more dates"
           actionHref={auth.authenticated ? '/admin/milestones' : undefined}
           actionLabel="Add a milestone"
         />
@@ -88,7 +88,7 @@ const rows = milestones.map((milestone) => {
                         src={photo}
                         srcset={imgSrcset(milestone.image_key, [420, 640, 840], Astro.request)}
                         sizes="(max-width: 640px) 100vw, 420px"
-                        alt={milestone.image_alt || `Photo for ${milestone.title}`}
+                        alt={milestone.image_alt || `Image for ${milestone.title}`}
                         loading="lazy"
                       />
                     </a>

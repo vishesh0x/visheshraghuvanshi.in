@@ -1,74 +1,149 @@
-# visheshraghuvanshi.in
+# Personal journal site
 
-A personal site with a life list, books, a sketchbook, milestones, a "now"
-section, a contact page with a dashboard inbox, privacy and terms pages,
-and a dashboard to edit all of it. Each section is its own page
-(`/now`, `/life-list`, `/bookshelf`, `/sketchbook`, `/milestones`,
-`/dashboard` for stats, `/contact`, `/privacy`, `/terms`), and every dream, book and milestone has a
-shareable detail page (`/life-list/<id>`, `/bookshelf/<id>`,
-`/milestones/<id>`) with breadcrumbs, prev and next links, and Open
-Graph meta. Images are optional everywhere: a cover or inspiration
-image and a proof photo on life items, a photo on milestones, a cover
-on books, and avatar, hero and Now images in settings, each with
-editable alt text. No image means no placeholder, the page just
-reads as text. One Cloudflare Worker serves the
-public site, the dashboard and the API.
+This project is a personal journal site.
+The site has a life list and a bookshelf.
+The site also has a sketchbook and milestones.
+The site has a Now section and a contact page.
+The dashboard controls all site content.
+The dashboard also contains the contact inbox.
 
-The idea: fork it, deploy it, log in, and make it yours from the dashboard.
-No content lives in code. A fresh install seeds clearly labelled demo data
-for a fictional "Sample Person" so every page works on day one; you replace
-it piece by piece, then clear whatever demo data is left with one click.
+Each section has a separate page.
+The main pages are `/now` and `/life-list`.
+The other pages are `/bookshelf` and `/sketchbook`.
+The site also has `/milestones` and `/dashboard`.
+The site also has `/contact`, `/privacy`, and `/terms`.
 
-Licence: MIT. See [LICENSE](LICENSE).
+Each life item has a detail page.
+Each book also has a detail page.
+Each milestone also has a detail page.
+Detail pages have breadcrumb links.
+Detail pages also have previous and next links.
+Detail pages also have Open Graph data.
 
-## Stack
+Images are optional in all sections.
+A life item can have a cover image.
+A life item can also have a proof photo.
+A book can have a cover image.
+A milestone can have a photo.
+Settings can have avatar and hero images.
 
-- [Astro](https://astro.build) 7, server-rendered, Cloudflare adapter
-- [Hono](https://hono.dev) API mounted at `/api/*` (contract in [API.md](API.md))
-- Cloudflare D1 for content, settings, the admin account and sessions
-- Cloudflare R2 for uploaded images, served from `/media/<key>`
-- Cloudflare image transformations (`/cdn-cgi/image/...`) for resized
-  variants, with automatic fallback to the original image
-- TOTP two-factor authentication (authenticator app) with recovery codes.
-  No email service anywhere: recovery is recovery codes, or a manual
-  database reset by the site owner (see "Locked out")
-- Contact form that stores messages in D1 for the dashboard inbox, with a
-  honeypot, spam checks and rate limiting, plus optional Cloudflare
-  Turnstile when the owner sets keys (see "Spam protection with Turnstile")
+Settings can also have a Now page image.
+Each image has editable alternative text.
+The site shows no placeholder without an image.
 
-Everything runs as a single Worker. No separate API server, no build-time
-content fetching, no CMS account, no third-party account of any kind.
+1 Cloudflare Worker serves the public site.
+The same Worker serves the dashboard.
+The same Worker also serves the API.
 
-Design: an annotated printed index. Floating pill navbar, chapter
-framing with italic serif margin notes, a contents index with honest
-counts, and a vermilion poster footer with a live Indore clock.
-Vermilion, cobalt and marigold on warm white, near-black in dark mode.
-Type is Bricolage Grotesque, Archivo, Instrument Serif italic and
-Space Mono, all OFL and self-hosted via Fontsource. Animated
-geometric icons, one vermilion part each, reduced-motion safe.
+## Purpose
 
-## Fork it and make it yours
+Fork the repository.
+Deploy the fork to Cloudflare.
+Complete the first setup.
+Edit all content in the dashboard.
 
-### 1. Fork and clone
+No personal content is in the code.
+A new site contains sample demo data.
+The sample person is fictional.
+Replace the sample data with your data.
+Then delete the remaining demo data.
 
-Fork this repo on GitHub, then clone your fork.
+MIT. See the [LICENSE](LICENSE) file.
 
-### 2. Create the Cloudflare resources
+## Technology
 
-You do not have to. `wrangler.toml` declares the D1 binding `DB`
-(with a `database_name` but no `database_id`) and the R2 binding
-`MEDIA` (with no `bucket_name`), so Wrangler auto-provisions both
-on the first deploy, including in Cloudflare Workers Builds when
-the repo is imported from GitHub. Auto-provisioning only triggers
-when those ids are omitted: a placeholder `database_id`, or a
-`bucket_name` for a bucket that does not exist yet, makes the
-deploy fail instead. In dashboard deploys the created database id
-and bucket name are shown under the Worker, Settings, Bindings;
-they are not written back to this repo.
+- Astro 7 with server rendering
+- The Cloudflare adapter for Astro
+- A Hono API at `/api/*`
+- The API contract in [API.md](API.md)
+- Cloudflare D1 for content and settings
+- Cloudflare D1 for the admin account
+- Cloudflare D1 for login sessions
+- Cloudflare R2 for uploaded images
+- Images at `/media/<key>`
+- Cloudflare image transformations for resized images
+- The original image as an automatic alternative
+- TOTP two-factor authentication
+- Recovery codes for account recovery
+- No email service
+- A contact inbox in the dashboard
+- A honeypot field on the contact form
+- Spam checks and rate limits
+- Optional Cloudflare Turnstile protection
 
-Rename things to your own first if you like: edit `name` and
-`database_name` in `wrangler.toml`. If you would rather create
-the resources yourself:
+1 Worker runs the complete site.
+The site needs no separate API server.
+The site needs no build-time content source.
+The site needs no content management account.
+The site needs no other third-party account.
+
+## Design
+
+The design uses an annotated printed index.
+The navigation bar is a floating pill.
+Each chapter has an italic margin note.
+The contents index shows exact section counts.
+The footer is a vermilion poster area.
+
+The clock shows only if the owner sets a location and a time zone.
+The owner sets both values in Settings.
+The clock does not show without both values.
+
+The light theme uses vermilion and cobalt.
+The light theme also uses marigold.
+These colors appear on warm white.
+The dark theme uses near-black surfaces.
+The display font is Bricolage Grotesque.
+The text font is Archivo.
+
+Italic notes use Instrument Serif.
+Mono text uses Space Mono.
+All fonts have an OFL license.
+Fontsource supplies the self-hosted font files.
+Icons are animated geometric shapes.
+Each icon has 1 vermilion part.
+
+The site respects reduced-motion settings.
+
+## Fork and deploy
+
+### 1. Fork the repository
+
+Fork this repository on GitHub.
+Clone your fork to your computer.
+
+### 2. Configure the project names
+
+Edit `name` in `wrangler.toml`.
+Use a name for your Worker.
+Edit `database_name` in `wrangler.toml`.
+Use a name for your D1 database.
+Edit `bucket_name` in `wrangler.toml`.
+Use a name for your R2 bucket.
+
+Edit `site` in `astro.config.mjs`.
+Use your public site address.
+
+The `wrangler.toml` file has no `database_id`.
+Wrangler creates the D1 database at first deploy.
+This also applies to Cloudflare Workers Builds.
+Do not add a false `database_id`.
+A false value stops the first deploy.
+
+The `wrangler.toml` file contains a `bucket_name`.
+Create that R2 bucket before the first deploy.
+Or remove `bucket_name` before the first deploy.
+Wrangler then creates and binds a bucket.
+After that deploy, add the created bucket name.
+A missing named bucket stops the deploy.
+
+The dashboard shows the created database identifier.
+Find it under Worker, Settings, and Bindings.
+The dashboard also shows the bucket name.
+Cloudflare does not write these values to the repository.
+
+You can also create the resources manually.
+Use these commands:
 
 ```sh
 npm install
@@ -77,374 +152,674 @@ npx wrangler d1 create your-database-name
 npx wrangler r2 bucket create your-bucket-name
 ```
 
-then paste the printed `database_id` and add the `bucket_name`
-under the matching bindings in `wrangler.toml`.
+Copy the printed `database_id` value.
+Add the value under the D1 binding.
+Add `bucket_name` under the R2 binding.
+Use the bucket name from the command output.
 
-Tables are created automatically on first run, and columns added in later
-versions are applied to an older database the same way, so there is no
-migration step to forget. The files in `migrations/` exist if you prefer
-running migrations explicitly (`npm run db:migrate:remote`).
+The application creates tables at first run.
+The application also adds new columns automatically.
+You do not need a migration step.
+The `migrations/` directory contains migration files.
+Use `npm run db:migrate:remote` for explicit migrations.
 
-### 3. Set secrets
+### 3. Set the required secret
+
+Set the setup token secret:
 
 ```sh
 npx wrangler secret put SETUP_TOKEN
 ```
 
-Pick a long random string. It gates the one-time setup page so nobody else
-can claim your site before you do. You can delete it after setup.
+Use a long random value.
+The token protects the one-time setup page.
+The token stops another person from claiming the site.
+Delete the secret after setup.
 
-That is the only required secret. Two optional extras. For spam
-protection on the contact form and login, Cloudflare Turnstile keys
-(see "Spam protection with Turnstile" below for the exact steps).
-For two-factor authentication:
+`SETUP_TOKEN` is the only required secret.
+Turnstile keys are optional.
+The Turnstile section gives the exact steps.
+A TOTP encryption key is also optional.
+Set that key with this command:
 
 ```sh
 npx wrangler secret put TOTP_SECRET_KEY
 ```
 
-If this is set before you enrol in two-factor authentication, the TOTP
-secret stored in D1 is encrypted with a key derived from it. See
-"Two-factor authentication" below for the trade-off. There is no email
-service to set up, and no password reset email: account recovery is
-recovery codes, or the manual reset under "Locked out".
+Set the key before TOTP enrollment.
+The application then encrypts the stored TOTP secret.
+The two-factor section explains the effect.
+The site has no email password reset.
+Use recovery codes for account recovery.
+Or use the manual database reset.
 
-### 4. Deploy
+The account recovery section gives that procedure.
 
-Either from your machine:
+### 4. Deploy the site
+
+Deploy from your computer with this command:
 
 ```sh
 npm run deploy
 ```
 
-Or connect the repo in the Cloudflare dashboard (Workers & Pages,
-Create, Import a repository) and let Workers Builds build on
-every push. Use exactly these settings:
+Or connect the repository in Cloudflare.
+Open Workers & Pages in the dashboard.
+Select Create.
+Select Import a repository.
+Workers Builds then builds each push.
+Use these exact build settings:
 
 | Setting | Value |
 | --- | --- |
-| Root directory | `/` (the repo root) |
+| Root directory | `/` |
 | Build command | `npm run build` |
 | Deploy command | `npx wrangler deploy` |
-| Node version | 22 or newer (the project needs `>=22.12.0`; set `NODE_VERSION` to `22` in build variables if the default is older) |
+| Node version | 22 or later |
+| Minimum Node version | `>=22.12.0` |
+| Build variable | `NODE_VERSION=22` if necessary |
 
-The build writes client assets to `dist/client` and the server
-entry to `dist/server/entry.mjs`, and leaves a redirect at
-`.wrangler/deploy/config.json` so `wrangler deploy` picks up the
-generated config with the right assets directory and bindings.
-Always build before deploying; deploying a stale or missing
-`dist` ships the wrong thing.
+The build writes client assets to `dist/client`.
+The build writes the server entry to `dist/server/entry.mjs`.
+The build also writes `.wrangler/deploy/config.json`.
+Wrangler uses that file at deploy time.
+The file contains the assets directory.
+The file also contains the correct bindings.
 
-Bindings come from `wrangler.toml` and D1 plus R2 are
-auto-provisioned on the first deploy (step 2). Then add, in the
-Worker, Settings, Variables and Secrets:
+Always build before a manual deploy.
+Do not deploy an old `dist` directory.
+Do not deploy a missing `dist` directory.
 
-- `SETUP_TOKEN` as a secret. Required before first-run setup.
-- `TURNSTILE_SITE_KEY` as a plain variable plus
-  `TURNSTILE_SECRET_KEY` as a secret, if you want the Turnstile
-  spam check (see "Spam protection with Turnstile"; the widget
-  must allow your domain, and the workers.dev preview hostname if
-  you use it).
-- `TOTP_SECRET_KEY` as a secret, optional, before enrolling in
-  two-factor authentication.
+Bindings come from `wrangler.toml`.
+Wrangler creates the D1 database at first deploy.
+Create or configure the R2 bucket first.
+Then open Worker, Settings, Variables and Secrets.
+Add `SETUP_TOKEN` as a secret.
+Add it before the first setup.
 
-Attach the domain under the Worker, Settings, Domains & Routes,
-Add, Custom domain (step 7).
+Add `TURNSTILE_SITE_KEY` as a plain variable.
+Add that variable only for Turnstile protection.
+Add `TURNSTILE_SECRET_KEY` as a secret.
+Add that secret only for Turnstile protection.
+The Turnstile widget must allow your domain.
+The widget must also allow the preview hostname.
 
-Troubleshooting: if your domain shows only "Hello world", that is
-the placeholder Worker Cloudflare creates before any code is
-deployed. It means the Worker was created before the code was
-pushed, or the build settings above are wrong, so no real deploy
-has landed yet. Fix the settings, then trigger a fresh deploy:
-push a new commit, or in the dashboard open the Worker,
-Deployments, and retry the latest build. Watch the build log: it
-should run `npm run build`, then `wrangler deploy`, and mention
-provisioning or binding the D1 database and R2 bucket. If the
-log shows neither, the deploy command is not running Wrangler
-against this repo.
+Add the preview hostname only if you use it.
+Add `TOTP_SECRET_KEY` as a secret.
+Add that secret only before TOTP enrollment.
 
-### 5. First-run setup
+Attach the domain after the deploy.
+Use Worker, Settings, Domains & Routes.
+Select Add and then Custom domain.
+Step 7 gives the domain procedure.
 
-Visit `/setup` on your deployed site, enter the setup token, your email and
-a password. That creates the single admin account, seeds the demo content
-and logs you into the dashboard. The setup page then walks through making
-the site yours, including turning on two-factor authentication. Delete the
-`SETUP_TOKEN` secret afterwards.
+#### Domain shows a placeholder
 
-### 6. Make it yours from the dashboard
+A domain can show only `Hello world`.
+That page is a Cloudflare placeholder Worker.
+The placeholder means no real deploy is active.
+The Worker existed before the code deploy.
+Or the build settings are incorrect.
+Correct the build settings first.
 
-Everything is editable, nothing needs code:
+Then start a new deploy.
+Push a new commit for a new build.
+Or retry the latest build in Deployments.
+Read the build log after the retry.
+The log must show `npm run build`.
+The log must then show `wrangler deploy`.
 
-- Settings: site title, your name, tagline, bio, footer text, birthdate
-  (for life-in-weeks), the four Now entries, social links (Instagram,
-  GitHub, X, LinkedIn, YouTube, email, website, plus custom rows; empty
-  rows stay hidden), contact intro, owner contact email, the contact
-  form on/off switch, the privacy and terms text, and avatar, hero and
-  Now page images with alt text
-- Logo (in Settings): a clean generic mark by default, your initial in
-  a rounded square. Switch to an initial in a circle, an asterisk, a
-  plain wordmark, your own letter or short text, or an uploaded image,
-  with a live preview. The chosen logo shows in the navbar, footer and
-  dashboard, and becomes the browser tab icon and social preview
-- Annotation asides (in Settings): the italic margin note for each
-  chapter, home through contact, with dry defaults you can rewrite or
-  clear
-- Inbox: messages from the contact page, with unread counts, read and
-  unread, archive, delete, and reply through your own mail app
-- Life list: dreams by horizon (this year, next years, lifetime), status,
-  next rung, ladder steps, plan notes, target and done dates, an optional
-  cover or inspiration image, and a proof note and photo, each image with
-  alt text. Every dream gets its own page at `/life-list/<id>`
-- Books: reading, finished and want-to-read, progress, rating, favourites,
-  notes, covers with alt text, and a page per book at `/bookshelf/<id>`
-- Sketchbook: drawings with images, alt text and dates
-- Milestones: dated moments with category, note and an optional photo
-  with alt text, and a page per milestone at `/milestones/<id>`
+The log must mention the D1 database.
+The log must also mention the R2 bucket.
+If the log mentions neither resource, check the deploy command.
+The command must run Wrangler in this repository.
 
-Edit the sample entries or delete them. When nothing sample is left, use
-**Clear demo data** in the dashboard to remove any remaining demo rows in
-one click. Your own entries and edits are never touched by it. There is
-also a reseed option if you want the demo back.
+### 5. Complete the first setup
 
-Nothing about the original owner is hardcoded: the footer socials,
-including a portfolio or .cv website link, all come from Settings, so a
-fork can remove every trace of the sample person from the dashboard.
+Open `/setup` on the deployed site.
+Enter the setup token.
+Enter your email address.
+Enter a password.
+The site creates the single admin account.
+The site also creates the sample demo content.
 
-### 7. Custom domain
+The site then opens the dashboard.
+The setup page gives the next steps.
+Those steps include two-factor authentication.
+Delete the `SETUP_TOKEN` secret after setup.
 
-In the Cloudflare dashboard, open your Worker, then Settings, Domains &
-Routes, Add, Custom domain, and enter your domain. The domain's DNS must be
-on Cloudflare; the record and certificate are handled for you. No config
-change is needed for the domain itself.
+### 6. Edit the site in the dashboard
 
-For resized images, enable transformations for your zone: Cloudflare
-dashboard, Images, Transformations, enable for your domain. Until then, or
-on a workers.dev URL, originals are served, which still works. Set
-`IMAGE_TRANSFORMS = "off"` in `wrangler.toml` to always serve originals.
+All site content is editable.
+Content changes need no code changes.
+
+- Settings contain the site title.
+- Settings contain your display name.
+- Settings contain the tagline and biography.
+- Settings contain the hero suffix.
+- The hero suffix follows the name in the main heading.
+- Settings contain the location.
+- Settings contain the time zone.
+- Use an IANA time zone name.
+- For example, use `Europe/London`.
+- The clock shows only if the owner sets a location and a time zone.
+- Settings contain the footer text.
+- Settings contain the birthdate.
+- The birthdate controls the life-in-weeks view.
+- Settings contain the 4 Now entries.
+- Settings contain the social links.
+- Social links include Instagram and GitHub.
+- Social links also include X and LinkedIn.
+- Social links also include YouTube and email.
+- Social links also include a website.
+- Custom social link rows are also available.
+- Empty social link rows do not show.
+- Settings contain the contact introduction.
+- Settings contain the owner contact email.
+- Settings contain the contact form switch.
+- Settings contain the privacy text.
+- Settings contain the terms text.
+- Settings contain avatar and hero images.
+- Settings contain the Now page image.
+- Each settings image has alternative text.
+
+- Settings also contain the logo choice.
+- The default logo is a generic mark.
+- The default mark uses your initial.
+- The initial appears in a rounded square.
+- You can select an initial in a circle.
+- You can select an asterisk mark.
+- You can select a plain wordmark.
+- You can enter a letter or short text.
+- You can upload a logo image.
+- Settings show a live logo preview.
+- The logo shows in the navigation bar.
+- The logo also shows in the footer.
+- The logo also shows in the dashboard.
+- The logo becomes the browser tab icon.
+- The logo also becomes the social preview image.
+
+- Settings contain the annotation asides.
+- Each chapter has 1 italic margin note.
+- The chapters run from home to contact.
+- Edit each default note as necessary.
+- Clear a note to hide that note.
+
+- The inbox contains contact page messages.
+- The inbox shows unread counts.
+- Mark each message as read or unread.
+- Archive or delete each message as necessary.
+- Reply with your own mail application.
+
+- The life list groups items by horizon.
+- The horizons are this year and next years.
+- The final horizon is lifetime.
+- Each item has a status.
+- Each item can have a next step.
+- Each item can have ladder steps.
+- Each item can have plan notes.
+- Each item can have a target date.
+- Each item can have a completion date.
+- Each item can have a cover image.
+- Each item can have an inspiration image.
+- Each item can have a proof note.
+- Each item can have a proof photo.
+- Each life item image has alternative text.
+- Each life item page is `/life-list/<id>`.
+
+- Books have reading and finished states.
+- Books also have a want-to-read state.
+- Each book can have reading progress.
+- Each book can have a rating.
+- Each book can have a favourite mark.
+- Each book can have notes.
+- Each book can have a cover image.
+- Each book cover has alternative text.
+- Each book page is `/bookshelf/<id>`.
+
+- The sketchbook contains drawings.
+- Each drawing has an image.
+- Each drawing has alternative text.
+- Each drawing has a date.
+
+- Milestones have dates and categories.
+- Each milestone can have a note.
+- Each milestone can have a photo.
+- Each milestone photo has alternative text.
+- Each milestone page is `/milestones/<id>`.
+
+Edit the sample entries as necessary.
+Or delete the sample entries.
+Then select **Clear demo data** in the dashboard.
+That action deletes the remaining demo rows.
+That action does not delete your entries.
+That action does not delete your edits.
+
+The dashboard also has a demo reseed option.
+Use that option to restore demo content.
+
+No original owner data is in the code.
+Footer social links come from Settings.
+A website link also comes from Settings.
+Remove all sample data in the dashboard.
+
+### 7. Add a custom domain
+
+Open your Worker in the Cloudflare dashboard.
+Open Settings and then Domains & Routes.
+Select Add and then Custom domain.
+Enter your domain name.
+The domain DNS must use Cloudflare.
+Cloudflare creates the DNS record.
+
+Cloudflare also creates the certificate.
+The domain needs no code change.
+
+Enable image transformations for resized images.
+Open Images and then Transformations in Cloudflare.
+Enable transformations for your domain.
+The site serves original images before that step.
+The site also serves originals on workers.dev.
+Original images still work correctly.
+
+Set `IMAGE_TRANSFORMS = "off"` in `wrangler.toml`.
+That setting always serves original images.
 
 ## Contact page and inbox
 
-`/contact` carries a form (name, email, optional subject, message) and
-your social links with icons; the same socials show in the footer.
-Submissions are stored in D1 (`contact_messages`) and read in the
-dashboard under **Inbox**: unread badge in the nav and overview, open to
-read (opening marks it read), mark read or unread, archive, delete, and
-reply through a `mailto:` link in your own mail app. No email is sent by
-the Worker and there is no mailing list.
+The `/contact` page has a contact form.
+The form asks for a name and email.
+The form also has an optional subject.
+The form also asks for a message.
+The page shows your social links.
+Each social link has an icon.
 
-Spam defence is layered and needs no third party by default: a honeypot
-field, link-count and timing checks, and D1 rate limiting (5 attempts
-per connection per hour, counting turned-away spam too; only a hash of
-the IP address is stored). In Settings you can edit the contact intro
-and owner contact email, or switch the form off entirely, in which case
-the page shows your socials and email instead and the API refuses
-submissions. A fresh install seeds one clearly dummy inbox message so
-you can see how it works; clear-demo removes it.
+The footer shows the same social links.
+
+The site stores submissions in D1.
+The table name is `contact_messages`.
+Read submissions under **Inbox** in the dashboard.
+The navigation shows an unread badge.
+The overview also shows an unread badge.
+Open a message to read the message.
+
+That action marks the message as read.
+Mark the message as unread as necessary.
+Archive or delete the message as necessary.
+Reply through a `mailto:` link.
+Your mail application sends the reply.
+The Worker sends no email.
+
+The site has no mailing list.
+
+Spam protection has several layers.
+The default protection needs no third party.
+The form has a honeypot field.
+The site checks the number of links.
+The site also checks submission timing.
+D1 rate limits protect the form.
+
+The limit is 5 attempts per connection each hour.
+Spam attempts also count toward the limit.
+The site stores only a hash of the IP address.
+
+Edit the contact introduction in Settings.
+Edit the owner contact email in Settings.
+Disable the contact form in Settings as necessary.
+The page then shows social links and email.
+The API then rejects form submissions.
+
+A new site contains 1 sample inbox message.
+The sample message shows the inbox function.
+Clear demo data deletes that message.
 
 ## Spam protection with Turnstile
 
-Optional, and recommended once the site is public. When both keys are
-set, the contact form and the login form show a Cloudflare Turnstile
-widget (theme matched to the site) and the API verifies the token with
-Cloudflare before storing a message or checking a password. A failed,
-missing or unverifiable token is rejected; verification never fails
-open, and captcha failures do not count toward the login lockout. When
-neither key is set, nothing third-party loads and the honeypot plus
-rate limiting protect the forms. Setting only one key is treated as
-half configured: the dashboard Settings page says so, and the forms
-pause with a clear error rather than running unprotected.
+Turnstile protection is optional.
+Use Turnstile after the site becomes public.
+Set both Turnstile keys to enable protection.
+The contact form then shows a Turnstile widget.
+The login form also shows a Turnstile widget.
+The widget theme matches the site theme.
 
-Exact steps:
+The API verifies each token with Cloudflare.
+Verification occurs before message storage.
+Verification also occurs before password checks.
 
-1. In the Cloudflare dashboard, open **Turnstile** (under the account,
-   not a zone) and choose **Add widget**. Name it after your site.
-2. Add the hostnames the widget may run on: your domain, for example
-   `visheshraghuvanshi.in`, plus `www.visheshraghuvanshi.in` if you use
-   it. Add your `*.workers.dev` preview hostname too if you want the
-   check working on preview deploys, and `localhost` if you want it in
-   local development. Hostnames not listed here will fail the check.
-3. Pick the **Managed** widget mode and create the widget. Cloudflare
-   shows a **Site Key** (public) and a **Secret Key** (private).
-4. Put the site key in `wrangler.toml` under `[vars]` as
-   `TURNSTILE_SITE_KEY = "..."` (or add it as a Worker variable in the
-   dashboard under Settings, Variables and Secrets). It is public by
-   design and is sent to the browser.
-5. Set the secret key as a Worker secret, never in code or vars:
+The API rejects a failed token.
+The API also rejects a missing token.
+The API also rejects an unverifiable token.
+Verification never allows an unknown result.
+Captcha failures do not count toward login lockout.
+
+Set neither key to disable Turnstile.
+No third-party Turnstile code then loads.
+The honeypot and rate limits still protect the forms.
+Set only 1 key for an incomplete configuration.
+The dashboard Settings page reports that state.
+The forms then stop with a clear error.
+
+The forms do not run without protection.
+
+Use these steps to enable Turnstile:
+
+1. Open **Turnstile** in the Cloudflare dashboard.
+   Use the account area, not a zone.
+   Select **Add widget**.
+   Name the widget after your site.
+2. Add each allowed hostname.
+   Add your domain, for example `example.com`.
+   Add `www.example.com` if you use it.
+   Add your `*.workers.dev` preview hostname.
+   Add that hostname only for preview deploys.
+   Add `localhost` for local development.
+
+   Add that hostname only if necessary.
+   The check fails on an unlisted hostname.
+3. Select the **Managed** widget mode.
+   Create the widget.
+   Cloudflare shows a public **Site Key**.
+   Cloudflare also shows a private **Secret Key**.
+4. Add the site key to `wrangler.toml`.
+   Put `TURNSTILE_SITE_KEY = "..."` under `[vars]`.
+   Or add a Worker variable in the dashboard.
+   Use Settings, Variables and Secrets.
+   The site key is public by design.
+   The browser receives the site key.
+5. Set the secret key as a Worker secret.
+   Never put the secret key in code.
+   Never put the secret key in variables.
 
    ```sh
    npx wrangler secret put TURNSTILE_SECRET_KEY
    ```
 
-6. Redeploy (`npm run deploy`), then open dashboard **Settings**: the
-   Turnstile status box should say the check is on. Send yourself a
-   test message from `/contact` and log out and back in to see both
-   widgets pass.
+6. Deploy the site again.
+   Use `npm run deploy`.
+   Open **Settings** in the dashboard.
+   The Turnstile status must show protection is on.
+   Send a test message from `/contact`.
+   Sign out of the dashboard.
 
-For local trying-out, Cloudflare publishes test keys that always pass
-(site key `1x00000000000000000000AA`, secret
-`1x0000000000000000000000000000000AA`) and always fail (site key
-`2x00000000000000000000AB`, secret `2x0000000000000000000000000000000AA`).
-Put them in `.dev.vars` to see the widget locally; never ship test keys
-to production.
+   Sign in to the dashboard again.
+   Both widgets must pass the check.
+
+Cloudflare provides test keys for local use.
+The always-pass site key is `1x00000000000000000000AA`.
+The always-pass secret is `1x0000000000000000000000000000000AA`.
+The always-fail site key is `2x00000000000000000000AB`.
+The always-fail secret is `2x0000000000000000000000000000000AA`.
+Put test keys in `.dev.vars` for local tests.
+
+Never use test keys in production.
 
 ## Privacy and terms pages
 
-`/privacy` and `/terms` render text stored in Settings, seeded with
-plain starter text that matches how the site actually behaves: contact
-messages in D1, the admin account and TOTP, essential cookies only
-(session, plus a short pending-login cookie; the theme choice is local
-storage, not a cookie), no analytics or tracking by default and so no
-cookie banner, Cloudflare hosting, R2 uploads, retention, and GDPR style
-data rights including asking for a contact message to be deleted. The
-owner contact email from Settings is filled in wherever the text says
-`{{contact_email}}`, alongside `{{display_name}}` and `{{site_title}}`.
+The `/privacy` page shows text from Settings.
+The `/terms` page also shows text from Settings.
+A new site contains starter legal text.
+The starter text describes the actual site behavior.
+Contact messages stay in D1.
+The admin account uses TOTP.
 
-The seeded text is a starter, not legal advice. Read it in Settings,
-make it yours, and add anything your local law requires. If you ever
-add analytics, embeds or a newsletter, the privacy text and consent
-setup need updating first, because the current text promises there are
-none.
+The site uses essential cookies only.
+The session uses 1 cookie.
+A pending login uses a short cookie.
+The theme choice uses local storage.
+The theme choice is not a cookie.
+The site has no analytics by default.
+
+The site has no tracking by default.
+The site therefore shows no cookie banner.
+Cloudflare hosts the site.
+R2 stores uploaded images.
+The text also describes data retention.
+The text also describes GDPR-style data rights.
+
+Those rights include contact message deletion.
+
+The site inserts the owner contact email automatically.
+Use `{{contact_email}}` in the legal text.
+The site also inserts the display name.
+Use `{{display_name}}` in the legal text.
+The site also inserts the site title.
+Use `{{site_title}}` in the legal text.
+
+The starter text is not legal advice.
+Read the text in Settings.
+Edit the text for your site.
+Add text for your local law.
+Update the privacy text before you add analytics.
+Update the consent system before you add analytics.
+
+Do the same before you add embeds.
+Do the same before you add a newsletter.
+The starter text states that none exist.
 
 ## Two-factor authentication
 
-Optional, and recommended. In the dashboard, open **Security**, confirm
-your password, and scan the QR code with any authenticator app (or type
-the secret in by hand). Enter the 6 digit code the app shows to confirm;
-nothing changes until that code checks out. You then get 10 recovery
-codes, shown once. Save them somewhere that is not only on the phone.
+Two-factor authentication is optional.
+Use two-factor authentication for better security.
+Open **Security** in the dashboard.
+Confirm your password.
+Scan the QR code with an authenticator application.
+Or enter the secret manually.
 
-How it works:
+Enter the 6-digit code from the application.
+No change occurs before code verification.
+The site then shows 10 recovery codes.
+The site shows those codes only once.
+Save the codes in a safe place.
+Do not save the codes only on your phone.
 
-- Standard TOTP (RFC 6238): 30 second window, 6 digits, one step of clock
-  drift accepted either way. Codes are single-use; an accepted code
-  cannot be replayed inside its window.
-- Login is two steps when two-factor is on. A correct password creates a
-  short-lived pending login (5 minutes, 5 wrong codes allowed) and no
-  session. Only a valid authenticator or recovery code creates the
-  session. Code attempts are rate limited like password attempts.
-- Recovery codes are stored only as SHA-256 hashes and each works once.
-  Generate a fresh set any time in Security (password plus a current
-  code); the old set stops working immediately.
-- Turning two-factor off also needs the password plus a current
-  authenticator or recovery code, and signs out other sessions.
-- The QR code is drawn in the browser from the otpauth URL. The secret
-  is never sent to any QR or third-party service.
+The system uses these rules:
 
-Where the secret lives, honestly: the TOTP secret must be readable by
-the server to verify codes, so it is stored in D1 in the `admin_users`
-row. If the optional `TOTP_SECRET_KEY` secret is set on the Worker
-before enrolment, the stored value is AES-GCM encrypted with a key
-derived from it, so a leaked database on its own does not reveal the
-secret. Set that key once and keep it: changing or removing it after
-enrolment means authenticator codes stop verifying (recovery codes
-still work, and you can turn two-factor off with one and enrol again).
-Without the key, the secret sits in D1 as plain base32, protected by
-your Cloudflare account access. Either way, recovery codes are hashed.
+- The standard is TOTP from RFC 6238.
+- Each code uses a 30-second window.
+- Each code has 6 digits.
+- The system accepts 1 step of clock drift.
+- Drift is valid in both directions.
+- Each accepted code works only once.
+- The system rejects a repeated code.
+- Login has 2 steps with two-factor authentication.
+- A correct password creates a pending login.
+- A pending login lasts 5 minutes.
+- A pending login allows 5 wrong codes.
+- A correct password creates no session.
+- A valid code creates the session.
+- A recovery code can also create the session.
+- Code attempts have rate limits.
+- Password attempts also have rate limits.
+- Recovery codes exist only as SHA-256 hashes.
+- Each recovery code works only once.
+- Generate a new recovery code set in Security.
+- That action needs your password.
+- That action also needs a current code.
+- The old recovery codes stop immediately.
+- Disable two-factor authentication in Security.
+- That action needs your password.
+- That action also needs a current code.
+- A recovery code is valid for that action.
+- That action signs out other sessions.
+- The browser draws the QR code.
+- The browser uses the otpauth URL.
+- The secret goes to no QR service.
+- The secret goes to no third-party service.
 
-## Locked out
+The server must read the TOTP secret.
+The server needs the secret for code verification.
+D1 stores the secret in the `admin_users` row.
+Set `TOTP_SECRET_KEY` before enrollment for encryption.
+The application derives a key from that secret.
+The application then uses AES-GCM encryption.
 
-There is no email reset. Two ways back in:
+A leaked database alone does not reveal the secret.
+Set that key only once.
+Keep that key after enrollment.
+A changed key stops authenticator code verification.
+A removed key also stops authenticator code verification.
+Recovery codes still work after that change.
 
-1. **Lost phone, two-factor on:** use a recovery code in place of the
-   6 digit code at login. Then generate fresh recovery codes in
-   Security, or turn two-factor off and enrol the new phone.
-2. **Forgot the password, or lost phone and codes:** with access to the
-   Cloudflare account, clear the admin account in D1 and run first-run
-   setup again. Journal content, settings and images are untouched;
-   only the admin row, its sessions, pending logins and recovery codes
-   go.
+Use a recovery code to disable two-factor authentication.
+Then enroll again with the new key.
+Without the key, D1 stores plain base32 text.
+Cloudflare account access protects that value.
+Recovery codes remain hashed in both cases.
+
+## Account recovery
+
+The site has no email password reset.
+Use 1 of these 2 recovery methods:
+
+1. Use a recovery code after phone loss.
+   Enter the recovery code at login.
+   Use the code instead of the 6-digit code.
+   Then generate new recovery codes in Security.
+   Or disable two-factor authentication.
+   Then enroll the new phone.
+2. Reset the admin account in D1.
+   Use this method after password loss.
+   Use this method after phone and code loss.
+   You need access to the Cloudflare account.
+   Clear the admin account in D1.
+   Then complete the first setup again.
+
+   Journal content remains unchanged.
+   Settings and images remain unchanged.
+   Only the admin row is deleted.
+   Sessions are also deleted.
+   Pending logins are also deleted.
+   Recovery codes are also deleted.
 
 ```sh
-# 1. Set a fresh setup token on the Worker.
+# 1. Set a new setup token on the Worker.
 npx wrangler secret put SETUP_TOKEN
 
-# 2. Clear the admin account (use your own database name if you
-#    renamed it). This is the exact SQL; nothing else is deleted.
-npx wrangler d1 execute visheshraghuvanshi-in --remote --command "DELETE FROM recovery_codes; DELETE FROM pending_logins; DELETE FROM sessions; DELETE FROM admin_users;"
+# 2. Clear the admin account.
+# Use your database name in the command.
+# The SQL deletes no other data.
+npx wrangler d1 execute your-database-name --remote --command "DELETE FROM recovery_codes; DELETE FROM pending_logins; DELETE FROM sessions; DELETE FROM admin_users;"
 ```
 
-Then visit `/setup` on the site, enter the new setup token, and create
-the admin account again with a new password. Two notes: setup also
-reseeds demo content only if no demo rows exist, so a site whose demo
-data was cleared gets sample entries back (clear them again in the
-dashboard; your own entries are not touched). And once you are back
-in, turn two-factor on again and delete the `SETUP_TOKEN` secret.
+Open `/setup` on the site.
+Enter the new setup token.
+Create the admin account again.
+Use a new password for the account.
+Setup can create sample demo content again.
+That occurs only without existing demo rows.
 
-For a local database, the same command with `--local` instead of
-`--remote` clears the local admin.
+A cleared site receives sample entries again.
+Clear those entries in the dashboard again.
+Your entries remain unchanged.
+Enable two-factor authentication again after recovery.
+Delete the `SETUP_TOKEN` secret after recovery.
+
+Use `--local` for a local database.
+Replace `--remote` with `--local` in the command.
+That command clears the local admin account.
 
 ## Local development
 
+Use these commands:
+
 ```sh
 npm install
-cp .dev.vars.example .dev.vars   # set SETUP_TOKEN in .dev.vars
+cp .dev.vars.example .dev.vars
 npm run dev
 ```
 
-Astro dev runs the Worker locally with local D1 and R2 state (miniflare),
-so setup, login, uploads and the whole API work offline. Visit
-`http://localhost:4321/setup` first.
+Set `SETUP_TOKEN` in `.dev.vars`.
+Astro runs the Worker locally.
+Miniflare provides local D1 state.
+Miniflare also provides local R2 state.
+Setup and login work without a network connection.
+Uploads and the complete API also work locally.
 
-Useful scripts:
+Open `http://localhost:4321/setup` first.
 
-| Script | What it does |
+Use these scripts:
+
+| Script | Function |
 | --- | --- |
-| `npm run dev` | Local dev server with local D1 and R2 |
+| `npm run dev` | Local server with local D1 and R2 |
 | `npm run build` | Production build |
-| `npm run preview` | Preview the production build |
-| `npm run deploy` | Build and deploy with Wrangler |
-| `npm run typecheck` | Astro check plus TypeScript |
-| `npm test` | Vitest: unit tests plus API integration tests |
-| `npm run db:migrate:local` | Apply migrations to the local D1 |
-| `npm run db:migrate:remote` | Apply migrations to the production D1 |
+| `npm run preview` | Production build preview |
+| `npm run deploy` | Build and Wrangler deploy |
+| `npm run typecheck` | Astro check and TypeScript check |
+| `npm test` | Vitest unit and API tests |
+| `npm run db:migrate:local` | Local D1 migrations |
+| `npm run db:migrate:remote` | Production D1 migrations |
 
-## How it fits together
+## Project structure
 
+```text
+src/pages/api/[...path].ts   Hono API mount at /api/*
+src/pages/media/[...key].ts  R2 image service
+src/server/app.ts            API routes
+src/lib/schema.ts            Tables at first run
+src/lib/auth.ts              Admin and D1 sessions
+src/lib/totp.ts              TOTP and recovery codes
+src/lib/crypto.ts            Passwords and tokens
+src/lib/ratelimit.ts         Attempt limits
+src/lib/turnstile.ts         Turnstile checks
+src/lib/socials.ts           Social platforms and icons
+src/lib/legal.ts             Starter legal text
+src/lib/seed.ts              Demo content controls
+src/lib/settings.ts          Editable site text
+src/lib/images.ts            Upload and image URLs
+src/lib/validation.ts        Input validation
+src/lib/site.ts              Server page data
+src/components/              Icons and page components
+src/layouts/                 Public and dashboard layouts
+src/scripts/                 Dashboard editor scripts
+migrations/                  Explicit database migrations
+tests/                       Vitest test suite
 ```
-src/pages/api/[...path].ts   mounts the Hono app at /api/*
-src/pages/media/[...key].ts  serves images from R2
-src/server/app.ts            all API routes
-src/lib/schema.ts            tables, created on first run
-src/lib/auth.ts              single admin, D1 sessions, pending logins
-src/lib/totp.ts              TOTP, recovery codes, secret encryption
-src/lib/crypto.ts            PBKDF2 passwords, tokens
-src/lib/ratelimit.ts         login, code and contact attempt lockout
-src/lib/turnstile.ts         env gated Cloudflare Turnstile checks
-src/lib/socials.ts           social platforms, kinds and icons
-src/lib/legal.ts             starter privacy and terms text
-src/lib/seed.ts              demo content, clear and reseed
-src/lib/settings.ts          dashboard-editable site copy
-src/lib/images.ts            upload checks, transformation URLs
-src/lib/validation.ts        payload validation
-src/lib/site.ts              server-side page data via the Hono app
-src/components/              icons, empty states, book covers
-src/layouts/                 public, auth and dashboard shells
-src/scripts/                 dashboard editor, API helpers, dialogs
-migrations/                  same schema, for explicit migrations
-tests/                       vitest suite with in-memory D1 and R2 fakes
-```
 
-Security notes: passwords are PBKDF2-HMAC-SHA256 with a per-user salt;
-session and pending-login tokens are stored only as SHA-256 hashes; the
-session cookie is httpOnly, SameSite=Lax and Secure on HTTPS; password,
-TOTP code and contact form attempts are rate limited; the contact form
-also has a honeypot and spam checks, with optional Turnstile on top;
-TOTP codes cannot be replayed;
-recovery codes are hashed and single-use; setup is gated by a secret
-token and closes after first use; uploads are type-checked by magic
-bytes and capped at 10 MB; uploaded SVG is served with a sandbox content
-security policy. There is no email recovery; see "Locked out".
+Passwords use PBKDF2-HMAC-SHA256.
+Each password has a separate salt.
+Session tokens exist only as SHA-256 hashes.
+Pending login tokens also exist only as hashes.
+The session cookie uses httpOnly.
+The session cookie uses SameSite=Lax.
 
-## Upgrading
+The session cookie uses Secure on HTTPS.
+Password attempts have rate limits.
+TOTP code attempts also have rate limits.
+Contact form attempts also have rate limits.
+The contact form has a honeypot field.
+The contact form also has spam checks.
 
-The Cloudflare adapter is pinned to 14.x on purpose. Adapter 15 (December
-2026) dropped `wrangler.toml` in favour of Cloudflare's new `cf` CLI and
-`cloudflare.config.ts`. This project keeps the Wrangler workflow for now:
-`wrangler.toml`, `wrangler d1 migrations`, dashboard repo import. When you
-do upgrade, run `npx cf migrate` to generate `cloudflare.config.ts` from
-`wrangler.toml`, and expect build output to move to `.cloudflare/output/`.
+Turnstile can add another check.
+TOTP codes cannot repeat.
+Recovery codes are hashed.
+Each recovery code works once.
+A secret token protects setup.
+Setup closes after the first use.
 
-## Licence
+Upload checks use file magic bytes.
+The maximum upload size is 10 MB.
+Uploaded SVG files use a sandbox policy.
+The policy is a content security policy.
+The site has no email recovery.
+Use the account recovery procedure.
 
-MIT, copyright Vishesh Raghuvanshi. Fork it, change it, ship your own
-corner of the internet.
+## Upgrade note
+
+The Cloudflare adapter stays at version 14.x.
+Adapter 15 removed `wrangler.toml` support.
+Adapter 15 uses the Cloudflare `cf` tool.
+Adapter 15 also uses `cloudflare.config.ts`.
+This project keeps the Wrangler workflow.
+That workflow uses `wrangler.toml`.
+
+That workflow also uses Wrangler D1 migrations.
+That workflow also uses dashboard repository import.
+Run `npx cf migrate` for a future upgrade.
+That command creates `cloudflare.config.ts`.
+That command reads `wrangler.toml`.
+Expect build output in `.cloudflare/output/`.
+
+## License
+
+MIT. See the [LICENSE](LICENSE) file.

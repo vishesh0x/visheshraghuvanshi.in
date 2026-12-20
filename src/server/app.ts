@@ -1,7 +1,7 @@
 /**
- * The JSON API, a Hono app mounted by Astro at /api/*.
- * See API.md for the full contract. The app is pure: it receives
- * bindings as Hono env, so tests can drive it with a fake D1 and R2.
+ * Astro mounts the Hono JSON API at /api/*.
+ * Read API.md for the full contract. The app receives the bindings
+ * in the Hono env object. Tests use a fake D1 database and fake R2.
  */
 import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
@@ -121,45 +121,46 @@ async function readJson(c: ApiContext): Promise<unknown> {
   }
 }
 
-// Every request makes sure the schema exists, so a fresh D1 database
-// imported through the Cloudflare dashboard works with no manual step.
+// Each request checks the schema. A new D1 database from the
+// Cloudflare dashboard needs no manual schema step.
 app.use('*', async (c, next) => {
   if (!c.env.DB) {
-    return fail(c, 503, 'db_missing', 'D1 binding DB is not configured.');
+    return fail(c, 503, 'db_missing', 'Configure the D1 binding DB.');
   }
   await ensureSchema(c.env.DB);
   await next();
 });
 
-// CSRF defence in depth on top of SameSite=Lax: state changing
-// requests must be same-origin JSON (upload is multipart, same-origin).
+// The SameSite=Lax cookie gives CSRF protection. This check adds
+// protection. A request that changes data must use the same origin.
+// The request body must use JSON. An upload uses multipart data.
 app.use('*', async (c, next) => {
   if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
     const origin = c.req.header('origin');
     if (origin) {
       try {
         if (new URL(origin).host !== new URL(c.req.url).host) {
-          return fail(c, 403, 'bad_origin', 'Cross-origin requests are not allowed.');
+          return fail(c, 403, 'bad_origin', 'The server rejects requests from other origins.');
         }
       } catch {
-        return fail(c, 403, 'bad_origin', 'Cross-origin requests are not allowed.');
+        return fail(c, 403, 'bad_origin', 'The server rejects requests from other origins.');
       }
     }
     const contentType = c.req.header('content-type') ?? '';
     const isUpload = new URL(c.req.url).pathname.endsWith('/admin/upload');
     if (!isUpload && c.req.method !== 'DELETE' && !contentType.includes('application/json')) {
-      return fail(c, 415, 'bad_content_type', 'Expected a JSON request body.');
+      return fail(c, 415, 'bad_content_type', 'Send the request body in JSON format.');
     }
   }
   await next();
 });
 
 app.onError((err, c) => {
-  console.error('[api] Unhandled error:', err);
-  return fail(c, 500, 'internal', 'Something went wrong on the server.');
+  console.error('[api] The server has an error:', err);
+  return fail(c, 500, 'internal', 'The server has an error. Try again.');
 });
 
-app.notFound((c) => fail(c, 404, 'not_found', 'No such endpoint.'));
+app.notFound((c) => fail(c, 404, 'not_found', 'The endpoint does not exist.'));
 
 // ------------------------------------------------------------------
 // Row mapping
@@ -321,7 +322,7 @@ app.get('/health', (c) => c.json({ ok: true, service: 'personal-site-api' }));
 app.get('/settings', async (c) =>
   c.json({
     settings: await getSettings(c.env.DB),
-    // Public widget config only; the secret never leaves the Worker.
+    // The response has public widget data only. The secret stays on the Worker.
     turnstile: turnstileStatus(c.env),
   }),
 );
@@ -383,7 +384,7 @@ app.get('/milestones', async (c) => {
   return c.json({ items: rows.map(mapMilestone) });
 });
 
-// Single items, for the shareable detail pages. 404 when missing.
+// The detail pages use these endpoints for 1 item. A missing item gives a 404 error.
 const DETAIL_ENDPOINTS = [
   { path: 'life-items', table: 'life_items', map: mapLifeItem },
   { path: 'books', table: 'books', map: mapBook },
@@ -393,7 +394,7 @@ const DETAIL_ENDPOINTS = [
 for (const endpoint of DETAIL_ENDPOINTS) {
   app.get(`/${endpoint.path}/:id`, async (c) => {
     const row = await getRow(c, endpoint.table, c.req.param('id'));
-    if (!row) return fail(c, 404, 'not_found', 'No such item.');
+    if (!row) return fail(c, 404, 'not_found', 'The item does not exist.');
     return c.json({ item: endpoint.map(row) });
   });
 }
@@ -443,7 +444,7 @@ async function computeStats(c: ApiContext): Promise<SiteStats> {
 
 app.get('/stats', async (c) => c.json({ stats: await computeStats(c) }));
 
-/** One call for the home page: settings, stats and the latest of each list. */
+/** The home page uses 1 call for the settings, the stats, and the new entries. */
 app.get('/home', async (c) => {
   const [settings, stats, life, books, drawings, milestones] = await Promise.all([
     getSettings(c.env.DB),
@@ -468,11 +469,12 @@ app.get('/home', async (c) => {
 
 
 // ------------------------------------------------------------------
-// Contact form. Public, so it is defended in layers: the owner can
-// switch it off, validation, a honeypot field, link and timing
-// spam checks, D1 rate limiting by hashed IP, and Cloudflare
-// Turnstile when the owner has configured keys. Messages land in
-// the dashboard inbox; no email is sent anywhere.
+// The contact form is public. The owner can disable the form. The
+// server checks the fields, a honeypot field, the link count, and
+// the time. The server limits attempts by the hashed IP address in
+// D1. Cloudflare Turnstile checks the token if the owner set the
+// keys. The system puts messages in the dashboard inbox. The system
+// does not send email.
 // ------------------------------------------------------------------
 
 app.post('/contact', async (c) => {
@@ -482,7 +484,7 @@ app.post('/contact', async (c) => {
       c,
       403,
       'contact_disabled',
-      'The contact form is switched off. Use the social links or email on the contact page instead.',
+      'The contact form is inactive. Use a social link or the email address on the contact page.',
     );
   }
   const body = (await readJson(c)) as Record<string, unknown> | null;
@@ -498,19 +500,19 @@ app.post('/contact', async (c) => {
       c,
       429,
       'rate_limited',
-      'Too many messages from this connection. Please wait a while and try again.',
+      'You sent too many messages from this connection. Wait, then try again.',
     );
   }
 
   const result = validateContact(body);
   if (!result.ok) {
-    return fail(c, 400, 'validation', 'Some fields are invalid.', result.errors);
+    return fail(c, 400, 'validation', 'Correct the fields with errors.', result.errors);
   }
   const { name, email, subject, message } = result.data;
 
-  // Spam checks answer with one generic message, so a bot learns
-  // nothing about which check caught it. Every turned away attempt
-  // still counts toward the rate limit.
+  // Each spam test gives the same error message. A bot cannot learn
+  // the test that rejected the message. Each rejected attempt counts
+  // for the rate limit.
   const honeypot = typeof body?.website === 'string' ? body.website.trim() : '';
   const startedAt =
     typeof body?.form_started_at === 'number' ? body.form_started_at : null;
@@ -525,7 +527,7 @@ app.post('/contact', async (c) => {
       c,
       400,
       'spam_check',
-      'That message could not be sent. Check it over and try again.',
+      'The system cannot send the message. Check the message, then try again.',
     );
   }
 
@@ -537,14 +539,14 @@ app.post('/contact', async (c) => {
         c,
         503,
         'captcha_misconfigured',
-        'The spam check is half configured on this site, so the form is paused. Please use the social links or email instead.',
+        'The spam test configuration is incomplete. The form is inactive. Use a social link or the email address.',
       );
     }
     return fail(
       c,
       403,
       'captcha_failed',
-      'The spam check did not pass. Please complete it and try again.',
+      'The spam test failed. Complete the spam test, then try again.',
     );
   }
 
@@ -561,7 +563,7 @@ app.post('/contact', async (c) => {
   return c.json(
     {
       ok: true,
-      message: 'Message sent. It is in the inbox now; thank you for writing.',
+      message: 'The system sent the message to the inbox. Thank you for the message.',
     },
     201,
   );
@@ -589,7 +591,7 @@ app.get('/auth/status', async (c) => {
     setup_required: admin === null,
     authenticated: session !== null,
     admin: session ? { email: session.admin.email } : null,
-    // Password passed, TOTP code still owed. Never a session by itself.
+    // The password is correct. The user must enter a TOTP code. This state is not a session.
     totp_pending: pending !== null,
   });
 });
@@ -597,14 +599,14 @@ app.get('/auth/status', async (c) => {
 app.post('/auth/setup', async (c) => {
   const existing = await getAdmin(c.env.DB);
   if (existing) {
-    return fail(c, 409, 'already_setup', 'Setup is already complete. Log in instead.');
+    return fail(c, 409, 'already_setup', 'The setup is complete. Log in.');
   }
   if (!c.env.SETUP_TOKEN) {
     return fail(
       c,
       503,
       'setup_token_missing',
-      'SETUP_TOKEN is not set on the Worker. Set it as a secret, then retry setup.',
+      'SETUP_TOKEN does not exist on the Worker. Set SETUP_TOKEN as a secret. Then run the setup again.',
     );
   }
   const body = (await readJson(c)) as Record<string, unknown> | null;
@@ -612,10 +614,10 @@ app.post('/auth/setup', async (c) => {
   const email = body?.email;
   const password = body?.password;
   if (!timingSafeEqual(setupToken, c.env.SETUP_TOKEN)) {
-    return fail(c, 403, 'bad_setup_token', 'The setup token does not match.');
+    return fail(c, 403, 'bad_setup_token', 'The setup token is incorrect. Enter the correct setup token.');
   }
   if (!isValidEmail(email)) {
-    return fail(c, 400, 'bad_email', 'Enter a valid email address.');
+    return fail(c, 400, 'bad_email', 'Enter a correct email address.');
   }
   const problem = passwordProblem(password);
   if (problem) return fail(c, 400, 'bad_password', problem);
@@ -630,11 +632,11 @@ app.post('/auth/setup', async (c) => {
       seeded_demo: seed.seeded,
       demo_counts: seed.counts,
       next_steps: [
-        'Replace the sample name, tagline and bio in Settings.',
-        'Edit or delete the sample life list, books, drawings and milestones.',
-        'When it looks like yours, use Clear demo data in the dashboard.',
-        'Turn on two-factor authentication in Dashboard, Security.',
-        'Delete the SETUP_TOKEN secret from the Worker.',
+        'Replace the sample name, tagline, and bio in Settings.',
+        'Edit the sample life list items, books, drawings, and milestones. Delete a sample entry if you do not need the entry.',
+        'Use the Remove all demo data button in the dashboard after you add your content.',
+        'Enable two-factor authentication on the Security page in the dashboard.',
+        'Delete the SETUP_TOKEN secret from the Worker.'
       ],
     },
     201,
@@ -654,13 +656,13 @@ app.post('/auth/login', async (c) => {
       c,
       429,
       'rate_limited',
-      'Too many failed login attempts. Try again later.',
+      'You made too many failed login attempts. Try again later.',
     );
   }
 
-  // Turnstile, when configured, is verified before the password is
-  // checked. A failed captcha is not counted as a failed login, so
-  // bots cannot lock the owner out by failing captchas.
+  // The server checks Turnstile before the password if the owner set
+  // the keys. A failed spam test does not count as a failed login.
+  // A bot cannot block the owner with failed spam tests.
   const captcha = await verifyTurnstile(c.env, body?.turnstile_token, ip);
   if (!captcha.ok) {
     if (captcha.reason === 'incomplete') {
@@ -668,14 +670,14 @@ app.post('/auth/login', async (c) => {
         c,
         503,
         'captcha_misconfigured',
-        'The spam check is half configured on this site, so login is paused. Fix the Turnstile keys on the Worker.',
+        'The spam test configuration is incomplete. The login is inactive. Correct the Turnstile keys on the Worker.',
       );
     }
     return fail(
       c,
       403,
       'captcha_failed',
-      'The spam check did not pass. Please complete it and try again.',
+      'The spam test failed. Complete the spam test, then try again.',
     );
   }
 
@@ -683,11 +685,12 @@ app.post('/auth/login', async (c) => {
   const ok = admin !== null && (await checkAdminPassword(admin, password));
   if (!ok || !admin) {
     await recordLoginAttempt(c.env.DB, email, ip, false);
-    return fail(c, 401, 'bad_credentials', 'Email or password is incorrect.');
+    return fail(c, 401, 'bad_credentials', 'The email address or the password is incorrect.');
   }
   if (totpEnabled(admin)) {
-    // Password alone is not a login. Park a short-lived pending
-    // login and wait for the code; no session cookie is issued yet.
+    // The password alone does not complete the login. The system
+    // creates a short pending login. The system gives no session
+    // cookie before the user enters a correct code.
     const pending = await createPendingLogin(c.env.DB, admin.id, {
       userAgent: c.req.header('user-agent'),
       ip,
@@ -707,9 +710,9 @@ app.post('/auth/login', async (c) => {
 });
 
 /**
- * Check a presented code against the admin's TOTP secret (with
- * replay rejection) or, failing that, their recovery codes.
- * Returns what matched so callers can report it honestly.
+ * The function checks a code with the TOTP secret of the admin.
+ * The function rejects a code with an old counter. The function
+ * then checks the recovery codes. The function returns the match type.
  */
 async function checkSecondFactor(
   c: ApiContext,
@@ -722,7 +725,7 @@ async function checkSecondFactor(
       const counter = await verifyTotp(secret, code);
       if (counter !== null) {
         if (admin.totp_last_counter !== null && counter <= admin.totp_last_counter) {
-          return null; // Replay of an already accepted code.
+          return null; // The user entered a code with an old counter.
         }
         await c.env.DB.prepare(
           `UPDATE admin_users SET totp_last_counter = ?, updated_at = ? WHERE id = ?`,
@@ -732,9 +735,9 @@ async function checkSecondFactor(
         return 'totp';
       }
     } catch {
-      // Encrypted secret with a missing or wrong key: fall through
-      // to recovery codes so the owner is not locked out.
-      console.error('[auth] Could not read the stored TOTP secret.');
+      // The key is missing or incorrect. The function then checks the
+      // recovery codes. The owner can still log in with a recovery code.
+      console.error('[auth] The system cannot read the stored TOTP secret.');
     }
   }
   if (looksLikeRecoveryCode(code)) {
@@ -753,20 +756,20 @@ app.post('/auth/login/totp', async (c) => {
       c,
       401,
       'no_pending_login',
-      'This login step has expired. Enter your password again.',
+      'This login step expired. Enter the password again.',
     );
   }
   const admin = await getAdmin(c.env.DB);
   if (!admin || admin.id !== pending.admin_id || !totpEnabled(admin)) {
     await destroyPendingLogin(c.env.DB, token);
     deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/' });
-    return fail(c, 401, 'no_pending_login', 'Enter your password again.');
+    return fail(c, 401, 'no_pending_login', 'Enter the password again.');
   }
   const ip = clientIp(c);
   const limit = await checkLoginRateLimit(c.env.DB, admin.email, ip);
   if (limit.locked) {
     c.header('retry-after', String(limit.retryAfterSeconds));
-    return fail(c, 429, 'rate_limited', 'Too many failed attempts. Try again later.');
+    return fail(c, 429, 'rate_limited', 'You made too many failed attempts. Try again later.');
   }
   const body = (await readJson(c)) as Record<string, unknown> | null;
   const code = typeof body?.code === 'string' ? body.code : '';
@@ -781,10 +784,10 @@ app.post('/auth/login/totp', async (c) => {
         c,
         429,
         'rate_limited',
-        'Too many wrong codes. Enter your password again.',
+        'You entered too many incorrect codes. Enter the password again.',
       );
     }
-    return fail(c, 401, 'bad_code', 'That code is not right. Try the next one.');
+    return fail(c, 401, 'bad_code', 'The code is incorrect. Enter the next code.');
   }
   await destroyPendingLogin(c.env.DB, token);
   deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/' });
@@ -817,17 +820,17 @@ app.post('/auth/logout', async (c) => {
 
 app.get('/auth/me', async (c) => {
   const session = await getSession(c.env.DB, getCookie(c, SESSION_COOKIE));
-  if (!session) return fail(c, 401, 'unauthenticated', 'Log in first.');
+  if (!session) return fail(c, 401, 'unauthenticated', 'Log in to use this endpoint.');
   return c.json({ admin: { email: session.admin.email }, expires_at: session.expires_at });
 });
 
 // ------------------------------------------------------------------
-// Admin (auth required)
+// Admin endpoints. The user must log in first.
 // ------------------------------------------------------------------
 
 app.use('/admin/*', async (c, next) => {
   const session = await getSession(c.env.DB, getCookie(c, SESSION_COOKIE));
-  if (!session) return fail(c, 401, 'unauthenticated', 'Log in first.');
+  if (!session) return fail(c, 401, 'unauthenticated', 'Log in to use this endpoint.');
   c.set('session', session);
   await next();
 });
@@ -840,7 +843,7 @@ app.post('/admin/change-password', async (c) => {
   if (problem) return fail(c, 400, 'bad_password', problem);
   const admin = await getAdmin(c.env.DB);
   if (!admin || !(await checkAdminPassword(admin, current))) {
-    return fail(c, 401, 'bad_credentials', 'Current password is incorrect.');
+    return fail(c, 401, 'bad_credentials', 'The current password is incorrect.');
   }
   await setAdminPassword(c.env.DB, admin.id, next as string);
   await destroyAllSessions(c.env.DB, admin.id);
@@ -849,9 +852,9 @@ app.post('/admin/change-password', async (c) => {
 });
 
 // ------------------------------------------------------------------
-// Security: TOTP enrolment, recovery codes, disable.
-// There is no email recovery. Recovery codes cover a lost phone;
-// README documents the manual D1 reset for everything else.
+// Security endpoints control TOTP, recovery codes, and the disable
+// action. The site does not send recovery email. A recovery code
+// helps after a phone loss. The README gives the manual D1 reset steps.
 // ------------------------------------------------------------------
 
 async function securityState(c: ApiContext, admin: AdminUser) {
@@ -866,20 +869,20 @@ async function securityState(c: ApiContext, admin: AdminUser) {
 
 app.get('/admin/security', async (c) => {
   const admin = await getAdmin(c.env.DB);
-  if (!admin) return fail(c, 404, 'not_found', 'No admin account.');
+  if (!admin) return fail(c, 404, 'not_found', 'The admin account does not exist.');
   return c.json({ security: await securityState(c, admin) });
 });
 
 app.post('/admin/totp/enrol', async (c) => {
   const admin = await getAdmin(c.env.DB);
-  if (!admin) return fail(c, 404, 'not_found', 'No admin account.');
+  if (!admin) return fail(c, 404, 'not_found', 'The admin account does not exist.');
   if (totpEnabled(admin)) {
-    return fail(c, 409, 'totp_already_enabled', 'Two-factor authentication is already on.');
+    return fail(c, 409, 'totp_already_enabled', 'Two-factor authentication is active.');
   }
   const body = (await readJson(c)) as Record<string, unknown> | null;
   const password = typeof body?.password === 'string' ? body.password : '';
   if (!(await checkAdminPassword(admin, password))) {
-    return fail(c, 401, 'bad_credentials', 'Current password is incorrect.');
+    return fail(c, 401, 'bad_credentials', 'The current password is incorrect.');
   }
   const secret = generateTotpSecret();
   await c.env.DB.prepare(
@@ -888,7 +891,7 @@ app.post('/admin/totp/enrol', async (c) => {
     .bind(await protectSecret(secret, c.env.TOTP_SECRET_KEY), nowIso(), admin.id)
     .run();
   const settings = await getSettings(c.env.DB);
-  const issuer = settings.display_name || 'Personal journal';
+  const issuer = settings.display_name || 'The site';
   return c.json({
     secret,
     secret_formatted: formatSecret(secret),
@@ -900,12 +903,12 @@ app.post('/admin/totp/enrol', async (c) => {
 
 app.post('/admin/totp/confirm', async (c) => {
   const admin = await getAdmin(c.env.DB);
-  if (!admin) return fail(c, 404, 'not_found', 'No admin account.');
+  if (!admin) return fail(c, 404, 'not_found', 'The admin account does not exist.');
   if (totpEnabled(admin)) {
-    return fail(c, 409, 'totp_already_enabled', 'Two-factor authentication is already on.');
+    return fail(c, 409, 'totp_already_enabled', 'Two-factor authentication is active.');
   }
   if (!admin.totp_pending_secret) {
-    return fail(c, 400, 'no_pending_enrolment', 'Start enrolment first.');
+    return fail(c, 400, 'no_pending_enrolment', 'Start the TOTP configuration first.');
   }
   const body = (await readJson(c)) as Record<string, unknown> | null;
   const code = typeof body?.code === 'string' ? body.code : '';
@@ -917,12 +920,12 @@ app.post('/admin/totp/confirm', async (c) => {
       c,
       500,
       'totp_secret_unreadable',
-      'The pending secret cannot be read. Check TOTP_SECRET_KEY, then enrol again.',
+      'The system cannot read the pending secret. Check TOTP_SECRET_KEY. Then configure TOTP again.',
     );
   }
   const counter = await verifyTotp(secret, code);
   if (counter === null) {
-    return fail(c, 401, 'bad_code', 'That code is not right. Try the next one.');
+    return fail(c, 401, 'bad_code', 'The code is incorrect. Enter the next code.');
   }
   await c.env.DB.prepare(
     `UPDATE admin_users
@@ -937,7 +940,7 @@ app.post('/admin/totp/confirm', async (c) => {
   const fresh = await getAdmin(c.env.DB);
   return c.json({
     ok: true,
-    // Shown once. Only hashes are stored.
+    // The system shows the codes 1 time. The system stores only hashes.
     recovery_codes: recoveryCodes,
     security: fresh ? await securityState(c, fresh) : null,
   });
@@ -946,17 +949,17 @@ app.post('/admin/totp/confirm', async (c) => {
 app.post('/admin/totp/recovery-codes', async (c) => {
   const admin = await getAdmin(c.env.DB);
   if (!admin || !totpEnabled(admin)) {
-    return fail(c, 400, 'totp_not_enabled', 'Two-factor authentication is not on.');
+    return fail(c, 400, 'totp_not_enabled', 'Two-factor authentication is inactive.');
   }
   const body = (await readJson(c)) as Record<string, unknown> | null;
   const password = typeof body?.password === 'string' ? body.password : '';
   const code = typeof body?.code === 'string' ? body.code : '';
   if (!(await checkAdminPassword(admin, password))) {
-    return fail(c, 401, 'bad_credentials', 'Current password is incorrect.');
+    return fail(c, 401, 'bad_credentials', 'The current password is incorrect.');
   }
   const matched = await checkSecondFactor(c, admin, code);
   if (!matched) {
-    return fail(c, 401, 'bad_code', 'That code is not right. Try the next one.');
+    return fail(c, 401, 'bad_code', 'The code is incorrect. Enter the next code.');
   }
   const recoveryCodes = await replaceRecoveryCodes(c.env.DB, admin.id);
   const fresh = await getAdmin(c.env.DB);
@@ -970,13 +973,13 @@ app.post('/admin/totp/recovery-codes', async (c) => {
 app.post('/admin/totp/disable', async (c) => {
   const admin = await getAdmin(c.env.DB);
   if (!admin || !totpEnabled(admin)) {
-    return fail(c, 400, 'totp_not_enabled', 'Two-factor authentication is not on.');
+    return fail(c, 400, 'totp_not_enabled', 'Two-factor authentication is inactive.');
   }
   const body = (await readJson(c)) as Record<string, unknown> | null;
   const password = typeof body?.password === 'string' ? body.password : '';
   const code = typeof body?.code === 'string' ? body.code : '';
   if (!(await checkAdminPassword(admin, password))) {
-    return fail(c, 401, 'bad_credentials', 'Current password is incorrect.');
+    return fail(c, 401, 'bad_credentials', 'The current password is incorrect.');
   }
   const matched = await checkSecondFactor(c, admin, code);
   if (!matched) {
@@ -984,7 +987,7 @@ app.post('/admin/totp/disable', async (c) => {
       c,
       401,
       'bad_code',
-      'Enter a current authenticator code or a recovery code to turn this off.',
+      'Enter a current authenticator code or a recovery code to disable two-factor authentication.',
     );
   }
   await c.env.DB.prepare(
@@ -996,7 +999,7 @@ app.post('/admin/totp/disable', async (c) => {
     .bind(nowIso(), admin.id)
     .run();
   await deleteRecoveryCodes(c.env.DB, admin.id);
-  // Other sessions may predate the change; keep only this one, fresh.
+  // The system ends the other sessions. The system creates a new session for this user.
   await destroyAllSessions(c.env.DB, admin.id);
   await startSession(c, admin.id);
   const fresh = await getAdmin(c.env.DB);
@@ -1026,9 +1029,9 @@ app.get('/admin/overview', async (c) => {
 });
 
 // ------------------------------------------------------------------
-// Inbox: contact form messages. Auth required by the /admin/*
-// middleware above. Replying is a mailto link in the dashboard;
-// nothing is emailed from the Worker.
+// The inbox has contact form messages. The /admin/* middleware
+// requires a login. The dashboard reply button uses a mailto link.
+// The Worker does not send email.
 // ------------------------------------------------------------------
 
 app.get('/admin/inbox', async (c) => {
@@ -1057,17 +1060,17 @@ app.get('/admin/inbox', async (c) => {
 
 app.get('/admin/inbox/:id', async (c) => {
   const row = await getRow(c, 'contact_messages', c.req.param('id'));
-  if (!row) return fail(c, 404, 'not_found', 'No such message.');
+  if (!row) return fail(c, 404, 'not_found', 'The message does not exist.');
   return c.json({ item: mapContactMessage(row) });
 });
 
 app.patch('/admin/inbox/:id', async (c) => {
   const id = c.req.param('id');
   const existing = await getRow(c, 'contact_messages', id);
-  if (!existing) return fail(c, 404, 'not_found', 'No such message.');
+  if (!existing) return fail(c, 404, 'not_found', 'The message does not exist.');
   const result = validateContactStatus(await readJson(c));
   if (!result.ok) {
-    return fail(c, 400, 'validation', 'Some fields are invalid.', result.errors);
+    return fail(c, 400, 'validation', 'Correct the fields with errors.', result.errors);
   }
   await c.env.DB.prepare(
     `UPDATE contact_messages SET status = ?, updated_at = ? WHERE id = ?`,
@@ -1084,7 +1087,7 @@ app.patch('/admin/inbox/:id', async (c) => {
 app.delete('/admin/inbox/:id', async (c) => {
   const id = c.req.param('id');
   const existing = await getRow(c, 'contact_messages', id);
-  if (!existing) return fail(c, 404, 'not_found', 'No such message.');
+  if (!existing) return fail(c, 404, 'not_found', 'The message does not exist.');
   await c.env.DB.prepare(`DELETE FROM contact_messages WHERE id = ?`)
     .bind(id)
     .run();
@@ -1094,18 +1097,18 @@ app.delete('/admin/inbox/:id', async (c) => {
 app.put('/admin/settings', async (c) => {
   const result = validateSettings(await readJson(c));
   if (!result.ok) {
-    return fail(c, 400, 'validation', 'Some settings are invalid.', result.errors);
+    return fail(c, 400, 'validation', 'Correct the settings with errors.', result.errors);
   }
   const settings = await updateSettings(c.env.DB, result.data);
   return c.json({ settings });
 });
 
-// Generic CRUD for the four content tables.
+// The generic CRUD code controls the 4 content tables.
 interface CrudConfig<TInput extends object, TOut> {
   table: string;
   validate: (input: unknown, partial: boolean) => Validation<TInput>;
   map: (row: Row) => TOut;
-  /** Convert validated input to column values. */
+  /** The function changes correct input data to column values. */
   columns: (data: TInput) => Record<string, unknown>;
 }
 
@@ -1116,7 +1119,7 @@ function registerCrud<TInput extends object, TOut>(
   app.post(`/admin/${path}`, async (c) => {
     const result = config.validate(await readJson(c), false);
     if (!result.ok) {
-      return fail(c, 400, 'validation', 'Some fields are invalid.', result.errors);
+      return fail(c, 400, 'validation', 'Correct the fields with errors.', result.errors);
     }
     const columns = config.columns(result.data);
     const id = newId();
@@ -1135,17 +1138,17 @@ function registerCrud<TInput extends object, TOut>(
   const update = (partial: boolean) => async (c: ApiContext) => {
     const id = c.req.param('id')!;
     const existing = await getRow(c, config.table, id);
-    if (!existing) return fail(c, 404, 'not_found', 'No such item.');
+    if (!existing) return fail(c, 404, 'not_found', 'The item does not exist.');
     const result = config.validate(await readJson(c), partial);
     if (!result.ok) {
-      return fail(c, 400, 'validation', 'Some fields are invalid.', result.errors);
+      return fail(c, 400, 'validation', 'Correct the fields with errors.', result.errors);
     }
     const columns = config.columns(result.data);
     const names = Object.keys(columns);
     if (names.length === 0) {
-      return fail(c, 400, 'validation', 'Nothing to update.');
+      return fail(c, 400, 'validation', 'Send 1 field or more to update.');
     }
-    // Editing a demo row makes it the owner's, so clear-demo keeps it.
+    // An edit changes a demo row to a user row. The demo removal keeps the row.
     await c.env.DB.prepare(
       `UPDATE ${config.table}
        SET ${names.map((name) => `${name} = ?`).join(', ')}, is_demo = 0, updated_at = ?
@@ -1163,7 +1166,7 @@ function registerCrud<TInput extends object, TOut>(
   app.delete(`/admin/${path}/:id`, async (c) => {
     const id = c.req.param('id');
     const existing = await getRow(c, config.table, id);
-    if (!existing) return fail(c, 404, 'not_found', 'No such item.');
+    if (!existing) return fail(c, 404, 'not_found', 'The item does not exist.');
     await c.env.DB.prepare(`DELETE FROM ${config.table} WHERE id = ?`).bind(id).run();
     return c.json({ ok: true });
   });
@@ -1210,17 +1213,17 @@ registerCrud('milestones', {
 
 app.post('/admin/upload', async (c) => {
   if (!c.env.MEDIA) {
-    return fail(c, 503, 'media_missing', 'R2 binding MEDIA is not configured.');
+    return fail(c, 503, 'media_missing', 'Configure the R2 binding MEDIA.');
   }
   let form: FormData;
   try {
     form = await c.req.formData();
   } catch {
-    return fail(c, 400, 'bad_upload', 'Expected multipart form data with a file field.');
+    return fail(c, 400, 'bad_upload', 'Send multipart form data with a file field.');
   }
   const file = form.get('file');
   if (!(file instanceof File)) {
-    return fail(c, 400, 'bad_upload', 'Attach the image as the "file" field.');
+    return fail(c, 400, 'bad_upload', 'Put the image in the "file" field.');
   }
   const folderValue = form.get('folder');
   const folder: UploadFolder = (UPLOAD_FOLDERS as readonly string[]).includes(
@@ -1234,12 +1237,12 @@ app.post('/admin/upload', async (c) => {
       c,
       415,
       'bad_image_type',
-      'Only JPEG, PNG, WebP, GIF, AVIF and SVG images are allowed.',
+      'Use only a JPEG, PNG, WebP, GIF, AVIF, or SVG image.',
     );
   }
-  if (file.size === 0) return fail(c, 400, 'bad_upload', 'The file is empty.');
+  if (file.size === 0) return fail(c, 400, 'bad_upload', 'The file has no data. Select a different file.');
   if (file.size > MAX_UPLOAD_BYTES) {
-    return fail(c, 413, 'too_large', 'Images can be at most 10 MB.');
+    return fail(c, 413, 'too_large', 'Use an image with a size of 10 MB or less.');
   }
   const bytes = new Uint8Array(await file.arrayBuffer());
   const problem = sniffImageProblem(bytes, file.type);
@@ -1257,12 +1260,12 @@ app.post('/admin/upload', async (c) => {
 
 app.post('/admin/media/delete', async (c) => {
   if (!c.env.MEDIA) {
-    return fail(c, 503, 'media_missing', 'R2 binding MEDIA is not configured.');
+    return fail(c, 503, 'media_missing', 'Configure the R2 binding MEDIA.');
   }
   const body = (await readJson(c)) as Record<string, unknown> | null;
   const key = typeof body?.key === 'string' ? body.key : '';
   if (!key || key.includes('..') || key.startsWith('/')) {
-    return fail(c, 400, 'bad_key', 'Provide the image key to delete.');
+    return fail(c, 400, 'bad_key', 'Send the image key for deletion.');
   }
   await c.env.MEDIA.delete(key);
   return c.json({ ok: true });
@@ -1277,7 +1280,7 @@ app.post('/admin/demo/clear', async (c) => {
       c,
       400,
       'confirm_required',
-      'Send {"confirm": "CLEAR DEMO"} to remove demo content. Your own entries are kept.',
+      'Send {"confirm": "CLEAR DEMO"} to remove the demo content. The system keeps your entries.',
     );
   }
   const counts = await clearDemo(c.env.DB, c.env.MEDIA);
@@ -1292,8 +1295,8 @@ app.post('/admin/demo/clear', async (c) => {
 app.post('/admin/demo/reseed', async (c) => {
   const body = (await readJson(c)) as Record<string, unknown> | null;
   const settings = await getSettings(c.env.DB);
-  // Restore demo settings only when asked, or while still in demo
-  // mode, so reseeding never overwrites the owner's own words.
+  // The system restores demo settings only after a request or in
+  // demo mode. The action keeps the text of the owner.
   const withSettings = body?.settings === true || settings.demo_mode;
   const result = await seedDemo(c.env.DB, c.env.MEDIA, { settings: withSettings });
   return c.json({

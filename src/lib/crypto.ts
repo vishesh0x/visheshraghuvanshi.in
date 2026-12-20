@@ -1,13 +1,15 @@
 /**
- * Password hashing and token helpers, WebCrypto only so the same code
- * runs in the Worker, in Astro dev and in tests.
+ * The helpers hash passwords and make tokens. The helpers use
+ * WebCrypto only. The same code works in the Worker, in Astro
+ * development, and in tests.
  *
- * Passwords: PBKDF2-HMAC-SHA256 with a per-user random salt. Salt and
- * iteration count are stored next to the hash so the cost can be
- * raised later without invalidating existing passwords.
+ * The password hash uses PBKDF2-HMAC-SHA256 and a random salt for
+ * the user. The system stores the salt and the iteration count with
+ * the hash. A later cost increase keeps current passwords correct.
  *
- * Session and pending-login tokens: 32 random bytes, base64url in
- * the cookie, only the SHA-256 hash is stored in D1.
+ * A session token and a pending login token use 32 random bytes.
+ * The cookie has the token in base64url form. D1 stores only the
+ * SHA-256 hash.
  */
 
 export const PBKDF2_ITERATIONS = 210_000;
@@ -33,7 +35,7 @@ export function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** Constant time comparison for equal length strings. */
+/** The function compares 2 strings with the same length in constant time. */
 export function timingSafeEqual(a: string, b: string): boolean {
   const left = encoder.encode(a);
   const right = encoder.encode(b);
@@ -95,7 +97,7 @@ export async function verifyPassword(
   }
 }
 
-/** Opaque random token for sessions and pending logins. */
+/** The function makes a random token for a session or a pending login. */
 export function randomToken(): string {
   return bytesToBase64Url(crypto.getRandomValues(new Uint8Array(TOKEN_BYTES)));
 }
@@ -105,12 +107,12 @@ export async function sha256Hex(value: string): Promise<string> {
   return bytesToHex(new Uint8Array(digest));
 }
 
-/** Returns an error message, or null when the password is acceptable. */
+/** The function returns an error message or null for a correct password. */
 export function passwordProblem(password: unknown): string | null {
   if (typeof password !== 'string' || password.length < 10) {
-    return 'Password must be at least 10 characters.';
+    return 'Use a password with 10 characters or more.';
   }
-  if (password.length > 200) return 'Password must be at most 200 characters.';
+  if (password.length > 200) return 'Use a password with 200 characters or fewer.';
   return null;
 }
 

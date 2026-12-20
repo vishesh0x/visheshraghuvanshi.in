@@ -11,7 +11,7 @@ const security = shell.security;
 
 <AdminLayout
   title="Security"
-  lede="Password, and two-factor authentication with an authenticator app. There is no email recovery; recovery codes are the way back in if the phone is lost."
+  lede="Change the password. Configure two-factor authentication with an authenticator app. The site does not send recovery email. Use a recovery code if you lose the phone."
   active="security"
   shell={shell}
 >
@@ -20,8 +20,8 @@ const security = shell.security;
     <p class="group-sub" data-totp-status>
       {
         security?.totp_enabled
-          ? `On. Login asks for a 6 digit code after the password. ${security.recovery_codes_remaining} recovery codes remaining.`
-          : 'Off. Login asks only for the password. Turning this on adds a 6 digit code from an authenticator app.'
+          ? `Two-factor authentication is active. Enter a 6-digit code after the password. ${security.recovery_codes_remaining} recovery codes remain.`
+          : 'Two-factor authentication is inactive. Enter only the password to log in. Enable two-factor authentication to add a 6-digit code.'
       }
     </p>
     <div class="form-message" data-totp-message role="alert"></div>
@@ -31,29 +31,30 @@ const security = shell.security;
         <div class="field" style="max-width:420px">
           <label for="enrol-password">Current password</label>
           <input id="enrol-password" name="password" type="password" autocomplete="current-password" />
-          <p class="hint">Confirm it is you, then scan the code with an authenticator app.</p>
+          <p class="hint">Enter the current password. Then scan the QR code with an authenticator app.</p>
         </div>
         <button class="btn btn-primary" type="submit" data-enrol-button>
-          <Icon name="key" size={18} /> Set up two-factor
+          <Icon name="key" size={18} /> Configure two-factor authentication
         </button>
       </form>
 
       <div data-enrol-step hidden style="margin-top:32px">
-        <h3 style="margin-bottom:12px">Scan, or type the secret</h3>
+        <h3 style="margin-bottom:12px">Scan the QR code or enter the secret</h3>
         <p style="color:var(--ink-soft);max-width:56ch;margin-bottom:20px">
-          Add this account to your authenticator app, then enter the 6 digit
-          code it shows. Nothing changes until the code checks out.
+          Add this account to your authenticator app. Enter the 6-digit
+          code from the app. The system enables two-factor authentication
+          after the system accepts the code.
         </p>
         <div style="display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start">
           <div
             data-qr
             style="background:var(--paper-raised);border:1px solid var(--paper-edge);border-radius:var(--r-panel);padding:16px;width:232px;height:232px"
             role="img"
-            aria-label="QR code for authenticator enrolment"
+            aria-label="QR code for the authenticator app"
           >
           </div>
           <div style="min-width:260px;flex:1;max-width:440px">
-            <p class="meta" style="margin-bottom:6px">Secret, for manual entry</p>
+            <p class="meta" style="margin-bottom:6px">Secret for manual entry</p>
             <p
               data-secret
               style="font-family:var(--font-ui);font-weight:620;letter-spacing:0.08em;font-size:1.0625rem;word-break:break-all"
@@ -61,15 +62,15 @@ const security = shell.security;
             </p>
             <p style="margin:14px 0 24px;display:flex;gap:10px;flex-wrap:wrap">
               <button class="btn btn-quiet" type="button" data-copy-secret>
-                <Icon name="copy" size={17} /> Copy secret
+                <Icon name="copy" size={17} /> Copy the secret
               </button>
               <button class="btn btn-quiet" type="button" data-copy-url>
-                <Icon name="link" size={17} /> Copy otpauth link
+                <Icon name="link" size={17} /> Copy the otpauth link
               </button>
             </p>
             <form data-confirm-form novalidate>
               <div class="field">
-                <label for="confirm-code">6 digit code from the app</label>
+                <label for="confirm-code">6-digit code from the app</label>
                 <input
                   id="confirm-code"
                   name="code"
@@ -81,7 +82,7 @@ const security = shell.security;
                 />
               </div>
               <button class="btn btn-primary" type="submit" data-confirm-button>
-                <Icon name="check" size={18} /> Confirm and turn on
+                <Icon name="check" size={18} /> Confirm and enable
               </button>
             </form>
           </div>
@@ -90,11 +91,12 @@ const security = shell.security;
     </div>
 
     <div data-recovery-panel hidden style="margin-top:32px">
-      <h3 style="margin-bottom:12px">Recovery codes, shown once</h3>
+      <h3 style="margin-bottom:12px">Recovery codes</h3>
       <p style="color:var(--ink-soft);max-width:60ch;margin-bottom:20px">
-        Each code works once, in place of the authenticator code, if the
-        phone is lost. They are stored only as hashes, so this is the only
-        time they can be seen. Keep them somewhere safe, not only on the phone.
+        Each code works 1 time. Use a code in place of the authenticator
+        code if you lose the phone. The system stores only a hash for each
+        code. The system shows the codes 1 time only. Store the codes in a
+        safe place. Do not store the codes only on the phone.
       </p>
       <ol
         data-recovery-codes
@@ -103,10 +105,10 @@ const security = shell.security;
       </ol>
       <p style="display:flex;gap:10px;flex-wrap:wrap">
         <button class="btn btn-quiet" type="button" data-copy-codes>
-          <Icon name="copy" size={17} /> Copy all codes
+          <Icon name="copy" size={17} /> Copy all the codes
         </button>
         <button class="btn btn-primary" type="button" data-recovery-done>
-          <Icon name="check" size={18} /> I have saved them
+          <Icon name="check" size={18} /> I saved the codes
         </button>
       </p>
     </div>
@@ -114,9 +116,9 @@ const security = shell.security;
     <div data-totp-on hidden={!security?.totp_enabled} style="margin-top:8px">
       <div class="field-row" style="align-items:start">
         <form data-regenerate-form novalidate>
-          <h3 style="margin-bottom:12px">New recovery codes</h3>
+          <h3 style="margin-bottom:12px">Create new recovery codes</h3>
           <p style="color:var(--ink-soft);font-size:1rem;margin-bottom:20px">
-            Replaces every existing code. The old ones stop working at once.
+            The system replaces each current code. The old codes stop work immediately.
           </p>
           <div class="field">
             <label for="regen-password">Current password</label>
@@ -127,14 +129,14 @@ const security = shell.security;
             <input id="regen-code" name="code" type="text" autocomplete="one-time-code" placeholder="123456" />
           </div>
           <button class="btn btn-quiet" type="submit" data-regenerate-button>
-            <Icon name="refresh" size={17} /> Generate new codes
+            <Icon name="refresh" size={17} /> Create new codes
           </button>
         </form>
 
         <form data-disable-form novalidate>
-          <h3 style="margin-bottom:12px">Turn two-factor off</h3>
+          <h3 style="margin-bottom:12px">Disable two-factor authentication</h3>
           <p style="color:var(--ink-soft);font-size:1rem;margin-bottom:20px">
-            Needs the password and a current code. Other sessions are signed out.
+            Enter the password and a current code. The system ends the other sessions.
           </p>
           <div class="field">
             <label for="disable-password">Current password</label>
@@ -145,26 +147,26 @@ const security = shell.security;
             <input id="disable-code" name="code" type="text" autocomplete="one-time-code" placeholder="123456" />
           </div>
           <button class="btn btn-quiet" type="submit" data-disable-button>
-            <Icon name="lock" size={17} /> Turn off two-factor
+            <Icon name="lock" size={17} /> Disable two-factor authentication
           </button>
         </form>
       </div>
     </div>
 
     <p class="meta" style="margin-top:28px;max-width:64ch">
-      The TOTP secret is stored in the site database.
+      The system stores the TOTP secret in the site database.
       {
         security?.secret_encrypted
-          ? ' It is encrypted with the TOTP_SECRET_KEY secret set on the Worker.'
-          : ' Set a TOTP_SECRET_KEY secret on the Worker before enrolment to store it encrypted instead; see the README.'
+          ? ' The system encrypts the secret with the TOTP_SECRET_KEY secret on the Worker.'
+          : ' Set the TOTP_SECRET_KEY secret on the Worker before you configure two-factor authentication. Read the README for the steps.'
       }{' '}
-      Recovery codes are always stored hashed.
+      The system stores each recovery code as a hash.
     </p>
   </section>
 
   <section class="settings-group" aria-labelledby="password-heading">
     <h2 id="password-heading"><Icon name="lock" size={22} /> Password</h2>
-    <p class="group-sub">Changing it signs out every other session. This one stays.</p>
+    <p class="group-sub">The system ends each other session after a password change. The current session stays active.</p>
     <div class="form-message" data-password-message role="alert"></div>
     <form data-password-form novalidate style="max-width:460px">
       <div class="field">
@@ -174,10 +176,10 @@ const security = shell.security;
       <div class="field">
         <label for="new-password">New password</label>
         <input id="new-password" name="newPassword" type="password" autocomplete="new-password" />
-        <p class="hint">At least 10 characters. A sentence you will remember beats a short scramble.</p>
+        <p class="hint">Use 10 characters or more. Use a sentence that you can remember.</p>
       </div>
       <div class="field">
-        <label for="confirm-password">New password again</label>
+        <label for="confirm-password">Enter the new password again</label>
         <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" />
       </div>
       <button class="btn btn-primary" type="submit" data-password-button>
@@ -185,9 +187,10 @@ const security = shell.security;
       </button>
     </form>
     <p class="meta" style="margin-top:24px;max-width:64ch">
-      Forgot the password entirely? There is no email reset. With Cloudflare
-      access you can clear the admin account in D1 and run setup again; the
-      exact commands are in the README under "Locked out".
+      Do you not know the password? The site does not send password reset
+      email. Use your Cloudflare access to remove the admin account from D1.
+      Then run the setup again. Read the "Account recovery" section in the README
+      for the commands.
     </p>
   </section>
 
@@ -219,8 +222,8 @@ const security = shell.security;
       offEl.hidden = security.totp_enabled;
       onEl.hidden = !security.totp_enabled;
       statusEl.textContent = security.totp_enabled
-        ? `On. Login asks for a 6 digit code after the password. ${security.recovery_codes_remaining} recovery codes remaining.`
-        : 'Off. Login asks only for the password. Turning this on adds a 6 digit code from an authenticator app.';
+        ? `Two-factor authentication is active. Enter a 6-digit code after the password. ${security.recovery_codes_remaining} recovery codes remain.`
+        : 'Two-factor authentication is inactive. Enter only the password to log in. Enable two-factor authentication to add a 6-digit code.';
     }
 
     function showRecoveryCodes(codes: string[]) {
@@ -236,7 +239,7 @@ const security = shell.security;
       ?.addEventListener('click', () => {
         recoveryPanel.hidden = true;
         recoveryCodes = [];
-        toast('Recovery codes saved. Two-factor is on.');
+        toast('You saved the recovery codes. Two-factor authentication is active.');
       });
     document
       .querySelector<HTMLButtonElement>('[data-copy-codes]')
@@ -305,10 +308,10 @@ const security = shell.security;
           method: 'POST',
           body: { code },
         });
-        markSaved(button, 'Two-factor on');
+        markSaved(button, 'Two-factor authentication is active');
         enrolStep.hidden = true;
         paintSecurity(result.security);
-        showFormSuccess(message, 'Two-factor authentication is on. Save the recovery codes below.');
+        showFormSuccess(message, 'Two-factor authentication is active. Save the recovery codes in this section.');
         showRecoveryCodes(result.recovery_codes);
       } catch (error) {
         setSaving(button, false);
@@ -330,7 +333,7 @@ const security = shell.security;
             code: regenerateForm.querySelector<HTMLInputElement>('[name="code"]')!.value,
           },
         });
-        markSaved(button, 'New codes ready');
+        markSaved(button, 'The system created new codes');
         paintSecurity(result.security);
         showRecoveryCodes(result.recovery_codes);
         regenerateForm.reset();
@@ -354,10 +357,10 @@ const security = shell.security;
             code: disableForm.querySelector<HTMLInputElement>('[name="code"]')!.value,
           },
         });
-        markSaved(button, 'Two-factor off');
+        markSaved(button, 'Two-factor authentication is inactive');
         paintSecurity(result.security);
         recoveryPanel.hidden = true;
-        showFormSuccess(message, 'Two-factor authentication is off. Login asks only for the password now.');
+        showFormSuccess(message, 'Two-factor authentication is inactive. Enter only the password to log in.');
         disableForm.reset();
       } catch (error) {
         setSaving(button, false);
@@ -365,7 +368,7 @@ const security = shell.security;
       }
     });
 
-    // Change password.
+    // The form changes the password.
     const passwordForm = document.querySelector<HTMLFormElement>('[data-password-form]')!;
     const passwordMessage = document.querySelector<HTMLElement>('[data-password-message]')!;
     passwordForm.addEventListener('submit', async (event) => {
@@ -376,7 +379,7 @@ const security = shell.security;
       const next = passwordForm.querySelector<HTMLInputElement>('[name="newPassword"]')!.value;
       const confirm = passwordForm.querySelector<HTMLInputElement>('[name="confirmPassword"]')!.value;
       if (next !== confirm) {
-        showFormError(passwordMessage, new Error('The two new passwords do not match.'));
+        showFormError(passwordMessage, new Error('The 2 new passwords do not match. Enter the same password in the 2 fields.'));
         return;
       }
       setSaving(button, true);
@@ -385,10 +388,10 @@ const security = shell.security;
           method: 'POST',
           body: { currentPassword: current, newPassword: next },
         });
-        markSaved(button, 'Password changed');
-        showFormSuccess(passwordMessage, 'Password changed. Other sessions were signed out.');
+        markSaved(button, 'The system changed the password');
+        showFormSuccess(passwordMessage, 'The system changed the password. The system ended the other sessions.');
         passwordForm.reset();
-        toast('Password changed.');
+        toast('The system changed the password.');
       } catch (error) {
         setSaving(button, false);
         showFormError(passwordMessage, error);

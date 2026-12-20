@@ -2,9 +2,9 @@ import { describe, expect, it, vi } from 'vitest';
 import { turnstileStatus, verifyTurnstile } from '../src/lib/turnstile';
 import { inferSocialKind, socialIcon, visibleSocialLinks } from '../src/lib/socials';
 
-// Cloudflare's published Turnstile test keys: always pass and
-// always fail. Real verification is mocked here; the live keys are
-// exercised against the local site by hand.
+// Cloudflare publishes always-pass Turnstile test keys.
+// Cloudflare also publishes always-fail test keys.
+// These tests use a mock verification service.
 const PASS_ENV = {
   TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
   TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
@@ -123,14 +123,14 @@ describe('verifyTurnstile with mocked siteverify', () => {
 });
 
 describe('social kind inference for older saved links', () => {
-  it('recognises platforms from label or URL', () => {
+  it('recognizes platforms from the label or URL', () => {
     expect(inferSocialKind({ label: 'GitHub', url: 'https://github.com/x' })).toBe('github');
     expect(inferSocialKind({ label: 'Photos', url: 'https://instagram.com/x' })).toBe('instagram');
     expect(inferSocialKind({ label: 'X', url: 'https://x.com/x' })).toBe('x');
     expect(inferSocialKind({ label: 'Work', url: 'https://www.linkedin.com/in/x' })).toBe('linkedin');
     expect(inferSocialKind({ label: 'Videos', url: 'https://youtu.be/abc' })).toBe('youtube');
     expect(inferSocialKind({ label: 'Email', url: 'mailto:a@example.com' })).toBe('email');
-    expect(inferSocialKind({ label: 'visheshraghuvanshi.cv', url: 'https://example.cv' })).toBe('website');
+    expect(inferSocialKind({ label: 'Website', url: 'https://example.com' })).toBe('website');
     expect(inferSocialKind({ label: 'Blog', url: 'https://blog.example.com' })).toBe('custom');
     expect(socialIcon({ label: 'Blog', url: 'https://blog.example.com' })).toBe('link');
     expect(
@@ -138,7 +138,7 @@ describe('social kind inference for older saved links', () => {
     ).toBe('youtube');
   });
 
-  it('only non-empty links render', () => {
+  it('renders only complete links', () => {
     expect(
       visibleSocialLinks([
         { label: 'GitHub', url: 'https://github.com/x' },

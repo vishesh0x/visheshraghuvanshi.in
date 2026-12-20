@@ -16,7 +16,7 @@ const startAtCode = auth.totp_pending;
 
 <AuthShell
   title="Log in"
-  lede="The dashboard, where the journal gets edited."
+  lede="Use the dashboard to edit the site."
   icon="key"
   settings={settings}
   auth={auth}
@@ -25,7 +25,7 @@ const startAtCode = auth.totp_pending;
 
   <form data-password-step novalidate hidden={startAtCode}>
     <div class="field">
-      <label for="email">Email</label>
+      <label for="email">Email address</label>
       <input id="email" name="email" type="email" autocomplete="email" required />
     </div>
     <div class="field">
@@ -35,7 +35,7 @@ const startAtCode = auth.totp_pending;
     {
       turnstile.enabled && turnstile.site_key && (
         <div class="field">
-          <span class="field-label">Spam check</span>
+          <span class="field-label">Spam test</span>
           <div
             class="turnstile-mount"
             data-turnstile
@@ -51,8 +51,8 @@ const startAtCode = auth.totp_pending;
 
   <form data-code-step novalidate hidden={!startAtCode}>
     <p style="color:var(--ink-soft);margin-bottom:20px">
-      Password accepted. Now the 6 digit code from your authenticator app,
-      or one recovery code if the phone is not handy.
+      The system accepted the password. Enter the 6-digit code from your
+      authenticator app. Enter a recovery code if you do not have the phone.
     </p>
     <div class="field">
       <label for="code">Authenticator or recovery code</label>
@@ -64,39 +64,39 @@ const startAtCode = auth.totp_pending;
         placeholder="123456"
         style="font-size:1.25rem;letter-spacing:0.18em"
       />
-      <p class="hint">Codes change every 30 seconds. Each one works once.</p>
+      <p class="hint">The code changes each 30 seconds. Each code works 1 time.</p>
     </div>
     <button class="btn btn-primary" type="submit" data-code-button>
-      <Icon name="check" size={18} /> Verify and log in
+      <Icon name="check" size={18} /> Check the code and log in
     </button>
     <p class="auth-alt">
       <button class="btn btn-text" type="button" data-cancel-login>
-        Start again with the password
+        Return to the password step
       </button>
     </p>
   </form>
 
   <details style="margin-top:28px;border-top:1px solid var(--paper-edge);padding-top:20px">
     <summary style="font-family:var(--font-ui);font-weight:560;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px">
-      <Icon name="alert" size={18} /> Locked out?
+      <Icon name="alert" size={18} /> No access?
     </summary>
     <div style="color:var(--ink-soft);font-size:1rem;margin-top:8px">
       <p style="margin-bottom:12px">
-        There is no email reset on this site. If two-factor is on and the
-        phone is lost, use one of the recovery codes from enrolment in
-        place of the 6 digit code. Each works once.
+        The site does not send password reset email. Use a recovery code
+        in place of the 6-digit code if you lose the phone. Each recovery
+        code works 1 time.
       </p>
       <p>
-        Forgot the password, or lost the phone and the codes? With access
-        to the Cloudflare account you can clear the admin account in D1
-        and run first-run setup again, keeping all journal content. The
-        exact commands are in the project README under "Locked out", and
-        summarised on the <a href="/forgot-password">recovery page</a>.
+        Do you not know the password? Use your Cloudflare access to remove
+        the admin account from D1. Then run the setup again. The system
+        keeps the site content. Read the "Account recovery" section in the README
+        for the commands. Read the <a href="/forgot-password">recovery page</a>
+        for a short form of the steps.
       </p>
     </div>
   </details>
 
-  <p class="auth-alt"><a href="/">Back to the journal</a></p>
+  <p class="auth-alt"><a href="/">Return to the site</a></p>
 
   <script>
     import {
@@ -149,7 +149,7 @@ const startAtCode = auth.totp_pending;
           setSaving(loginButton, false);
           showCodeStep();
         } else {
-          markSaved(loginButton, 'Logged in');
+          markSaved(loginButton, 'You logged in');
           window.location.href = '/admin';
         }
       } catch (error) {
@@ -170,11 +170,11 @@ const startAtCode = auth.totp_pending;
             code: codeStep.querySelector<HTMLInputElement>('[name="code"]')!.value,
           },
         });
-        markSaved(codeButton, 'Logged in');
+        markSaved(codeButton, 'You logged in');
         if (result.recovery_code_used) {
           showFormSuccess(
             message,
-            `Recovery code used. ${result.recovery_codes_remaining} remaining. Generate fresh codes in Dashboard, Security when you can.`,
+            `You used a recovery code. ${result.recovery_codes_remaining} recovery codes remain. Create new codes on the Security page.`,
           );
           window.setTimeout(() => {
             window.location.href = '/admin';

@@ -1,13 +1,13 @@
 /**
  * Database schema.
  *
- * The files in migrations/ mirror these statements for anyone who
- * prefers running migrations explicitly. The app also runs them
- * itself on first use (CREATE TABLE IF NOT EXISTS, plus ADD COLUMN
- * for columns added after first release), so importing the repo into
- * Cloudflare with a fresh empty D1 database just works, and an older
- * database gains new columns without a manual step. Keep the two in
- * sync when adding tables or columns.
+ * The files in migrations/ have the same statements. A user can run
+ * the migrations directly. The app also runs the statements at the
+ * first use. The app uses CREATE TABLE IF NOT EXISTS. The app uses
+ * ADD COLUMN for a column from a later release. A new empty D1
+ * database in Cloudflare then works with no manual step. An old
+ * database gets new columns with no manual step. Keep the 2 forms
+ * equal after a table change or a column change.
  */
 
 export const SCHEMA_STATEMENTS: string[] = [
@@ -107,7 +107,7 @@ export const SCHEMA_STATEMENTS: string[] = [
      user_agent TEXT NOT NULL DEFAULT '',
      ip TEXT NOT NULL DEFAULT ''
    )`,
-  // Single-use recovery codes for TOTP, stored only as hashes.
+  // Each TOTP recovery code works 1 time. The system stores only a hash.
   `CREATE TABLE IF NOT EXISTS recovery_codes (
      id TEXT PRIMARY KEY,
      admin_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
@@ -115,9 +115,9 @@ export const SCHEMA_STATEMENTS: string[] = [
      created_at TEXT NOT NULL,
      used_at TEXT
    )`,
-  // Password passed, waiting for the TOTP code. The id is the SHA-256
-  // hash of the pending-login cookie token; this row alone never
-  // grants a session.
+  // The password is correct. The user must enter the TOTP code. The
+  // id is the SHA-256 hash of the pending login cookie token. This
+  // row alone does not give a session.
   `CREATE TABLE IF NOT EXISTS pending_logins (
      id TEXT PRIMARY KEY,
      admin_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
@@ -127,9 +127,10 @@ export const SCHEMA_STATEMENTS: string[] = [
      user_agent TEXT NOT NULL DEFAULT '',
      ip TEXT NOT NULL DEFAULT ''
    )`,
-  // Messages from the public contact form, read in /admin/inbox.
-  // is_demo marks the one sample message seeded for forkers, which
-  // clear-demo removes like every other demo row.
+  // The table has messages from the public contact form. The owner
+  // reads the messages at /admin/inbox. The is_demo value marks the
+  // sample message. Demo removal removes the sample message and each
+  // other demo row.
   `CREATE TABLE IF NOT EXISTS contact_messages (
      id TEXT PRIMARY KEY,
      name TEXT NOT NULL,
@@ -142,8 +143,9 @@ export const SCHEMA_STATEMENTS: string[] = [
      created_at TEXT NOT NULL,
      updated_at TEXT NOT NULL
    )`,
-  // Contact form attempts for rate limiting. Only a SHA-256 hash of
-  // the IP address is stored, and old rows are pruned on write.
+  // The table has contact form attempts for the rate limit. The
+  // system stores only a SHA-256 hash of the IP address. The system
+  // removes old rows at each write.
   `CREATE TABLE IF NOT EXISTS contact_attempts (
      id TEXT PRIMARY KEY,
      ip_hash TEXT NOT NULL DEFAULT '',
@@ -174,7 +176,7 @@ export const SCHEMA_STATEMENTS: string[] = [
      ON contact_attempts (ip_hash, created_at DESC)`
 ];
 
-/** Columns added after first release, applied to older databases. */
+/** The list has columns from a later release. The code adds the columns to an old database. */
 const ADDED_COLUMNS: { table: string; column: string; definition: string }[] = [
   { table: 'admin_users', column: 'totp_secret', definition: 'TEXT' },
   { table: 'admin_users', column: 'totp_pending_secret', definition: 'TEXT' },
@@ -185,7 +187,7 @@ const ADDED_COLUMNS: { table: string; column: string; definition: string }[] = [
   },
   { table: 'admin_users', column: 'totp_enabled_at', definition: 'TEXT' },
   { table: 'admin_users', column: 'totp_last_counter', definition: 'INTEGER' },
-  // Optional images, alt text and plan notes (migration 0003).
+  // Migration 0003 adds optional images, alt text, and plan notes.
   { table: 'life_items', column: 'plan_notes', definition: "TEXT NOT NULL DEFAULT ''" },
   { table: 'life_items', column: 'cover_image_key', definition: 'TEXT' },
   { table: 'life_items', column: 'cover_image_alt', definition: "TEXT NOT NULL DEFAULT ''" },
@@ -218,8 +220,9 @@ const ensured = new WeakSet<object>();
 const pending = new WeakMap<object, Promise<void>>();
 
 /**
- * Create tables if they are missing. Runs once per Worker isolate
- * per database binding; every statement is idempotent.
+ * The function creates a table if the table does not exist. The
+ * function runs 1 time for each Worker isolate and database
+ * binding. Each statement is idempotent.
  */
 export async function ensureSchema(db: D1Database): Promise<void> {
   if (ensured.has(db)) return;

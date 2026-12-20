@@ -3,17 +3,17 @@ import Icon from './Icon.astro';
 import DemoNote from './DemoNote.astro';
 
 /**
- * Chapter framing for a section page: chapter pill, hairline rule,
- * italic annotation aside (editable in Settings), big Bricolage
- * title, plain lede. The annotated-index system in one block.
+ * The head section for a page. The section has a chapter label,
+ * a line, an italic note, a large title, and a short text.
+ * Settings can edit the italic note.
  */
 interface Props {
   icon: string;
   title: string;
   lede?: string;
-  /** Chapter number like "02". Omit on legal pages. */
+  /** A chapter number. Example: "02". Legal pages have no chapter number. */
   chapter?: string;
-  /** Italic serif aside, from Settings. */
+  /** An italic note from Settings. */
   aside?: string;
   demo?: boolean;
   loggedIn?: boolean;

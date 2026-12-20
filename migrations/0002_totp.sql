@@ -1,9 +1,9 @@
 -- TOTP two-factor authentication replaces email password reset.
--- The app applies the same changes itself on first use (see
--- src/lib/schema.ts), so running this migration is optional; it
--- exists for anyone who prefers explicit migrations.
--- Apply locally:  npm run db:migrate:local
--- Apply remote:   npm run db:migrate:remote
+-- The app makes the same changes at the first run.
+-- See src/lib/schema.ts for the changes.
+-- The migration is optional.
+-- Local command: npm run db:migrate:local
+-- Remote command: npm run db:migrate:remote
 
 ALTER TABLE admin_users ADD COLUMN totp_secret TEXT;
 ALTER TABLE admin_users ADD COLUMN totp_pending_secret TEXT;
@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS pending_logins (
 CREATE INDEX IF NOT EXISTS idx_recovery_codes_admin
   ON recovery_codes (admin_id, used_at);
 
--- Email reset is gone. Recovery is recovery codes, or the manual
--- D1 reset documented in README.
+-- Email reset does not exist.
+-- Use a recovery code for access.
+-- The README gives the manual D1 reset steps.
 DROP TABLE IF EXISTS password_resets;

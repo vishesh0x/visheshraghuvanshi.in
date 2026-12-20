@@ -1,9 +1,9 @@
 /**
- * Social links: the known platforms the dashboard offers as fixed
- * rows, plus custom label and URL rows. The kind decides which hand
- * drawn icon is shown in the footer and on the contact page. Older
- * links saved before kinds existed are recognised from their label
- * or URL, so nothing the owner already saved loses its icon.
+ * Social links for the dashboard. The dashboard has fixed rows
+ * for known platforms. The dashboard also has custom rows with a
+ * label and a URL. The kind selects the icon in the footer and
+ * on the contact page. For an old link with no kind, the code
+ * uses the label or URL to select the icon.
  */
 import type { SocialKind, SocialLink } from './types';
 
@@ -21,49 +21,49 @@ export const SOCIAL_PLATFORMS: SocialPlatform[] = [
     label: 'Instagram',
     icon: 'instagram',
     placeholder: 'https://instagram.com/yourname',
-    hint: 'Leave empty to hide it everywhere.',
+    hint: 'Leave the field empty to hide the link.',
   },
   {
     kind: 'github',
     label: 'GitHub',
     icon: 'github',
     placeholder: 'https://github.com/yourname',
-    hint: 'Leave empty to hide it everywhere.',
+    hint: 'Leave the field empty to hide the link.',
   },
   {
     kind: 'x',
     label: 'X',
     icon: 'x-social',
     placeholder: 'https://x.com/yourname',
-    hint: 'Leave empty to hide it everywhere.',
+    hint: 'Leave the field empty to hide the link.',
   },
   {
     kind: 'linkedin',
     label: 'LinkedIn',
     icon: 'linkedin',
     placeholder: 'https://linkedin.com/in/yourname',
-    hint: 'Leave empty to hide it everywhere.',
+    hint: 'Leave the field empty to hide the link.',
   },
   {
     kind: 'youtube',
     label: 'YouTube',
     icon: 'youtube',
     placeholder: 'https://youtube.com/@yourname',
-    hint: 'Leave empty to hide it everywhere.',
+    hint: 'Leave the field empty to hide the link.',
   },
   {
     kind: 'email',
     label: 'Email',
     icon: 'mail',
     placeholder: 'mailto:you@example.com',
-    hint: 'A mailto: link. Leave empty to hide it.',
+    hint: 'Use a mailto: link. Leave the field empty to hide the link.',
   },
   {
     kind: 'website',
     label: 'Website',
     icon: 'globe',
     placeholder: 'https://your-other-site.example',
-    hint: 'Your portfolio or other site, for example a .cv page.',
+    hint: 'Use this field for a portfolio or a different website.',
   },
 ];
 
@@ -72,7 +72,7 @@ export const SOCIAL_KINDS: SocialKind[] = [
   'custom',
 ];
 
-/** Work out the kind of a link that was saved without one. */
+/** Get the kind of a link with no saved kind. */
 export function inferSocialKind(link: SocialLink): SocialKind {
   if (link.kind && SOCIAL_KINDS.includes(link.kind)) return link.kind;
   const url = link.url.trim().toLowerCase();
@@ -93,12 +93,7 @@ export function inferSocialKind(link: SocialLink): SocialKind {
   if (host === 'youtube.com' || host === 'youtu.be' || label.includes('youtube')) {
     return 'youtube';
   }
-  if (
-    label.includes('website') ||
-    label.includes('portfolio') ||
-    label.endsWith('.cv') ||
-    label.includes('.cv')
-  ) {
+  if (label.includes('website') || label.includes('portfolio')) {
     return 'website';
   }
   return 'custom';
@@ -109,12 +104,12 @@ export function socialIcon(link: SocialLink): string {
   return SOCIAL_PLATFORMS.find((platform) => platform.kind === kind)?.icon ?? 'link';
 }
 
-/** Only links with both a label and a URL ever render. */
+/** Return only links with a label and a URL. */
 export function visibleSocialLinks(links: SocialLink[]): SocialLink[] {
   return links.filter((link) => link.label.trim() && link.url.trim());
 }
 
-/** The email social link as a plain address, if one is set. */
+/** Get the email social link as an address, if the link exists. */
 export function socialEmail(links: SocialLink[]): string {
   const link = visibleSocialLinks(links).find(
     (entry) => inferSocialKind(entry) === 'email',
@@ -122,7 +117,7 @@ export function socialEmail(links: SocialLink[]): string {
   return link ? link.url.replace(/^mailto:/i, '').split('?')[0].trim() : '';
 }
 
-/** Short display form of a URL for the contact page. */
+/** Get a short form of a URL for the contact page. */
 export function socialDisplayUrl(link: SocialLink): string {
   if (link.url.startsWith('mailto:')) return link.url.slice('mailto:'.length);
   return link.url.replace(/^https?:\/\//i, '').replace(/\/$/, '');

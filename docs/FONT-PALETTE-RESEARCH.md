@@ -1,176 +1,459 @@
 # Font and palette research
 
-Date: 20 December 2026. Question from Vishesh: research beautiful,
-creative, viral fonts and palettes, compare honestly with the built
-site, apply only what clearly wins. No em dashes in this note either.
+The date is 20 December 2026.
+The research question covered creative fonts.
+The question also covered creative palettes.
+The question also covered popular design trends.
+The research compared options with the built site.
+Only clear improvements were valid changes.
 
-## Verdict in one paragraph
+This note uses no em dashes.
 
-The current families win and stay: Fraunces for display, Newsreader
-for reading, Instrument Sans for UI, Caveat for handwritten accents,
-all self hosted through Fontsource, all SIL OFL 1.1. That is not
-inertia. The 2026 trend sources below name Fraunces as the flagship
-personality serif and Newsreader and Caveat as current picks, so
-swapping families would trade a proven system for churn. What did
-change: the palette was refined toward the current warm story
-(butter cream, chocolate ink, brick red, olive, ochre) with better
-contrast on every pair, Fraunces is set larger, tighter and softer
-on the cover and section titles, and award level patterns were
-adopted where they fit a readable journal (last section).
+## Result
+
+The current font families remain in use.
+Fraunces sets display text.
+Newsreader sets reading text.
+Instrument Sans sets interface text.
+Caveat sets handwritten accents.
+Fontsource supplies self-hosted font files.
+
+All 4 families use SIL OFL 1.1.
+The decision is not simple inertia.
+Trend sources name Fraunces as a leading serif.
+Trend sources also name Newsreader.
+Trend sources also name Caveat.
+A family change would replace a proven system.
+
+That change would add unnecessary churn.
+
+The palette received a refinement.
+The warm story uses butter cream.
+The story also uses chocolate ink.
+The story also uses brick red.
+The story also uses olive and ochre.
+Each text pair received better contrast.
+
+Fraunces appears larger on cover text.
+Fraunces also appears tighter and softer.
+Section titles use the same treatment.
+Award design patterns received selective use.
+Only journal-suitable patterns were valid.
 
 ## Display serif candidates
 
-| Candidate | Character | Licence and loading | Verdict |
-|---|---|---|---|
-| Fraunces (current) | Old style soft serif, SOFT and WONK axes, optical size 9 to 144, weight 100 to 900 | OFL 1.1, Google Fonts and Fontsource variable | Keep. The trend flagship, see sources. One file covers site name to book covers, and WONK gives the hand set feel no rival matches. |
-| Instrument Serif | Condensed high contrast editorial, regular and italic only | OFL 1.1, static, Google Fonts and Fontsource | Reject as display. Beautiful for one huge headline, but one weight cannot carry H2, H3, contents, covers and dashboard. Sources also warn it is becoming the default startup serif. |
-| Young Serif | Heavy old style, bouncy, one weight | OFL 1.1, Google Fonts | Reject. Warm and bookish, but a single heavy weight shouts at section size and cannot do quiet headings. |
-| Gloock | Heavy high contrast newspaper display, one weight | OFL 1.1, Google Fonts | Reject. Drama without range, wrong register for a calm journal. |
-| DM Serif Display | High contrast transitional, one weight plus italic | OFL 1.1, Google Fonts | Reject. Invitation elegance, thin strokes suffer at small heading sizes. |
-| Bodoni Moda | Fashion Didone, optical sizes | OFL 1.1, Google Fonts | Reject. Luxury fashion voice, not a notebook. |
-| Cormorant | Garamond drama, hairlines | OFL 1.1, Google Fonts | Reject. Hairlines vanish on cream at journal sizes. |
-| Shrikhand | Fat retro Gujarati and Latin display | OFL 1.1, Google Fonts | Reject with respect. Joyful and viral for food and packaging, far too loud for daily reading. |
-| Zodiak, Boska, Gambetta (Fontshare) | Sharp contemporary serifs | Fontshare licence, not Google Fonts or Fontsource | Reject on the brief rule: fonts must be free OFL and loadable via Google Fonts or Fontsource. |
+| Candidate | Character | License and source | Decision |
+| --- | --- | --- | --- |
+| Fraunces | Soft old-style serif | OFL 1.1, Fontsource | Keep |
+| Instrument Serif | Condensed editorial serif | OFL 1.1, Fontsource | Reject as display |
+| Young Serif | Heavy old-style serif | OFL 1.1, Google Fonts | Reject |
+| Gloock | Heavy newspaper serif | OFL 1.1, Google Fonts | Reject |
+| DM Serif Display | High-contrast serif | OFL 1.1, Google Fonts | Reject |
+| Bodoni Moda | Fashion Didone serif | OFL 1.1, Google Fonts | Reject |
+| Cormorant | Garamond-style serif | OFL 1.1, Google Fonts | Reject |
+| Shrikhand | Fat retro display font | OFL 1.1, Google Fonts | Reject |
+| Zodiak | Sharp contemporary serif | Fontshare license | Reject |
+| Boska | Sharp contemporary serif | Fontshare license | Reject |
+| Gambetta | Sharp contemporary serif | Fontshare license | Reject |
 
-## Text serif and UI sans candidates
+Fraunces has SOFT and WONK axes.
+Fraunces optical sizes run from 9 to 144.
+Fraunces weights run from 100 to 900.
+Google Fonts supplies Fraunces.
+Fontsource supplies a variable Fraunces package.
+Trend sources call Fraunces a leading personality serif.
 
-| Candidate | Verdict |
-|---|---|
-| Newsreader (current) | Keep. Built for screen reading, optical size 6 to 72, real italics. Trend sources list it for long reading and playful italic emphasis. |
-| Source Serif 4 | Strong workhorse, more institutional. Newsreader is warmer and already tuned here. |
-| Lora | Warm calligraphic body serif, but no optical size axis and a more generic blog feel. |
-| Literata | Bookish and calm, less screen tuned than Newsreader. |
-| Instrument Sans (current UI) | Keep. Editorial grotesk with a width axis, quiet next to Fraunces, not Inter. |
-| Bricolage Grotesque | The viral grotesque of 2026, with ink traps. Reject for UI: its character fights the serif instead of supporting it, and dashboard text needs calm. |
-| Public Sans, Figtree, Manrope | Fine quiet sans faces. None beats the current pairing enough to justify a swap. |
+1 font file covers site names.
+The same file covers book covers.
+WONK gives a manual typesetting appearance.
+No rival font gives the same effect.
+
+Instrument Serif has regular and italic styles.
+That font suits 1 large headline.
+1 weight cannot support all headings.
+Headings include H2 and H3.
+Contents and covers also need display text.
+Dashboard headings also need display text.
+
+Sources warn about startup overuse.
+That warning also supports rejection.
+
+Young Serif has 1 heavy weight.
+The font appears warm and bookish.
+That weight is too loud for sections.
+That weight cannot create quiet headings.
+Gloock has 1 weight.
+That font gives drama without range.
+
+That character is incorrect for a calm journal.
+DM Serif Display has 1 weight.
+That font also has an italic style.
+The style resembles formal invitations.
+Thin strokes perform poorly at small sizes.
+Bodoni Moda has optical sizes.
+
+That font gives a luxury fashion voice.
+That voice does not suit a notebook.
+Cormorant has thin hairline strokes.
+Those strokes disappear on cream paper.
+That problem affects journal text sizes.
+Shrikhand supports Gujarati and Latin text.
+
+That font appears joyful and popular.
+Food and packaging suit that font.
+Daily reading needs a quieter font.
+Fontshare fonts fail the project rule.
+Project fonts need a free OFL license.
+Google Fonts or Fontsource must supply each font.
+
+## Text serif and interface sans candidates
+
+| Candidate | Decision |
+| --- | --- |
+| Newsreader | Keep |
+| Source Serif 4 | Reject |
+| Lora | Reject |
+| Literata | Reject |
+| Instrument Sans | Keep |
+| Bricolage Grotesque | Reject for interface text |
+| Public Sans | Reject |
+| Figtree | Reject |
+| Manrope | Reject |
+
+Newsreader supports screen reading.
+Newsreader optical sizes run from 6 to 72.
+Newsreader has real italic styles.
+Trend sources recommend Newsreader for long reading.
+Trend sources also recommend playful italic emphasis.
+Source Serif 4 is a strong general font.
+
+That font appears more institutional.
+Newsreader appears warmer.
+Newsreader already has site-specific tuning.
+Lora has a warm calligraphic style.
+Lora has no optical size axis.
+Lora gives a general blog appearance.
+
+Literata appears bookish and calm.
+Literata has less screen-specific tuning.
+Instrument Sans is an editorial grotesque font.
+That font has a width axis.
+That font stays quiet beside Fraunces.
+That font is not Inter.
+
+Bricolage Grotesque is a popular 2026 font.
+That font has ink trap details.
+That character conflicts with serif text.
+Dashboard text needs a calm font.
+Public Sans is a quiet sans font.
+Figtree is also a quiet sans font.
+
+Manrope is also a quiet sans font.
+None gives a clear improvement.
+A font change is therefore unnecessary.
 
 ## Handwriting candidates
 
-| Candidate | Verdict |
-|---|---|
-| Caveat (current) | Keep. Fast semi cursive note hand, variable weight, among the most used handwriting families on Google Fonts. Reads as margin notes, which is the job. |
-| Shantell Sans | Marker hand with Bounce, Informality and Spacing axes, OFL 1.1. Delightful, but it reads as printed marker, closer to a poster than a margin note, and the file is large. |
-| Kalam | Neat slanted pen hand, Devanagari plus Latin, OFL 1.1. The strongest rival. Slightly schoolbook next to Caveat at caption size. |
-| Patrick Hand, Indie Flower, Shadows Into Light | Neat print, round playful, thin casual. All OFL 1.1. Each reads younger or thinner than the journal voice. |
-| Reenie Beanie, Nothing You Could Do | Scratchy pencil hands. Charming for one annotation, too faint for captions. |
+| Candidate | Decision |
+| --- | --- |
+| Caveat | Keep |
+| Shantell Sans | Reject |
+| Kalam | Reject |
+| Patrick Hand | Reject |
+| Indie Flower | Reject |
+| Shadows Into Light | Reject |
+| Reenie Beanie | Reject |
+| Nothing You Could Do | Reject |
+
+Caveat resembles fast semi-cursive notes.
+Caveat has a variable weight.
+Google Fonts lists Caveat as a popular handwriting font.
+Caveat suits margin notes.
+That function is the project requirement.
+Shantell Sans resembles marker writing.
+
+That font has a Bounce axis.
+That font also has an Informality axis.
+That font also has a Spacing axis.
+The license is OFL 1.1.
+The font appears delightful.
+The font resembles printed marker text.
+
+That appearance suits posters more than notes.
+The font file is also large.
+Kalam resembles neat slanted pen writing.
+Kalam supports Devanagari and Latin text.
+The license is OFL 1.1.
+Kalam is the strongest alternative.
+
+Kalam appears slightly school-like at caption size.
+Patrick Hand uses neat print forms.
+Indie Flower uses round playful forms.
+Shadows Into Light uses thin casual forms.
+All 3 fonts use OFL 1.1.
+Each font appears younger than Caveat.
+
+Each font can also appear thinner.
+Reenie Beanie uses scratchy pencil forms.
+Nothing You Could Do also uses scratchy forms.
+Those fonts suit 1 annotation.
+Those fonts are too faint for captions.
 
 ## Palette candidates
 
-| Direction | Verdict |
-|---|---|
-| Current cream, brown ink, red pencil | Right identity, refined rather than replaced. See final palette. |
-| Earthy editorial: cream, moss, sage, terracotta, walnut | Close cousin. Its moss and terracotta fail text contrast on cream (2.57 to 1 and 3.44 to 1 in the source), so it works as fills only. Our brick and olive pass as text. |
-| Sage field with deep olive ink and rust | Handsome magazine look, but sage fields would fight book covers and sketch prints, and the journal would read as a brand site. |
-| Burgundy, butter yellow, chocolate, olive (2026 colour story) | Adopted as refinement. Brick red pencil, butter cream paper, chocolate ink, olive ribbon. Same journal, more current, better contrast. |
-| Transformative teal, royal purple, electric blue | Rejected. Trend colours that would break the warm paper world and the no purple rule. |
-| Achromatic black on white (Refero editorial) | Rejected for this site. Vishesh asked for cream paper; warmth is the identity. |
+| Direction | Decision |
+| --- | --- |
+| Cream, brown ink, red pencil | Keep and refine |
+| Earthy editorial palette | Reject as text palette |
+| Sage field palette | Reject |
+| Burgundy and butter palette | Use as refinement |
+| Teal, purple, electric blue | Reject |
+| Black on white | Reject |
+
+The current palette gives the site identity.
+Refinement is better than replacement.
+The final palette section gives exact values.
+The earthy palette uses cream and moss.
+That palette also uses sage and terracotta.
+That palette also uses walnut.
+
+Moss contrast on cream is 2.57 to 1.
+Terracotta contrast on cream is 3.44 to 1.
+Those colors suit fills only.
+Brick and olive pass as text colors.
+The sage palette uses deep olive ink.
+That palette also uses rust.
+
+That palette resembles a magazine design.
+Sage fields would conflict with book covers.
+Sage fields would also conflict with sketch prints.
+The journal would resemble a brand site.
+The 2026 color story uses burgundy.
+That story also uses butter yellow.
+
+That story also uses chocolate and olive.
+Brick red now forms the pencil color.
+Butter cream now forms the paper color.
+Chocolate now forms the ink color.
+Olive now forms the ribbon color.
+The journal identity remains unchanged.
+
+Contrast values improve with those colors.
+Transformative teal is a trend color.
+Royal purple is also a trend color.
+Electric blue is also a trend color.
+Those colors would break the warm paper design.
+Purple also breaks the project color rule.
+
+Black on white suits some editorial systems.
+The owner requested cream paper.
+Warmth forms the site identity.
 
 ## Final palette and contrast
 
-Light, on paper #FBF3DF unless stated. WCAG AA needs 4.5 to 1 for
-normal text. Every pair below passes, including on raised and
-sunken surfaces, which the old ink-faint failed on sunken (4.48).
+Light paper uses `#FBF3DF`.
+WCAG AA needs 4.5 to 1 contrast.
+That requirement applies to normal text.
+Each pair below passes that requirement.
+Pairs also pass on raised surfaces.
+Pairs also pass on sunken surfaces.
 
-| Token | Hex | Contrast |
-|---|---|---|
-| --paper | #FBF3DF | canvas |
-| --paper-raised | #FFFDF4 | card surface |
-| --paper-sunken | #F3E5C3 | trays and shelf boards |
-| --paper-edge | #E4D2AC | hairlines |
-| --ink | #2A1B10 | 15.04 to 1 |
-| --ink-soft | #5A4230 | 8.41 to 1 |
-| --ink-faint | #7A5F45 | 5.35 to 1, 4.73 to 1 on sunken |
-| --pencil | #9C2F1D | 6.69 to 1, paper text on it 6.69 to 1, 5.69 to 1 on pencil-soft |
-| --pencil-soft | #F6DDCE | accent tint |
-| --ribbon | #4C5E1F | 6.48 to 1, 5.88 to 1 on ribbon-soft |
-| --ochre | #8A5A0E | 5.35 to 1, 4.82 to 1 on ochre-soft |
+The old faint ink failed on sunken surfaces.
+That old contrast value was 4.48 to 1.
 
-Dark, on paper #1E140D: ink #F6EAD2 at 15.17 to 1, ink-soft
-#D2BFA0 at 10.08, ink-faint #B39B7C at 6.80, pencil #EE8F66 at
-7.54, ribbon #B7C476 at 9.62, ochre #E3B355 at 9.34. All pass AA
-with room to spare. Cloth book cover colours were checked too:
-cream text sits between 6.43 and 7.64 to 1 on all six cloths.
+| Token | Hex | Contrast or use |
+| --- | --- | --- |
+| `--paper` | `#FBF3DF` | Page background |
+| `--paper-raised` | `#FFFDF4` | Card surface |
+| `--paper-sunken` | `#F3E5C3` | Trays and shelf boards |
+| `--paper-edge` | `#E4D2AC` | Hairlines |
+| `--ink` | `#2A1B10` | 15.04 to 1 |
+| `--ink-soft` | `#5A4230` | 8.41 to 1 |
+| `--ink-faint` | `#7A5F45` | 5.35 to 1 |
+| `--pencil` | `#9C2F1D` | 6.69 to 1 |
+| `--pencil-soft` | `#F6DDCE` | Accent tint |
+| `--ribbon` | `#4C5E1F` | 6.48 to 1 |
+| `--ochre` | `#8A5A0E` | 5.35 to 1 |
 
-What changed in code: tokens in src/styles/global.css, favicon
-stroke, cloth olive and ochre in src/lib/site.ts, demo sketch
-colours in src/lib/seed.ts. Fraunces cover size rose to
-clamp(3rem, 7vw, 5.25rem) at SOFT 85, WONK 1, tracking -0.02em,
-line height 0.98. Section titles SOFT 80. Headings tracking
--0.018em. No font files added or removed.
+Faint ink contrast on sunken paper is 4.73 to 1.
+Paper text on pencil is 6.69 to 1.
+Pencil contrast on pencil-soft is 5.69 to 1.
+Ribbon contrast on ribbon-soft is 5.88 to 1.
+Ochre contrast on ochre-soft is 4.82 to 1.
 
-## Award research: Awwwards and Refero Styles
+Dark paper uses `#1E140D`.
+Dark ink uses `#F6EAD2`.
+Dark ink contrast is 15.17 to 1.
+Soft ink uses `#D2BFA0`.
+Soft ink contrast is 10.08 to 1.
+Faint ink uses `#B39B7C`.
 
-Looked at, inspiration only, nothing copied: Awwwards Site of the
-Day coverage and winner pattern analyses (Huy Phan portfolio,
-Gionatan Nese, Kononenko, plus 2026 winner surveys), and Refero
-Styles editorial systems (Refero itself, AfterQuery, Art +
-Commerce, Accept & Proceed, Creative Intelligence Company).
+Faint ink contrast is 6.80 to 1.
+Pencil uses `#EE8F66`.
+Pencil contrast is 7.54 to 1.
+Ribbon uses `#B7C476`.
+Ribbon contrast is 9.62 to 1.
+Ochre uses `#E3B355`.
 
-Adopted, because they fit a warm readable fast journal:
+Ochre contrast is 9.34 to 1.
+All dark pairs pass AA contrast.
+Each pair has extra contrast margin.
+Cloth book covers also received contrast checks.
+Cream text contrast ranges from 6.43 to 7.64.
+That range covers all 6 cloth colors.
 
-- Type does the work, one contrasting voice per role, roles never
-  swap. Already true here; cover type got bigger and tighter.
-- Index style presentation. The home contents list gained small
-  tabular index numbers (01 to 06) and the title and arrow move
-  on hover, like an editorial index.
-- One giant pale numeral for scale. The cover carries the current
-  year in huge sunken-cream Fraunces behind the name. Decoration
-  only, aria-hidden, content contrast untouched.
-- Handwritten annotation layer as the personality element. Caveat
-  margin notes, demo notes and sketch captions already do this.
-- Small confident UI text, generous section rhythm, hairline
-  structure, colour from the work itself. Already the system;
-  palette refinement deepened it.
-- Primary targets move on hover. Contents rows, icon parts, book
-  covers and prints all move; utility links only change colour.
-- Regular weight serif authority with negative tracking, from
-  Refero editorial systems. Fraunces stays at 540 to 580, never
-  800, tracking tightened at display sizes.
+Code changes affected design tokens.
+Token changes are in `src/styles/global.css`.
+The favicon stroke also changed.
+Cloth olive and ochre values changed.
+Those values are in `src/lib/site.ts`.
+Demo sketch colors also changed.
 
-Rejected, and why:
+Those colors are in `src/lib/seed.ts`.
+Fraunces cover size increased.
+The size is `clamp(3rem, 7vw, 5.25rem)`.
+Cover SOFT value is 85.
+Cover WONK value is 1.
+Cover tracking is -0.02em.
 
-- WebGL scenes, Three.js, GSAP scroll choreography, Lenis smooth
-  scroll. Heavy, and a journal should scroll like paper.
-- Loaders and counters. The page is fast; a loader would be theatre.
-- Scroll hijacking, pinned scrollytelling, horizontal panels.
-  Reading order matters more than spectacle here.
-- Cursor followers and magnetic buttons. Brief already bans them;
-  winners keep the native cursor anyway.
-- Oversized type at 200px plus, near invisible grey text, tiny
-  10px credits as real content. Unreadable, fails contrast.
-- Monochrome black on white and saturated field colour. Cream
-  paper and one brick accent are the identity.
-- Pinboard scatter layouts and full bleed image floods. The
-  sketchbook already has taped prints with slight rotation, which
-  is the journal version of the same idea.
+Cover line height is 0.98.
+Section title SOFT value is 80.
+Heading tracking is -0.018em.
+No font files were added.
+No font files were removed.
+
+## Award design research
+
+The research reviewed Awwwards examples.
+Examples include Site of the Day coverage.
+Examples also include winner pattern analyses.
+Named examples include a Huy Phan portfolio.
+Named examples also include Gionatan Nese.
+Named examples also include Kononenko.
+
+2026 winner surveys were also sources.
+The research also reviewed Refero Styles.
+Systems include Refero and AfterQuery.
+Systems also include Art + Commerce.
+Systems also include Accept & Proceed.
+Systems also include Creative Intelligence Company.
+
+Those examples gave inspiration only.
+The project copied no example design.
+
+Useful patterns suit a warm journal.
+Useful patterns also suit fast reading.
+Type performs the main design work.
+Each type role uses 1 contrasting voice.
+Type roles never exchange functions.
+Cover type became larger.
+
+Cover type also became tighter.
+Index presentation suits the contents list.
+Contents rows gained tabular index numbers.
+Numbers run from 01 to 06.
+Titles move during hover.
+Arrows also move during hover.
+
+That behavior resembles an editorial index.
+1 large pale numeral gives visual scale.
+The cover shows the current year.
+Huge sunken-cream Fraunces sets that year.
+The year sits behind the name.
+That year is decoration only.
+
+The year uses aria-hidden.
+Content contrast remains unchanged.
+Handwritten notes give personality.
+Caveat sets margin notes.
+Caveat also sets demo notes.
+Caveat also sets sketch captions.
+
+Interface text stays small and confident.
+Section spacing stays generous.
+Hairlines structure the page.
+Content gives most page color.
+Palette refinement deepened that structure.
+Primary targets move during hover.
+
+Contents rows move during hover.
+Icon parts also move during hover.
+Book covers and prints also move.
+Utility links only change color.
+Regular serif weight gives authority.
+Negative tracking supports that authority.
+
+Fraunces weight stays from 540 to 580.
+Fraunces weight never reaches 800.
+Display tracking became tighter.
+
+Several award patterns were incorrect here.
+WebGL scenes are heavy.
+Three.js scenes are also heavy.
+GSAP scroll sequences are heavy.
+Lenis smooth scrolling is also heavy.
+A journal must scroll like paper.
+
+Loaders add unnecessary delay.
+Counters add unnecessary delay.
+The page is already fast.
+A loader would add theater without value.
+Scroll hijacking harms reading order.
+Pinned scroll stories also harm reading order.
+
+Horizontal panels also harm reading order.
+Cursor followers add distraction.
+Magnetic buttons add distraction.
+The design brief rejects those patterns.
+Award winners often keep the native cursor.
+Type at 200 pixels is excessive here.
+
+Near-invisible gray text harms reading.
+10-pixel credits harm reading as content.
+Those patterns fail contrast requirements.
+Black-and-white design removes warmth.
+Saturated field color removes warmth.
+Cream paper forms the identity.
+
+1 brick accent also forms the identity.
+Pinboard scatter layouts are incorrect.
+Full-page image floods are also incorrect.
+Taped sketch prints give the journal version.
+Slight print rotation supports that version.
 
 ## Sources
 
-- Font trends 2026, Gleam Studio: https://www.gleamstudio.design/blog-post/font-trends-2026
-- Font trends 2026, Made Good Designs: https://madegooddesigns.com/font-trends-2026/
-- Trendy fonts 2026: https://madegooddesigns.com/trendy-fonts/
-- Best free fonts 2026: https://designflea.com/best-free-fonts-2026/
-- Best new serif Google Fonts 2026: https://summitthemes.com/blog/best-new-serif-google-fonts-2026/
-- Free serif fonts with a handmade feel, licences checked: https://mindfulpixels.com/free-serif-fonts-handmade-feel.php
-- Cool Google Fonts: https://www.cedilla.studio/blog/cool-google-fonts
-- Instrument Serif vs Fraunces, editorial alternatives: https://lucky.graphics/learn/pp-editorial-new-free-alternatives-2026/
-- Best fonts for websites 2026: https://www.gleamstudio.design/blog-post/best-fonts-for-websites
-- Handwriting fonts, licence checked: https://www.fontmaker.co/guides/best-free-handwriting-fonts
+- Font trends 2026: https://www.gleamstudio.design/blog-post/font-trends-2026
+- Font trends 2026: https://madegooddesigns.com/font-trends-2026/
+- Popular fonts 2026: https://madegooddesigns.com/trendy-fonts/
+- Free fonts 2026: https://designflea.com/best-free-fonts-2026/
+- Serif Google Fonts 2026: https://summitthemes.com/blog/best-new-serif-google-fonts-2026/
+- Handmade serif fonts: https://mindfulpixels.com/free-serif-fonts-handmade-feel.php
+- Google Fonts list: https://www.cedilla.studio/blog/cool-google-fonts
+- Editorial serif alternatives: https://lucky.graphics/learn/pp-editorial-new-free-alternatives-2026/
+- Website fonts 2026: https://www.gleamstudio.design/blog-post/best-fonts-for-websites
+- Handwriting fonts: https://www.fontmaker.co/guides/best-free-handwriting-fonts
 - Shantell Sans: https://shantellsans.com/
-- Earthy website design palette: https://digitalheroesco.com/styles/organic-earthy/
-- Colour trends 2026, Creatis report: https://creatis.in/blogs/journal/colours-chosen-at-creatis-autumn-2026
-- Interior colour trends 2026: https://www.herseygroup.com/blog/beyond-grey-dominant-interior-color-trends-defining-2026/
-- Huy Phan portfolio, Site of the Day: https://dokle.design/awards/huy-phan-portfolio-typography-one-red-serif
-- Gionatan Nese portfolio, Site of the Day: https://dokle.design/awards/gionatan-nese-portfolio-homepage-pile-of-thumbnails
-- Kononenko, Site of the Day: https://dokle.design/awards/kononenko-serif-numbers-architecture-site
-- Awwwards winner art direction survey: https://github.com/juliobsz/skills/blob/main/awwwards/references/art-direction.md
-- Awwwards winner typography survey: https://github.com/juliobsz/skills/blob/main/awwwards/references/typography.md
-- Refero Styles, Refero system: https://styles.refero.design/style/3f296d6e-6a1c-45db-829b-afb078d49ab4
-- Refero Styles, AfterQuery: https://refero.design/styles/e49c753b-2a77-4527-b281-b5b1504dab42
-- Refero Styles, Art + Commerce: https://refero.design/styles/6195f20f-2706-4548-a0e0-4f3a2fa92cbf
-- Refero Styles, Accept & Proceed: https://refero.design/styles/02d34b64-6bce-4c42-91fd-0a896a7f0106
-- Refero Styles, Creative Intelligence Company: https://refero.design/styles/e665876b-12ed-4ef3-843a-5d41a9cc27af
+- Earthy palette: https://digitalheroesco.com/styles/organic-earthy/
+- Color trends 2026: https://creatis.in/blogs/journal/colours-chosen-at-creatis-autumn-2026
+- Interior color trends: https://www.herseygroup.com/blog/beyond-grey-dominant-interior-color-trends-defining-2026/
+- Huy Phan portfolio: https://dokle.design/awards/huy-phan-portfolio-typography-one-red-serif
+- Gionatan Nese portfolio: https://dokle.design/awards/gionatan-nese-portfolio-homepage-pile-of-thumbnails
+- Kononenko portfolio: https://dokle.design/awards/kononenko-serif-numbers-architecture-site
+- Awwwards typography survey: https://github.com/juliobsz/skills/blob/main/awwwards/references/typography.md
+- Awwwards art direction survey: https://github.com/juliobsz/skills/blob/main/awwwards/references/art-direction.md
+- Refero system: https://styles.refero.design/style/3f296d6e-6a1c-45db-829b-afb078d49ab4
+- AfterQuery system: https://refero.design/styles/e49c753b-2a77-4527-b281-b5b1504dab42
+- Art + Commerce system: https://refero.design/styles/6195f20f-2706-4548-a0e0-4f3a2fa92cbf
+- Accept & Proceed system: https://refero.design/styles/02d34b64-6bce-4c42-91fd-0a896a7f0106
+- Creative Intelligence system: https://refero.design/styles/e665876b-12ed-4ef3-843a-5d41a9cc27af
 
-Licences: Fraunces, Newsreader, Instrument Sans and Caveat are
-SIL OFL 1.1, self hosted via Fontsource variable packages in
-package.json, so forks work offline with no third party request.
+Fraunces uses SIL OFL 1.1.
+Newsreader also uses SIL OFL 1.1.
+Instrument Sans also uses SIL OFL 1.1.
+Caveat also uses SIL OFL 1.1.
+Fontsource variable packages supply those fonts.
+Package data is in `package.json`.
+
+Forks therefore work without a network connection.
+Forks need no third-party font request.

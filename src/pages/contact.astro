@@ -20,7 +20,7 @@ const startedAt = Date.now();
 
 <Base
   title="Contact"
-  description={`Write to ${settings.display_name}, or find them elsewhere on the internet.`}
+  description={`Send a message to ${settings.display_name}. You can also use the social links.`}
   settings={settings}
   auth={auth}
   active="contact"
@@ -69,7 +69,7 @@ const startedAt = Date.now();
                     maxlength="254"
                     required
                   />
-                  <p class="hint">Only used to reply to you.</p>
+                  <p class="hint">The site uses the email address only for a reply.</p>
                 </div>
               </div>
               <div class="field">
@@ -91,7 +91,7 @@ const startedAt = Date.now();
                   required
                 />
               </div>
-              {/* Honeypot: people never see or fill this; bots do. */}
+              {/* A hidden field for spam control. People do not see the field. */}
               <div class="honeypot" aria-hidden="true">
                 <label>
                   Website
@@ -118,16 +118,16 @@ const startedAt = Date.now();
                   <Icon name="plane" size={18} /> Send message
                 </button>
                 <span class="draft-note">
-                  Lands in the dashboard inbox. No mailing list, no tracking.
+                  The message goes to the dashboard inbox. The site has no mailing list. The site has no tracking.
                 </span>
               </div>
               <p class="contact-privacy">
                 <Icon name="shield" size={17} />
                 <span>
-                  Your name, email and message are stored so they can be read
-                  and answered, and for nothing else. The details are in the{' '}
-                  <a href="/privacy">privacy policy</a>, including how to ask
-                  for your message to be deleted.
+                  The site stores your name, email address, and message. The
+                  owner uses the data only to read and answer the message. Read
+                  the <a href="/privacy">privacy policy</a> for details. The
+                  policy also tells you how to request deletion.
                 </span>
               </p>
             </form>
@@ -135,22 +135,22 @@ const startedAt = Date.now();
               <Icon name="check-circle" size={52} class="draw-in" />
               <h2>Message sent.</h2>
               <p>
-                Thank you for writing. It is in the inbox now, and genuine
-                messages get read even when a reply takes a while.
+                Thank you for the message. The message is in the inbox. The
+                owner reads genuine messages. A reply can take time.
               </p>
               <button class="btn btn-quiet" type="button" data-contact-again>
-                <Icon name="pencil" size={17} /> Write another
+                <Icon name="pencil" size={17} /> Write a new message
               </button>
             </div>
           </section>
         ) : (
           <section aria-labelledby="form-off-heading">
             <h2 id="form-off-heading" class="contact-subhead">
-              <Icon name="mail" size={22} /> The form is resting
+              <Icon name="mail" size={22} /> The form is off
             </h2>
             <p class="contact-off-note">
-              The contact form is switched off for now. The places below are
-              the way to reach {settings.display_name} in the meantime.
+              The contact form is off now. Use the links below to contact
+              {settings.display_name}.
             </p>
             {email && (
               <p class="contact-off-note">
@@ -166,7 +166,7 @@ const startedAt = Date.now();
         socials.length > 0 && (
           <section class="contact-socials" aria-labelledby="elsewhere-heading">
             <h2 id="elsewhere-heading" class="contact-subhead">
-              <Icon name="globe" size={22} /> Elsewhere
+              <Icon name="globe" size={22} /> Other links
             </h2>
             <SocialLinks links={settings.social_links} variant="contact" />
           </section>

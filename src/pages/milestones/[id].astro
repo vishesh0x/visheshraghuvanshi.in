@@ -36,7 +36,7 @@ const icon = milestone
   : 'path';
 const description = milestone
   ? milestone.note || `${formatDate(milestone.date)}${milestone.category ? `, ${milestone.category}` : ''}.`
-  : 'This milestone is not on the path.';
+  : 'This milestone is not on this site.';
 ---
 
 <Base
@@ -52,11 +52,11 @@ const description = milestone
       !milestone ? (
         <EmptyState
           icon="path"
-          title="This milestone is not on the path."
-          text="The link may be old, or the entry may have been demo data that got cleared."
-          aside="the path goes on"
+          title="This milestone is not on this site."
+          text="The link can be old. The entry can also be removed demo data."
+          aside="see the other milestones"
           actionHref="/milestones"
-          actionLabel="Back to milestones"
+          actionLabel="Go to milestones"
         />
       ) : (
         <article>
@@ -100,7 +100,7 @@ const description = milestone
                   src={photoUrl}
                   srcset={imgSrcset(milestone.image_key, [480, 720, 960, 1280], Astro.request)}
                   sizes="(max-width: 860px) 100vw, 520px"
-                  alt={milestone.image_alt || `Photo for ${milestone.title}`}
+                  alt={milestone.image_alt || `Image for ${milestone.title}`}
                 />
                 <figcaption>{formatDate(milestone.date)}</figcaption>
               </figure>

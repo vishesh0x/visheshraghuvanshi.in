@@ -1,7 +1,7 @@
 /**
- * Client helpers for dashboard and auth pages: JSON API calls with
- * the server error shape, toasts, save-button states, inline form
- * errors and confirm dialogs with the check-draw success state.
+ * The helpers control JSON API calls, status messages, save button
+ * states, form errors, and confirmation dialogs. The dashboard and
+ * the auth pages use the helpers. The helpers use the server error shape.
  */
 import { icon } from './icons';
 
@@ -29,7 +29,7 @@ export async function api<T = any>(
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
   } catch {
-    throw new ApiError(0, 'network', 'Network error. Check the connection and try again.');
+    throw new ApiError(0, 'network', 'The network request failed. Check the connection. Then try again.');
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -37,7 +37,7 @@ export async function api<T = any>(
     throw new ApiError(
       response.status,
       error.code ?? 'unknown',
-      error.message ?? 'Something went wrong.',
+      error.message ?? 'The server has an error. Try again.',
       Array.isArray(error.details) ? error.details : [],
     );
   }
@@ -52,12 +52,12 @@ export async function apiUpload<T = any>(file: File, folder: string): Promise<T>
   try {
     response = await fetch('/api/admin/upload', { method: 'POST', body: form });
   } catch {
-    throw new ApiError(0, 'network', 'Network error during upload. Try again.');
+    throw new ApiError(0, 'network', 'The upload failed because of a network error. Try again.');
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const error = (data as any)?.error ?? {};
-    throw new ApiError(response.status, error.code ?? 'unknown', error.message ?? 'Upload failed.');
+    throw new ApiError(response.status, error.code ?? 'unknown', error.message ?? 'The upload failed. Try again.');
   }
   return data as T;
 }
@@ -81,20 +81,20 @@ export function toast(message: string): void {
   }
   element.innerHTML = `${icon('check-circle', 19)}<span>${escapeHtml(message)}</span>`;
   element.classList.remove('show');
-  // Restart the check draw each time.
+  // The system starts the check animation again for each message.
   void element.offsetWidth;
   element.classList.add('show');
   window.clearTimeout(toastTimer);
   toastTimer = window.setTimeout(() => element?.classList.remove('show'), 3400);
 }
 
-/** Button busy state with the pencil-circle spinner. */
+/** The function shows the busy state and the spinner on a button. */
 export function setSaving(button: HTMLButtonElement, saving: boolean): void {
   if (saving) {
     button.dataset.original = button.innerHTML;
     button.disabled = true;
     button.classList.add('is-saving');
-    button.innerHTML = `${icon('spinner', 19)}<span>Saving</span>`;
+    button.innerHTML = `${icon('spinner', 19)}<span>The system saves the data.</span>`;
   } else {
     button.disabled = false;
     button.classList.remove('is-saving');
@@ -102,8 +102,8 @@ export function setSaving(button: HTMLButtonElement, saving: boolean): void {
   }
 }
 
-/** Success state: check draws in, text crossfades to Saved, resets. */
-export function markSaved(button: HTMLButtonElement, label = 'Saved'): void {
+/** The function shows a check mark and a success label on a button. */
+export function markSaved(button: HTMLButtonElement, label = 'The system saved the data.'): void {
   const original = button.dataset.original ?? button.innerHTML;
   button.disabled = false;
   button.classList.remove('is-saving');
@@ -120,7 +120,7 @@ export function showFormError(container: HTMLElement, error: unknown): void {
   const apiError =
     error instanceof ApiError
       ? error
-      : new ApiError(0, 'unknown', 'Something went wrong. Try again.');
+      : new ApiError(0, 'unknown', 'The system has an error. Try again.');
   const details = apiError.details.length
     ? `<ul>${apiError.details.map((detail) => `<li>${escapeHtml(detail)}</li>`).join('')}</ul>`
     : '';
@@ -139,7 +139,7 @@ export function clearFormMessage(container: HTMLElement): void {
   container.innerHTML = '';
 }
 
-/** Inline error under one field, with the error icon and shake. */
+/** The function shows an error under 1 field. */
 export function setFieldError(form: HTMLElement, name: string, message: string): void {
   const input = form.querySelector<HTMLElement>(`[name="${name}"]`);
   const field = input?.closest('.field');
@@ -161,8 +161,8 @@ export function clearFieldErrors(form: HTMLElement): void {
 }
 
 /**
- * Map server validation details ("title is required.") onto fields.
- * Returns true when at least one detail landed on a field.
+ * The function puts each server validation detail on the correct field.
+ * The function returns true if 1 detail or more matches a field.
  */
 export function applyValidationErrors(form: HTMLElement, error: unknown): boolean {
   if (!(error instanceof ApiError)) return false;
@@ -187,9 +187,9 @@ export interface ConfirmOptions {
 }
 
 /**
- * Confirm dialog, not a page. Runs the action on confirm, then shows
- * the check-draw success state before closing. Resolves true when
- * the action completed.
+ * The function shows a confirmation dialog. The function runs the
+ * action after confirmation. The dialog shows the success state and
+ * then closes. The promise gives true after a complete action.
  */
 export function confirmAction(options: ConfirmOptions): Promise<boolean> {
   return new Promise((resolve) => {
@@ -218,7 +218,7 @@ export function confirmAction(options: ConfirmOptions): Promise<boolean> {
         </div>
         <div class="confirm-success" data-confirm-success hidden>
           ${icon('check-circle', 56)}
-          <h2 style="margin-top:16px">${escapeHtml(options.successMessage ?? 'Done.')}</h2>
+          <h2 style="margin-top:16px">${escapeHtml(options.successMessage ?? 'The action is complete.')}</h2>
         </div>
       </div>`;
     document.body.appendChild(dialog);
@@ -258,7 +258,7 @@ export function confirmAction(options: ConfirmOptions): Promise<boolean> {
   });
 }
 
-/** Copy text with the copy-to-check crossfade on the button. */
+/** The function copies text. The button then shows a check mark. */
 export async function copyWithFeedback(
   button: HTMLButtonElement,
   text: string,
@@ -275,7 +275,7 @@ export async function copyWithFeedback(
   }
   const original = button.innerHTML;
   button.classList.add('copied');
-  button.innerHTML = `${icon('copy', 18)}<span>Copied</span>`;
+  button.innerHTML = `${icon('copy', 18)}<span>The system copied the text.</span>`;
   window.setTimeout(() => {
     button.classList.remove('copied');
     button.innerHTML = original;

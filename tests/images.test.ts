@@ -18,7 +18,7 @@ describe('image urls', () => {
       imageUrl(
         'drawings/a.jpg',
         { width: 800 },
-        { origin: 'https://visheshraghuvanshi.in', transformsSetting: 'on' },
+        { origin: 'https://example.com', transformsSetting: 'on' },
       ),
     ).toBe('/cdn-cgi/image/width=800,quality=82,format=auto/media/drawings/a.jpg');
   });

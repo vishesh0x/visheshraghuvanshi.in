@@ -1,28 +1,52 @@
-# Copy to .dev.vars for local development. Never commit .dev.vars.
-# In production these are Worker secrets:
+# Copy this file to .dev.vars for local development.
+# Never commit the .dev.vars file.
+# Production values are Worker secrets.
+# Use these commands in production:
 #   wrangler secret put SETUP_TOKEN
-#   wrangler secret put TOTP_SECRET_KEY   (optional, see below)
+#   wrangler secret put TOTP_SECRET_KEY
+# The second secret is optional.
 
-# Required for the one-time first-run setup at /setup. Pick a long
-# random string. After setup succeeds you can delete this secret.
+# SETUP_TOKEN is necessary for first setup.
+# The setup page address is /setup.
+# Use a long random value.
+# Delete the secret after successful setup.
 SETUP_TOKEN=<redacted>
 
-# Optional. When set before two-factor (TOTP) enrolment, the TOTP
-# secret stored in D1 is AES-GCM encrypted with a key derived from
-# this value, so a leaked database alone does not reveal it. Pick a
-# long random string, set it once, and keep it: changing or removing
-# it after enrolment stops authenticator codes from verifying
-# (recovery codes still work). Without it, the TOTP secret is stored
-# in D1 as plain base32. There is no email recovery either way.
+# TOTP_SECRET_KEY is optional.
+# Set the key before TOTP enrollment.
+# D1 then stores an AES-GCM encrypted TOTP secret.
+# A derived key encrypts that secret.
+# A leaked database alone does not reveal the secret.
+# Use a long random value.
+#
+# Set the key only once.
+# Keep the key after enrollment.
+# A changed key stops authenticator code verification.
+# A removed key also stops authenticator code verification.
+# Recovery codes still work after that change.
+# Without the key, D1 stores plain base32 text.
+#
+# The site has no email recovery.
 # TOTP_SECRET_KEY=<redacted>
 
-# Optional. Cloudflare Turnstile spam check for the contact form and
-# login. Set BOTH keys to turn it on; leave both unset and the
-# honeypot plus rate limiting protect the forms. Setting only one
-# pauses the forms rather than leaving them unprotected. In
-# production TURNSTILE_SITE_KEY is a Worker var (wrangler.toml or
-# dashboard) and TURNSTILE_SECRET_KEY is a secret:
+# Turnstile protection is optional.
+# Turnstile protects the contact form.
+# Turnstile also protects the login form.
+# Set both keys to enable protection.
+# Set neither key to disable protection.
+# The honeypot then protects the forms.
+#
+# Rate limits also protect the forms.
+# Set only 1 key for an incomplete configuration.
+# The forms then stop with an error.
+# The forms do not run without protection.
+# Production uses a Worker variable for TURNSTILE_SITE_KEY.
+# Set that variable in wrangler.toml or the dashboard.
+#
+# Production uses a secret for TURNSTILE_SECRET_KEY.
+# Use this command for that secret:
 #   wrangler secret put TURNSTILE_SECRET_KEY
-# Cloudflare's always-pass test keys for local trying-out:
+# Cloudflare provides always-pass test keys.
+# Use test keys only for local development.
 # TURNSTILE_SITE_KEY=1x00000000000000000000AA
 # TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA

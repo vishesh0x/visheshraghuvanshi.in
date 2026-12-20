@@ -58,10 +58,10 @@ const description = item
         <EmptyState
           icon="hill"
           title="This dream is not in the journal."
-          text="The link may be old, or the entry may have been demo data that got cleared."
-          aside="wrong turn, easily fixed"
+          text="The link can be old. The entry can also be removed demo data."
+          aside="use a different link"
           actionHref="/life-list"
-          actionLabel="Back to the life list"
+          actionLabel="Go to the life list"
         />
       ) : (
         <article>
@@ -93,10 +93,10 @@ const description = item
                   </span>
                   <span class="chip">{HORIZON_LABELS[item.horizon]}</span>
                   {item.target_date && item.status !== 'done' && (
-                    <span class="meta">Target {formatDate(item.target_date)}</span>
+                    <span class="meta">Target date: {formatDate(item.target_date)}</span>
                   )}
                   {item.status === 'done' && item.done_date && (
-                    <span class="done-date">Done {formatDate(item.done_date)}</span>
+                    <span class="done-date">Completed on {formatDate(item.done_date)}</span>
                   )}
                 </p>
                 {item.is_demo && <DemoNote show={true} loggedIn={auth.authenticated} />}
@@ -106,7 +106,7 @@ const description = item
                 <div class="detail-next rise">
                   <Icon name="arrow-right" size={22} />
                   <p>
-                    <span class="next-label">Next rung</span>
+                    <span class="next-label">Next step</span>
                     <span class="next-text">{item.next_rung}</span>
                   </p>
                 </div>
@@ -115,9 +115,9 @@ const description = item
               {item.ladder.length > 0 && (
                 <section class="detail-section" aria-labelledby="ladder-heading">
                   <h2 id="ladder-heading">
-                    <Icon name="path" size={24} /> The ladder
+                    <Icon name="path" size={24} /> The steps
                   </h2>
-                  <ol class="ladder" aria-label={`Ladder for ${item.title}`}>
+                  <ol class="ladder" aria-label={`Steps for ${item.title}`}>
                     {item.ladder.map((step, stepIndex) => (
                       <li class={step.done ? 'rung-done' : stepIndex === nextRungIndex ? 'rung-next' : ''}>
                         {step.label}
@@ -146,9 +146,9 @@ const description = item
                   src={coverUrl}
                   srcset={imgSrcset(item.cover_image_key, [480, 720, 960, 1280], Astro.request)}
                   sizes="(max-width: 860px) 100vw, 520px"
-                  alt={item.cover_image_alt || `Image for ${item.title}`}
+                  alt={item.cover_image_alt || `Cover image for ${item.title}`}
                 />
-                <figcaption>{item.is_demo ? 'sample image, replace it in the dashboard' : 'kept for inspiration'}</figcaption>
+                <figcaption>{item.is_demo ? 'Sample image. Replace the image in the dashboard.' : 'An image for motivation.'}</figcaption>
               </figure>
             )}
           </div>
@@ -156,7 +156,7 @@ const description = item
           {(item.proof_note || proofUrl) && (
             <section class="detail-section" style="max-width:none" aria-labelledby="proof-heading">
               <h2 id="proof-heading">
-                <Icon name="check-circle" size={24} /> Proof it happened
+                <Icon name="check-circle" size={24} /> Proof of completion
               </h2>
               <div class={`detail-proof ${proofUrl ? 'has-image' : ''}`}>
                 {proofUrl && (
@@ -166,10 +166,10 @@ const description = item
                       src={proofUrl}
                       srcset={imgSrcset(item.proof_image_key, [480, 720, 960, 1280], Astro.request)}
                       sizes="(max-width: 860px) 100vw, 480px"
-                      alt={item.proof_image_alt || `Proof for ${item.title}`}
+                      alt={item.proof_image_alt || `Proof image for ${item.title}`}
                       loading="lazy"
                     />
-                    <figcaption>{item.done_date ? formatDate(item.done_date) : 'done'}</figcaption>
+                    <figcaption>{item.done_date ? formatDate(item.done_date) : 'Completed'}</figcaption>
                   </figure>
                 )}
                 {item.proof_note && (

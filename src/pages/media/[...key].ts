@@ -4,7 +4,7 @@ import { serveMedia } from '../../lib/images';
 
 export const prerender = false;
 
-/** Public image serving from R2: GET /media/<key> */
+/** The route gives a public image from R2. The route is GET /media/<key>. */
 export const GET: APIRoute = async ({ params, request }) => {
   return serveMedia(env, params.key ?? '', request);
 };

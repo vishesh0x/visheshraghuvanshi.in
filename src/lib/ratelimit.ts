@@ -1,10 +1,11 @@
 /**
- * Login rate limiting, D1 backed.
+ * D1 stores the data for the login rate limit.
  *
- * Every login attempt is recorded in login_attempts. Before checking
- * a password we count recent failures for the same email and IP; at
- * the limit the account is locked for the rest of the window. The
- * decision itself is a pure function so it can be unit tested.
+ * The system records each login attempt in login_attempts. The
+ * system counts recent failures for the same email address and IP
+ * address before a password check. The system blocks the account
+ * for the rest of the window at the limit. A pure function makes
+ * the decision. Tests can check the pure function.
  */
 
 export const LOGIN_MAX_FAILURES = 5;
@@ -12,7 +13,7 @@ export const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 
 export interface RateLimitDecision {
   locked: boolean;
-  /** Seconds until the oldest failure leaves the window. */
+  /** The value gives the seconds until the oldest failure leaves the window. */
   retryAfterSeconds: number;
   failuresInWindow: number;
 }
@@ -71,7 +72,7 @@ export async function recordLoginAttempt(
     )
     .bind(crypto.randomUUID(), email, ip, success ? 1 : 0, new Date().toISOString())
     .run();
-  // Keep the table small: drop attempts older than a day.
+  // The system removes attempts with an age of more than 1 day.
   const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   await db
     .prepare(`DELETE FROM login_attempts WHERE created_at < ?`)
@@ -80,10 +81,11 @@ export async function recordLoginAttempt(
 }
 
 // ------------------------------------------------------------------
-// Contact form rate limiting, same D1 pattern as login. Every
-// attempt counts, accepted or turned away as spam, so a bot cannot
-// probe the honeypot and captcha for free. Only a hash of the IP
-// address is stored.
+// The contact form rate limit uses the same D1 method as the login
+// rate limit. Each attempt counts. The count includes a correct
+// attempt and a spam attempt. A bot cannot test the honeypot and
+// the spam test with no limit. The system stores only a hash of
+// the IP address.
 // ------------------------------------------------------------------
 
 export const CONTACT_MAX_ATTEMPTS = 5;
@@ -130,7 +132,7 @@ export async function recordContactAttempt(
       new Date().toISOString(),
     )
     .run();
-  // Keep the table small: drop attempts older than two days.
+  // The system removes attempts with an age of more than 2 days.
   const cutoff = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
   await db
     .prepare(`DELETE FROM contact_attempts WHERE created_at < ?`)

@@ -1,13 +1,12 @@
-/* ==================================================================
-   Flagship design system: "annotated"
-   A printed index a person has annotated by hand. Professional
-   editorial structure, one playful layer: italic serif margin
-   notes. Vermilion / cobalt / marigold on warm white. No green,
-   no beige wash, no gradient, no glass.
-   Type: Bricolage Grotesque (display), Archivo (body/UI),
-   Instrument Serif italic (annotations only), Space Mono
-   (dates, counts, index numbers). All OFL, self-hosted.
-   ================================================================== */
+/* Design system.
+   The layout uses a printed index form.
+   Italic serif text gives short notes.
+   The colors are vermilion, cobalt, and marigold.
+   The background color is warm white.
+   Display text uses Bricolage Grotesque.
+   Body text uses Archivo.
+   Date and count text uses Space Mono.
+   The site serves the font files. */
 
 
 :root {
@@ -166,7 +165,7 @@ input, select, textarea { font: inherit; color: inherit; }
 }
 .rise { animation: rise-in 420ms var(--ease-out) both; animation-delay: var(--d, 0ms); }
 
-/* Chapter framing + annotation asides */
+/* Chapter title and short notes */
 .chapter-row {
   display: flex; align-items: center; gap: 12px;
   margin-bottom: 28px; color: var(--ink2);
@@ -410,7 +409,7 @@ html[data-theme='dark'] .say-hello:hover { color: #171512; }
   font-weight: 650;
 }
 
-/* ---------- Poster footer ---------- */
+/* ---------- Large footer ---------- */
 .site-footer {
   background: var(--verm); color: var(--cream);
   margin-top: 96px; padding-top: 56px; overflow: hidden;
@@ -797,7 +796,7 @@ html[data-theme='dark'] .chip-demo { color: var(--mari); }
 .fav-mark { color: var(--verm-text); display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 650; }
 .fav-mark .icon-heart .heart-shape { fill: var(--verm); fill-opacity: 0.85; stroke: var(--verm); }
 
-/* ---------- Sketchbook plates ---------- */
+/* ---------- Sketchbook images ---------- */
 .sketch-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   gap: 36px 28px; align-items: start;
@@ -845,7 +844,7 @@ html[data-theme='dark'] .chip-demo { color: var(--mari); }
 }
 .lightbox-nav { margin-left: auto; display: flex; gap: 4px; }
 
-/* ---------- Milestones ledger ---------- */
+/* ---------- Milestones list ---------- */
 .timeline { border-top: 1px solid var(--line-dark); }
 .year-marker {
   font-family: var(--disp); font-size: 15px; font-weight: 750;
@@ -1131,7 +1130,7 @@ html[data-theme='dark'] .auth-icon { color: #171512; }
 .admin-sidebar-foot { margin-top: auto; padding-top: 18px; border-top: 1px solid #33302a; }
 .admin-sidebar-foot .meta { color: #8a8578; word-break: break-all; }
 .admin-topbar { display: none; }
-.admin-main { padding: 44px 48px 72px; max-width: 1080px; width: 100%; margin: 0 auto; }
+.admin-main { padding: 44px 48px 72px; max-width: 1080px; width: 100%; min-width: 0; margin: 0 auto; }
 .admin-head { margin-bottom: 36px; }
 .admin-head h1 { font-size: clamp(2.25rem, 4.5vw, 3.25rem); }
 .admin-head .lede { margin-top: 10px; font-size: 16.5px; }
@@ -1341,7 +1340,8 @@ html[data-theme='dark'] .toast { color: #171512; }
   .footer-base { flex-direction: column; align-items: flex-start; gap: 8px; }
   .auth-card { padding: 28px 22px 24px; }
   /* Dashboard: sidebar becomes top bar + tab strip */
-  .admin-shell { grid-template-columns: 1fr; }
+  .admin-shell { grid-template-columns: minmax(0, 1fr); }
+  .admin-shell > * { min-width: 0; }
   .admin-sidebar { display: none; }
   .admin-topbar {
     display: block; position: sticky; top: 0; z-index: 40;
@@ -1369,7 +1369,7 @@ html[data-theme='dark'] .toast { color: #171512; }
   .admin-tabs .nav-badge { margin-left: 4px; }
   .admin-main { padding: 32px 20px 56px; }
   .demo-bar-actions { margin-left: 0; }
-  .demo-bar .btn { flex: 1; white-space: nowrap; }
+  .demo-bar .btn { flex: 1 1 auto; white-space: normal; }
   .editor-toolbar { gap: 12px; }
   .toolbar-actions { margin-left: 0; }
   .item-row .chip { display: none; }

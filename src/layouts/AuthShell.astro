@@ -5,9 +5,9 @@ import type { AuthStatus } from '../lib/site';
 import type { SiteSettings } from '../lib/types';
 
 /**
- * Centred card for login, setup and recovery guidance, in the same
- * flagship system: chapter pill, Bricolage title, italic aside.
- * Key icon turns when a password field has focus.
+ * The card is at the center of the login, setup, and recovery pages.
+ * The card has a section label, a title, and a short note.
+ * The key icon turns when a password field has focus.
  */
 interface Props {
   title: string;
@@ -22,7 +22,7 @@ const { title, lede, icon = 'key', settings, auth } = Astro.props;
 <Base title={title} settings={settings} auth={auth}>
   <div class="auth-wrap">
     <section class="auth-card rise" aria-labelledby="auth-title">
-      <p class="chapter-row"><span class="chapter-pill">Dashboard</span><span class="chapter-rule"></span><em>just you, presumably</em></p>
+      <p class="chapter-row"><span class="chapter-pill">Dashboard</span><span class="chapter-rule"></span><em>For the site owner</em></p>
       <div class="auth-icon">
         <Icon name={icon} size={28} />
       </div>

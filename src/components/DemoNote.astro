@@ -2,9 +2,8 @@
 import Icon from './Icon.astro';
 
 /**
- * The one tasteful demo indicator per section: an italic serif
- * annotation, no pill, no warning triangle. Individual demo items
- * carry a tiny marigold dot instead of a badge each.
+ * A demo note for a section. The note is italic text. A small
+ * dot identifies each demo item.
  */
 interface Props {
   show: boolean;
@@ -18,8 +17,8 @@ const { show, loggedIn = false } = Astro.props;
     <p class="demo-note">
       <Icon name="pencil" size={18} />
       {loggedIn
-        ? 'demo entries, replace them in the dashboard'
-        : 'demo entries'}
+        ? 'Demo entries. Replace the entries in the dashboard.'
+        : 'Demo entries.'}
     </p>
   )
 }

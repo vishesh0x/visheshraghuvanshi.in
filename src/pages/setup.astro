@@ -15,8 +15,8 @@ if (!auth.setup_required) {
 ---
 
 <AuthShell
-  title="First-run setup"
-  lede="Create the one admin account. You need the SETUP_TOKEN secret set on the Worker. Demo content is seeded so every page works at once; replace it all from the dashboard."
+  title="Setup"
+  lede="Create the admin account. Set the SETUP_TOKEN secret on the Worker first. The system adds demo content. Edit the content in the dashboard."
   icon="notebook"
   settings={settings}
   auth={auth}
@@ -27,35 +27,35 @@ if (!auth.setup_required) {
     <div class="field">
       <label for="token">Setup token</label>
       <input id="token" name="setupToken" type="password" autocomplete="off" required />
-      <p class="hint">The SETUP_TOKEN secret. Delete it from the Worker after setup.</p>
+      <p class="hint">Enter the SETUP_TOKEN secret. Delete the secret from the Worker after the setup.</p>
     </div>
     <div class="field">
-      <label for="email">Admin email</label>
+      <label for="email">Admin email address</label>
       <input id="email" name="email" type="email" autocomplete="email" required />
     </div>
     <div class="field">
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="new-password" required />
-      <p class="hint">At least 10 characters. There is no email reset, so keep it somewhere safe.</p>
+      <p class="hint">Use 10 characters or more. The site does not send password reset email. Store the password in a safe place.</p>
     </div>
     <button class="btn btn-primary" type="submit" data-setup-button>
-      <Icon name="notebook" size={18} /> Create admin and seed demo content
+      <Icon name="notebook" size={18} /> Create the admin account and add demo content
     </button>
   </form>
 
   <div data-walkthrough hidden>
-    <h2 style="font-size:1.5rem;margin-bottom:16px">Make it yours</h2>
+    <h2 style="font-size:1.5rem;margin-bottom:16px">Start with your content</h2>
     <ol class="auth-steps" data-next-steps></ol>
     <p style="display:flex;gap:10px;flex-wrap:wrap">
       <a class="btn btn-primary" href="/admin">
         <Icon name="compass" size={18} /> Open the dashboard
       </a>
       <a class="btn btn-quiet" href="/">
-        <Icon name="eye" size={18} /> See the site first
+        <Icon name="eye" size={18} /> View the site
       </a>
     </p>
     <p class="aside-note" style="margin-top:20px">
-      demo entries everywhere, all replaceable
+      The demo entries are samples. Edit or remove each entry.
     </p>
   </div>
 
@@ -91,10 +91,10 @@ if (!auth.setup_required) {
             password: form.querySelector<HTMLInputElement>('[name="password"]')!.value,
           },
         });
-        markSaved(button, 'Admin created');
+        markSaved(button, 'The system created the admin account');
         showFormSuccess(
           message,
-          'Admin created and demo content seeded. You are logged in.',
+          'The system created the admin account. The system added the demo content. You logged in.',
         );
         const steps: string[] = result.next_steps ?? [];
         stepsEl.innerHTML = steps

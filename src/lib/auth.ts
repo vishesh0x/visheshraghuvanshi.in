@@ -1,16 +1,17 @@
 /**
- * Single admin authentication.
+ * The system has 1 admin account.
  *
- * First run: POST /api/auth/setup with the SETUP_TOKEN secret creates
- * the one admin account and seeds demo content. After that, setup is
- * closed forever and the token can be deleted.
+ * A POST request to /api/auth/setup with the SETUP_TOKEN secret
+ * creates the admin account. The system also adds demo content.
+ * The setup then closes. The owner can delete the token.
  *
- * Sessions: random token in an httpOnly cookie, SHA-256 hash in D1,
- * 30 day expiry, revoked on logout and on password change.
+ * A session uses a random token in an httpOnly cookie. D1 stores
+ * the SHA-256 hash of the token. A session ends after 30 days.
+ * Logout and a password change end a session.
  *
- * Two-factor: when TOTP is enabled (src/lib/totp.ts), a correct
- * password only creates a short-lived pending login. No session
- * exists until a valid TOTP or recovery code is presented.
+ * A correct password creates only a short pending login if TOTP is
+ * active. The user must enter a correct TOTP code or recovery code.
+ * The system creates a session only after a correct code.
  */
 import {
   hashPassword,
@@ -32,12 +33,12 @@ export const PENDING_LOGIN_MAX_ATTEMPTS = 5;
 export interface AdminUser extends PasswordRecord {
   id: string;
   email: string;
-  /** Stored TOTP secret, plain base32 or enc:v1:... (see totp.ts). */
+  /** The stored TOTP secret uses plain base32 or the enc:v1 form. Read totp.ts for details. */
   totp_secret: string | null;
   totp_pending_secret: string | null;
   totp_enabled: number;
   totp_enabled_at: string | null;
-  /** Last accepted TOTP counter, for replay rejection. */
+  /** The last correct TOTP counter. The system rejects an old counter. */
   totp_last_counter: number | null;
   created_at: string;
   updated_at: string;
@@ -198,9 +199,9 @@ export async function destroyAllSessions(
 }
 
 /**
- * Cookie options. Secure is set whenever the request arrived over
- * HTTPS, so local http development still works and production is
- * always Secure.
+ * The function gives the cookie options. The function sets Secure
+ * for an HTTPS request. Local HTTP development still works. The
+ * production site uses Secure.
  */
 export function sessionCookieOptions(requestUrl: string) {
   return {
@@ -213,7 +214,7 @@ export function sessionCookieOptions(requestUrl: string) {
 }
 
 // ------------------------------------------------------------------
-// Pending logins: password passed, TOTP code still owed.
+// A pending login has a correct password. The user must enter a TOTP code.
 // ------------------------------------------------------------------
 
 export interface PendingLogin {
@@ -230,7 +231,7 @@ export async function createPendingLogin(
 ): Promise<{ token: string; expiresAt: string }> {
   const token = randomToken();
   const expiresAt = new Date(Date.now() + PENDING_LOGIN_TTL_MS).toISOString();
-  // One pending login per admin: a fresh password entry replaces it.
+  // The admin has 1 pending login at most. A new password entry replaces the old pending login.
   await db.prepare(`DELETE FROM pending_logins WHERE admin_id = ?`).bind(adminId).run();
   await db
     .prepare(
@@ -279,7 +280,7 @@ export async function destroyPendingLogin(
     .run();
 }
 
-/** Count a failed code attempt; returns the new attempt total. */
+/** The function counts a failed code attempt. The function returns the new total. */
 export async function recordPendingLoginFailure(
   db: D1Database,
   pendingId: string,
@@ -306,8 +307,8 @@ export function pendingLoginCookieOptions(requestUrl: string) {
 }
 
 // ------------------------------------------------------------------
-// Recovery codes: generated in a batch, shown once, hashed at rest,
-// each one works exactly once.
+// The system creates recovery codes in 1 group. The system shows
+// the codes 1 time. The system stores only hashes. Each code works 1 time.
 // ------------------------------------------------------------------
 
 export async function replaceRecoveryCodes(
@@ -342,7 +343,7 @@ export async function recoveryCodesRemaining(
   return row?.n ?? 0;
 }
 
-/** Consume a recovery code. True only the first time it is used. */
+/** The function uses a recovery code. The function returns true only for the first use. */
 export async function consumeRecoveryCode(
   db: D1Database,
   adminId: string,

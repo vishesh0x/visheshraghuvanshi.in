@@ -1,20 +1,20 @@
 /**
- * Cloudflare Turnstile, env gated.
+ * The env values control Cloudflare Turnstile.
  *
- * Both TURNSTILE_SITE_KEY (public Worker var) and
- * TURNSTILE_SECRET_KEY (Worker secret) set: the contact form and
- * login render the widget and the API verifies the token with
- * Cloudflare siteverify before storing a message or checking a
- * password. A failed, missing or unverifiable token is rejected;
- * verification never fails open.
+ * The contact form and the login page show the widget if the owner
+ * set TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY. TURNSTILE_SITE_KEY
+ * is a public Worker var. TURNSTILE_SECRET_KEY is a Worker secret.
+ * The API checks the token with Cloudflare siteverify before the
+ * system stores a message or checks a password. The API rejects a
+ * failed token, a missing token, and a token with no check result.
+ * The check never accepts a token after an error.
  *
- * Neither set (local development, fresh forks): no widget, no
- * third party request, and the honeypot plus D1 rate limiting
- * protect the forms on their own. Exactly one set is a
- * misconfiguration: status reports it, the dashboard shows it,
- * and the forms fail closed until it is fixed, so a half finished
- * setup cannot silently drop the spam protection the owner asked
- * for.
+ * The site shows no widget if the owner set no keys. The site sends
+ * no request to a third party. The honeypot and the D1 rate limit
+ * protect the forms. A configuration with 1 key only is incomplete.
+ * The status and the dashboard show the incomplete state. The forms
+ * reject requests until the owner corrects the configuration. An
+ * incomplete setup cannot remove the spam protection.
  */
 import type { AppEnv } from './types';
 
@@ -23,7 +23,7 @@ export type TurnstileState = 'on' | 'off' | 'incomplete';
 export interface TurnstileStatus {
   state: TurnstileState;
   enabled: boolean;
-  /** Public site key for the widget, only when fully configured. */
+  /** The public site key for the widget. The value exists only with a complete configuration. */
   site_key: string | null;
 }
 
@@ -50,10 +50,11 @@ type FetchLike = (
 ) => Promise<{ ok: boolean; status?: number; json: () => Promise<unknown> }>;
 
 /**
- * Verify one widget token. Unconfigured means skip (the caller
- * still applies honeypot and rate limiting). Configured means the
- * token must verify with Cloudflare; network errors, non-200
- * answers and success:false all reject.
+ * The function checks 1 widget token. The function skips the check
+ * without a configuration. The caller still uses the honeypot and
+ * the rate limit. Cloudflare must accept the token with a complete
+ * configuration. A network error, a status other than 200, and a
+ * success value of false reject the token.
  */
 export async function verifyTurnstile(
   env: Pick<AppEnv, 'TURNSTILE_SITE_KEY' | 'TURNSTILE_SECRET_KEY'>,
@@ -78,13 +79,13 @@ export async function verifyTurnstile(
       body: form,
     });
     if (!response.ok) {
-      console.error(`[turnstile] siteverify answered HTTP ${response.status}.`);
+      console.error(`[turnstile] The siteverify service returned HTTP ${response.status}.`);
       return { ok: false, reason: 'unverifiable' };
     }
     data = await response.json();
   } catch (error) {
-    // Fail closed, but leave a trace for the owner in Worker logs.
-    console.error('[turnstile] siteverify unreachable:', error);
+    // The function rejects the token. The log gives the owner a record of the error.
+    console.error('[turnstile] The system cannot reach the siteverify service:', error);
     return { ok: false, reason: 'unverifiable' };
   }
   const success =
@@ -93,7 +94,7 @@ export async function verifyTurnstile(
     (data as { success?: unknown }).success === true;
   if (!success) {
     const codes = (data as { 'error-codes'?: unknown })['error-codes'];
-    console.error('[turnstile] siteverify rejected token:', codes ?? 'no codes');
+    console.error('[turnstile] The siteverify service rejected the token:', codes ?? 'The response has no error codes.');
     return { ok: false, reason: 'rejected' };
   }
   return { ok: true, skipped: false };

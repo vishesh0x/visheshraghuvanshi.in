@@ -1,10 +1,10 @@
 /**
- * Request payload validation for the admin API.
+ * This file checks admin API request data.
  *
- * Each validator takes the raw JSON body and returns either clean
- * data ready to store or a list of human readable errors. With
- * `partial: true` (PATCH) missing fields are left alone; otherwise
- * (POST and PUT) defaults fill the gaps.
+ * Each check function reads the JSON body.
+ * The function returns clean data or a list of errors.
+ * A partial check does not change missing fields.
+ * A full check uses default values for missing fields.
  */
 import { isValidEmail, normaliseEmail } from './crypto';
 import { LOGO_PRESETS } from './logo';
@@ -65,7 +65,7 @@ class Checker {
     return trimmed;
   }
 
-  /** Nullable YYYY-MM-DD date. Empty string and null both mean none. */
+  /** A YYYY-MM-DD date or null. An empty value means no date. */
   date(field: string, options: { required?: boolean } = {}): string | null | undefined {
     if (!this.has(field)) {
       if (this.partial) return undefined;
@@ -131,7 +131,7 @@ class Checker {
     return undefined;
   }
 
-  /** Nullable R2 object key, as returned by the upload endpoint. */
+  /** An R2 object key or null. The upload route returns the key. */
   imageKey(field: string): string | null | undefined {
     if (!this.has(field)) return this.partial ? undefined : null;
     const value = this.body[field];
@@ -142,7 +142,7 @@ class Checker {
       value.includes('..') ||
       value.startsWith('/')
     ) {
-      this.errors.push(`${field} must be an image key from the upload endpoint.`);
+      this.errors.push(`${field} must be an image key from the upload route.`);
       return undefined;
     }
     return value;
@@ -214,8 +214,8 @@ export function validateLifeItem(
   } else if (!partial) {
     data.ladder = [];
   }
-  // Marking something done without a date stamps today, so stats and
-  // the timeline stay truthful without extra dashboard work.
+  // A done item with no date gets the current date.
+  // The stats and timeline then show a correct date.
   if (data.status === 'done' && data.done_date === null && !partial) {
     data.done_date = new Date().toISOString().slice(0, 10);
   }
@@ -242,7 +242,7 @@ function validateLadder(value: unknown, c: Checker): LadderStep[] | undefined {
         steps.push({ label: label.slice(0, 300), done: entry.done === true });
       }
     } else {
-      c.errors.push('Each ladder step needs a label.');
+      c.errors.push('Each ladder step must have a label.');
       return undefined;
     }
   }
@@ -350,6 +350,9 @@ export function validateMilestone(
 export const SETTING_FIELDS = [
   'site_title',
   'display_name',
+  'location',
+  'time_zone',
+  'hero_suffix',
   'tagline',
   'bio',
   'footer_text',
@@ -388,6 +391,9 @@ export type SettingsInput = Partial<
 const SETTING_MAX: Record<string, number> = {
   site_title: 120,
   display_name: 120,
+  location: 120,
+  time_zone: 64,
+  hero_suffix: 60,
   tagline: 200,
   bio: 2000,
   footer_text: 500,
@@ -423,6 +429,17 @@ export function validateSettings(input: unknown): Validation<SettingsInput> {
     if (field === 'birthdate') {
       const value = c.date('birthdate');
       if (value !== undefined) data.birthdate = value ?? '';
+    } else if (field === 'time_zone') {
+      const value = c.string(field, { max: SETTING_MAX[field] });
+      if (value !== undefined) {
+        if (value && !isValidTimeZone(value)) {
+          c.errors.push(
+            'time_zone must be a valid IANA time zone name, or empty.',
+          );
+        } else {
+          data[field] = value;
+        }
+      }
     } else if (field === 'contact_email') {
       const value = c.string(field, { max: 254 });
       if (value !== undefined) {
@@ -461,9 +478,18 @@ export function validateSettings(input: unknown): Validation<SettingsInput> {
     c.errors.push(`Unknown settings: ${unknown.join(', ')}.`);
   }
   if (Object.keys(data).length === 0 && c.errors.length === 0) {
-    c.errors.push('No settings provided.');
+    c.errors.push('The request has no settings.');
   }
   return finish(c, data);
+}
+
+function isValidTimeZone(value: string): boolean {
+  try {
+    new Intl.DateTimeFormat('en-GB', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function validateSocialLinks(value: unknown, c: Checker): SocialLink[] | undefined {
@@ -482,19 +508,19 @@ function validateSocialLinks(value: unknown, c: Checker): SocialLink[] | undefin
       typeof entry.label !== 'string' ||
       typeof entry.url !== 'string'
     ) {
-      c.errors.push('Each social link needs a label and a url.');
+      c.errors.push('Each social link must have a label and a URL.');
       return undefined;
     }
     const label = entry.label.trim().slice(0, 60);
     const url = entry.url.trim();
-    // Empty rows are how the owner hides a platform; drop them.
+    // An empty row hides a platform. Remove empty rows.
     if (!label && !url) continue;
     if (!label || !/^(https?:\/\/|mailto:)/i.test(url) || url.length > 500) {
-      c.errors.push('Social link urls must start with https://, http:// or mailto:.');
+      c.errors.push('Each social link URL must start with https://, http://, or mailto:.');
       return undefined;
     }
     if (url.toLowerCase().startsWith('mailto:') && !isValidEmail(url.slice(7).split('?')[0])) {
-      c.errors.push('Email social links must be mailto: followed by a valid email address.');
+      c.errors.push('An email social link must have mailto: and a valid email address.');
       return undefined;
     }
     const kind =
@@ -514,7 +540,7 @@ export interface ContactInput {
   message: string;
 }
 
-/** Most links a genuine short message to a journal should need. */
+/** A short contact message can have this number of links. */
 export const CONTACT_MAX_LINKS = 3;
 
 export function countLinks(text: string): number {
@@ -522,10 +548,11 @@ export function countLinks(text: string): number {
 }
 
 /**
- * Public contact form payload. Field names lead every error so the
- * page can pin errors under the right input. Spam shaped input
- * (honeypot, timing, link stuffing) is checked in the API route,
- * not here, so it can answer with one generic message.
+ * This function checks public contact form data.
+ * Each error starts with a field name.
+ * The page shows each error near the correct field.
+ * The API route checks spam data.
+ * The route returns 1 general error for spam data.
  */
 export function validateContact(input: unknown): Validation<ContactInput> {
   const body = guardBody(input);
@@ -541,7 +568,7 @@ export function validateContact(input: unknown): Validation<ContactInput> {
     c.errors.push('email must be a valid email address.');
   }
   if (message && message.length < 10) {
-    c.errors.push('message must be at least 10 characters. Say a little more.');
+    c.errors.push('message must be at least 10 characters. Write more text.');
   }
   return finish(c, {
     name,

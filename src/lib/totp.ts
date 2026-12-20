@@ -1,16 +1,18 @@
 /**
- * TOTP two-factor authentication, RFC 6238 (HOTP from RFC 4226).
+ * The code gives TOTP two-factor authentication from RFC 6238.
+ * RFC 4226 gives the HOTP method.
  *
- * 30 second window, 6 digits, HMAC-SHA1, plus or minus one step of
- * clock drift accepted. Verification returns the matched counter so
- * callers can store it and reject replays of the same code.
+ * The time step is 30 seconds. The code has 6 digits. The method
+ * uses HMAC-SHA1. The check accepts 1 step before and 1 step after
+ * the current step. The check returns the correct counter. A caller
+ * stores the counter and rejects the same code again.
  *
- * The shared secret lives in D1 (admin_users.totp_secret). When the
- * optional TOTP_SECRET_KEY secret is set on the Worker, the stored
- * value is AES-GCM encrypted with a key derived from it, so a leaked
- * database alone does not reveal the secret. Without that key the
- * secret is stored as plain base32 in D1; README documents both.
- * Recovery codes are only ever stored as SHA-256 hashes.
+ * D1 stores the shared secret in admin_users.totp_secret. The
+ * optional TOTP_SECRET_KEY secret on the Worker encrypts the stored
+ * value with AES-GCM. A database copy alone does not show the
+ * secret. The system stores plain base32 in D1 without the key.
+ * The README describes the 2 forms. The system stores each
+ * recovery code only as a SHA-256 hash.
  */
 import {
   base64UrlToBytes,
@@ -51,7 +53,7 @@ export function base32Decode(text: string): Uint8Array {
   const out: number[] = [];
   for (const ch of clean) {
     const index = BASE32_ALPHABET.indexOf(ch);
-    if (index === -1) throw new Error('Invalid base32 character.');
+    if (index === -1) throw new Error('The base32 text has an invalid character.');
     value = (value << 5) | index;
     bits += 5;
     if (bits >= 8) {
@@ -62,12 +64,12 @@ export function base32Decode(text: string): Uint8Array {
   return new Uint8Array(out);
 }
 
-/** 160 bit secret, the size authenticator apps expect. */
+/** The function makes a 160-bit secret. Authenticator apps use this size. */
 export function generateTotpSecret(): string {
   return base32Encode(crypto.getRandomValues(new Uint8Array(20)));
 }
 
-/** Group a secret in fours for manual entry, e.g. "JBSW Y3DP ...". */
+/** The function puts a secret in groups of 4 characters for manual entry. */
 export function formatSecret(secret: string): string {
   return secret.replace(/(.{4})/g, '$1 ').trim();
 }
@@ -115,9 +117,9 @@ export async function totpCode(
 }
 
 /**
- * Verify a 6 digit code. Returns the matched counter, or null.
- * Callers must reject counters at or below the last accepted one,
- * which makes every code single-use even inside its validity window.
+ * The function checks a 6-digit code. The function returns the
+ * correct counter or null. A caller must reject a counter with a
+ * value equal to the last counter or less. Each code then works 1 time.
  */
 export async function verifyTotp(
   secretBase32: string,
@@ -141,7 +143,7 @@ export async function verifyTotp(
   return null;
 }
 
-/** otpauth:// URL for QR codes and authenticator app enrolment. */
+/** The function makes an otpauth:// URL for a QR code and an authenticator app. */
 export function otpauthUrl(options: {
   issuer: string;
   account: string;
@@ -159,7 +161,7 @@ export function otpauthUrl(options: {
 }
 
 // ------------------------------------------------------------------
-// Recovery codes: shown once, stored hashed, single-use.
+// The system shows recovery codes 1 time. The system stores only hashes. Each code works 1 time.
 // ------------------------------------------------------------------
 
 const RECOVERY_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -179,7 +181,7 @@ export function generateRecoveryCodes(
   return codes;
 }
 
-/** Normalise a typed recovery code before hashing or comparing. */
+/** The function changes a recovery code to the standard form before a hash or a comparison. */
 export function normaliseRecoveryCode(code: string): string {
   return code.toUpperCase().replace(/[^A-Z0-9]/g, '');
 }
@@ -193,8 +195,8 @@ export async function hashRecoveryCode(code: string): Promise<string> {
 }
 
 // ------------------------------------------------------------------
-// Optional encryption of the stored secret (AES-GCM, env key).
-// Stored form: enc:v1:<iv base64url>:<ciphertext base64url>
+// The optional encryption of the stored secret uses AES-GCM and an
+// env key. The stored form is enc:v1:<iv base64url>:<ciphertext base64url>.
 // ------------------------------------------------------------------
 
 const ENCRYPTED_PREFIX = 'enc:v1:';
@@ -208,8 +210,9 @@ async function encryptionKey(keyMaterial: string): Promise<CryptoKey> {
 }
 
 /**
- * Prepare a secret for storage. With a key configured it is
- * encrypted; without one it is stored as plain base32 (documented).
+ * The function prepares a secret for storage. The function encrypts
+ * the secret if a key exists. The function gives plain base32
+ * without a key. The README describes the plain form.
  */
 export async function protectSecret(
   secret: string,
@@ -227,10 +230,11 @@ export async function protectSecret(
 }
 
 /**
- * Read a stored secret back. Plain values pass through. Encrypted
- * values need the same TOTP_SECRET_KEY that protected them; a
- * missing or wrong key throws, and callers fall back to recovery
- * codes so the owner is never fully locked out by a key mistake.
+ * The function reads a stored secret. The function returns a plain
+ * value with no change. An encrypted value needs the same
+ * TOTP_SECRET_KEY. A missing key or an incorrect key gives an error.
+ * A caller then checks recovery codes. A key error does not block
+ * the owner from all access.
  */
 export async function unprotectSecret(
   stored: string,
@@ -238,7 +242,7 @@ export async function unprotectSecret(
 ): Promise<string> {
   if (!stored.startsWith(ENCRYPTED_PREFIX)) return stored;
   if (!keyMaterial) {
-    throw new Error('TOTP secret is encrypted but TOTP_SECRET_KEY is not set.');
+    throw new Error('The TOTP secret is encrypted. Set TOTP_SECRET_KEY to read the secret.');
   }
   const [, , ivPart, cipherPart] = stored.split(':');
   const key = await encryptionKey(keyMaterial);

@@ -1,9 +1,10 @@
--- Contact form messages and the dashboard inbox, plus D1 backed
--- rate limiting for the public form. The app also creates these
--- tables itself on first use (ensureSchema in src/lib/schema.ts),
--- so a database the app has already upgraded does not need this
--- file. Settings for socials, contact and legal text live in the
--- existing settings key/value table, so they need no migration.
+-- The contact form stores messages for the dashboard inbox.
+-- D1 stores the rate limit data.
+-- The app creates the tables at the first run.
+-- See ensureSchema in src/lib/schema.ts.
+-- A database with the tables does not need this file.
+-- The settings table stores social, contact, and legal settings.
+-- The settings need no migration.
 CREATE TABLE IF NOT EXISTS contact_messages (
   id TEXT PRIMARY KEY,
   name TEXT NOT NULL,

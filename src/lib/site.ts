@@ -1,10 +1,10 @@
 /**
- * Server-side helpers for the public pages and dashboard shells.
+ * Server helpers for the public pages and the dashboard.
  *
- * Pages render on the server by calling the Hono app in-process with
- * the visitor's cookie forwarded, so public pages, auth state and the
- * API can never drift apart. Client-side dashboard code talks to the
- * same endpoints over HTTP (see src/scripts/api.ts).
+ * The server calls the Hono app in the same process. The call
+ * includes the visitor cookie. Public pages, auth state, and the
+ * API use the same data. Dashboard code in the browser uses the
+ * same endpoints with HTTP. See src/scripts/api.ts.
  */
 import { env } from 'cloudflare:workers';
 import { app, type SiteStats } from '../server/app';
@@ -26,7 +26,7 @@ export interface AuthStatus {
   setup_required: boolean;
   authenticated: boolean;
   admin: { email: string } | null;
-  /** Password passed, TOTP code still owed. */
+  /** The password is correct. The user must enter a TOTP code. */
   totp_pending: boolean;
 }
 
@@ -52,7 +52,7 @@ const EMPTY_STATS: SiteStats = {
   demo_mode: false,
 };
 
-/** Call the Hono API in-process, forwarding the session cookie. */
+/** Call the Hono API in the same process. Include the session cookie. */
 export async function apiGet<T>(path: string, request: Request): Promise<T | null> {
   try {
     const url = new URL(path, request.url);
@@ -102,7 +102,7 @@ export interface PublicConfig {
   turnstile: TurnstileStatus;
 }
 
-/** Settings plus the public Turnstile widget config, for form pages. */
+/** Get Settings and the public Turnstile configuration for form pages. */
 export async function getPublicConfig(request: Request): Promise<PublicConfig> {
   const data = await apiGet<PublicConfig>('/settings', request);
   return (
@@ -114,8 +114,8 @@ export async function getPublicConfig(request: Request): Promise<PublicConfig> {
 }
 
 /**
- * The owner contact email shown on contact and legal pages: the
- * explicit Settings field first, then an email social link.
+ * Get the owner contact email for the contact and legal pages.
+ * Use the Settings field first. Use an email social link second.
  */
 export function ownerEmail(settings: SiteSettings): string {
   return settings.contact_email.trim() || socialEmail(settings.social_links);
@@ -136,7 +136,7 @@ export async function getStats(request: Request): Promise<SiteStats> {
   return data?.stats ?? { ...EMPTY_STATS };
 }
 
-/** Resized image URL for a stored key, with transform fallback. */
+/** Get a resized image URL for a stored key. Use the original image if a transform is not available. */
 export function img(
   key: string | null | undefined,
   width: number,
@@ -150,9 +150,9 @@ export function img(
 }
 
 /**
- * Responsive srcset for a stored key, through the same image
- * transformation helper (originals when transforms are off, so every
- * candidate is the same file and the browser just picks one).
+ * Get a responsive srcset for a stored key. The image helper
+ * makes each URL. If transforms are off, each URL is the
+ * original image.
  */
 export function imgSrcset(
   key: string | null | undefined,
@@ -201,8 +201,8 @@ export function yearOf(value: string | null | undefined): string {
 
 export const HORIZON_LABELS: Record<LifeItem['horizon'], string> = {
   this_year: 'This year',
-  next_years: 'Next few years',
-  lifetime: 'In this lifetime',
+  next_years: 'Next years',
+  lifetime: 'Lifetime',
 };
 
 export const LIFE_STATUS_LABELS: Record<LifeItem['status'], string> = {
@@ -217,7 +217,7 @@ export const BOOK_STATUS_LABELS: Record<Book['status'], string> = {
   want: 'Want to read',
 };
 
-/** Flat colour blocks for generated book covers, flagship palette. */
+/** Solid colors for generated book covers. */
 const CLOTH = ['#2440D8', '#D64515', '#171512', '#6B4E71', '#F2B705', '#E86A92'];
 
 export function clothColour(title: string): string {
@@ -237,19 +237,19 @@ export function nowEntries(settings: SiteSettings): NowEntry[] {
     { key: 'now_reading', label: 'Reading', text: settings.now_reading },
     { key: 'now_drawing', label: 'Drawing', text: settings.now_drawing },
     { key: 'now_learning', label: 'Learning', text: settings.now_learning },
-    { key: 'now_obsession', label: 'Obsessed with', text: settings.now_obsession },
+    { key: 'now_obsession', label: 'Current interest', text: settings.now_obsession },
   ];
   return entries.filter((entry) => entry.text.trim().length > 0);
 }
 
-/** True when any row in the list is still untouched demo content. */
+/** Return true if the list has demo content. */
 export function hasDemo(items: { is_demo: boolean }[]): boolean {
   return items.some((item) => item.is_demo);
 }
 
 /**
- * Life in weeks: 90 years of weeks, lived vs ahead. Only rendered
- * when the owner set a birthdate in Settings.
+ * Calculate life in weeks for 90 years. The page shows the
+ * result only if Settings has a birthdate.
  */
 export function lifeInWeeks(birthdate: string): {
   totalWeeks: number;
@@ -315,7 +315,7 @@ export interface AdminShell {
   redirect: string | null;
 }
 
-/** Everything the dashboard chrome needs, plus where to bounce to. */
+/** Get all data for the dashboard. Include the redirect path. */
 export async function getAdminShell(request: Request): Promise<AdminShell> {
   const auth = await getAuthStatus(request);
   if (auth.setup_required) {
@@ -368,7 +368,7 @@ export async function getAdminShell(request: Request): Promise<AdminShell> {
   };
 }
 
-/** Readable text colour on a generated cover colour block. */
+/** Get a readable text color for a generated cover color. */
 export function clothTextColour(background: string): string {
   return background === '#F2B705' || background === '#E86A92'
     ? '#171512'

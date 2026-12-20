@@ -1,13 +1,14 @@
 /**
- * Image uploads to R2 and image URL building.
+ * The code uploads images to R2. The code makes image URLs.
  *
- * Originals are stored in R2 and served from /media/<key>. Resized
- * variants use Cloudflare image transformation URLs:
+ * R2 stores each original image. The site gives the image from
+ * /media/<key>. A resized image uses a Cloudflare image
+ * transformation URL:
  *   /cdn-cgi/image/width=800,quality=80,format=auto/media/<key>
- * Transformations need to be enabled for the zone in the Cloudflare
- * dashboard. When they are off, or the site is running somewhere
- * transformations cannot work (localhost, workers.dev), the helper
- * falls back to the original URL so images never break.
+ * The owner must enable transformations for the zone in the
+ * Cloudflare dashboard. The helper uses the original URL if
+ * transformations are inactive. The helper also uses the original
+ * URL on localhost and workers.dev. Images then still work.
  */
 import type { AppEnv } from './types';
 
@@ -42,8 +43,9 @@ export function extensionFor(contentType: string): string {
 }
 
 /**
- * Check the file really is the image type it claims to be, using
- * magic bytes (or an <svg tag for SVG). Returns an error or null.
+ * The function checks the file type with magic bytes. The function
+ * checks an SVG file for an <svg tag. The function returns an error
+ * message or null.
  */
 export function sniffImageProblem(
   bytes: Uint8Array,
@@ -57,25 +59,25 @@ export function sniffImageProblem(
 
   switch (type) {
     case 'image/jpeg':
-      return startsWith([0xff, 0xd8, 0xff]) ? null : 'File is not a JPEG image.';
+      return startsWith([0xff, 0xd8, 0xff]) ? null : 'The file is not a JPEG image. Select a JPEG image.';
     case 'image/png':
       return startsWith([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])
         ? null
-        : 'File is not a PNG image.';
+        : 'The file is not a PNG image. Select a PNG image.';
     case 'image/gif':
-      return ascii('GIF87a') || ascii('GIF89a') ? null : 'File is not a GIF image.';
+      return ascii('GIF87a') || ascii('GIF89a') ? null : 'The file is not a GIF image. Select a GIF image.';
     case 'image/webp':
-      return ascii('RIFF') && ascii('WEBP', 8) ? null : 'File is not a WebP image.';
+      return ascii('RIFF') && ascii('WEBP', 8) ? null : 'The file is not a WebP image. Select a WebP image.';
     case 'image/avif':
       return ascii('ftyp', 4) && (ascii('avif', 8) || ascii('avis', 8))
         ? null
-        : 'File is not an AVIF image.';
+        : 'The file is not an AVIF image. Select an AVIF image.';
     case 'image/svg+xml': {
       const head = new TextDecoder().decode(bytes.slice(0, 1024)).toLowerCase();
-      return head.includes('<svg') ? null : 'File is not an SVG image.';
+      return head.includes('<svg') ? null : 'The file is not an SVG image. Select an SVG image.';
     }
     default:
-      return 'Only JPEG, PNG, WebP, GIF, AVIF and SVG images are allowed.';
+      return 'Use only a JPEG, PNG, WebP, GIF, AVIF, or SVG image.';
   }
 }
 
@@ -86,7 +88,7 @@ export function makeImageKey(folder: UploadFolder, contentType: string): string 
   return `${folder}/${yyyy}/${mm}/${crypto.randomUUID()}.${extensionFor(contentType)}`;
 }
 
-/** Public URL of the original image. */
+/** The function gives the public URL of the original image. */
 export function mediaUrl(key: string | null | undefined): string | null {
   if (!key) return null;
   return `/media/${key.split('/').map(encodeURIComponent).join('/')}`;
@@ -101,18 +103,20 @@ export interface ImageTransformOptions {
 }
 
 export interface ImageUrlContext {
-  /** Origin the page is being served from, when known. */
+  /** The origin of the page, if the caller knows the origin. */
   origin?: string;
-  /** Value of the IMAGE_TRANSFORMS env var. */
+  /** The value of the IMAGE_TRANSFORMS env var. */
   transformsSetting?: string;
 }
 
 /**
- * Build a possibly transformed image URL.
+ * The function makes an image URL. The URL can use a transformation.
  *
- * Falls back to the original when no transform is requested, when
- * IMAGE_TRANSFORMS is not "on", or when the origin cannot serve
- * /cdn-cgi/image/ (localhost and workers.dev have no zone transforms).
+ * The function uses the original URL without a transformation
+ * request. The function uses the original URL if IMAGE_TRANSFORMS
+ * does not have the value "on". The function uses the original URL
+ * if the origin cannot give /cdn-cgi/image/. Localhost and
+ * workers.dev have no zone transformations.
  */
 export function imageUrl(
   key: string | null | undefined,
@@ -152,25 +156,25 @@ export function imageUrl(
   return `/cdn-cgi/image/${parts.join(',')}${original}`;
 }
 
-/** Serve an object from R2 with long lived cache headers. */
+/** The function gives an object from R2. The response has cache headers with a long life. */
 export async function serveMedia(
   env: AppEnv,
   key: string,
   request: Request,
 ): Promise<Response> {
-  if (!key || key.includes('..')) return new Response('Not found', { status: 404 });
+  if (!key || key.includes('..')) return new Response('The file does not exist.', { status: 404 });
   const object = await env.MEDIA.get(key);
-  if (!object) return new Response('Not found', { status: 404 });
+  if (!object) return new Response('The file does not exist.', { status: 404 });
 
   const headers = new Headers();
   object.writeHttpMetadata(headers);
   headers.set('etag', object.httpEtag);
-  // Keys contain a UUID, so content at a URL never changes.
+  // A key has a UUID. The content at a URL does not change.
   headers.set('cache-control', 'public, max-age=31536000, immutable');
   headers.set('x-content-type-options', 'nosniff');
   const contentType = headers.get('content-type') ?? '';
   if (contentType.includes('image/svg+xml')) {
-    // Uploaded SVG must never run script in the site origin.
+    // An uploaded SVG file must not run a script in the site origin.
     headers.set('content-security-policy', "default-src 'none'; sandbox");
   }
   if (request.headers.get('if-none-match') === object.httpEtag) {

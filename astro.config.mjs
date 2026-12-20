@@ -1,24 +1,39 @@
 import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
 
-// One Cloudflare Worker serves the public site, the dashboard and the
-// Hono API (mounted at /api/* from src/pages/api/[...path].ts).
+// 1 Cloudflare Worker serves the public site.
+// The same Worker serves the dashboard.
+// The same Worker also serves the Hono API.
+// Astro mounts that API at /api/*.
+// The mount file is src/pages/api/[...path].ts.
 //
-// Pinned to @astrojs/cloudflare 14.x on purpose: adapter 15 dropped
-// wrangler.toml in favour of the new cf CLI and cloudflare.config.ts.
-// This project keeps the wrangler workflow (wrangler.toml, wrangler dev,
-// wrangler d1 migrations, dashboard import). See README "Upgrading".
+// The Cloudflare adapter stays at version 14.x.
+//
+// Adapter 15 removed wrangler.toml support.
+// Adapter 15 uses the Cloudflare cf tool.
+// Adapter 15 also uses cloudflare.config.ts.
+// This project keeps the Wrangler workflow.
+// That workflow uses wrangler.toml.
+// That workflow also uses Wrangler development commands.
+//
+// That workflow also uses Wrangler D1 migrations.
+// That workflow also uses dashboard repository import.
+// The README upgrade section gives details.
 export default defineConfig({
   site: 'https://visheshraghuvanshi.in',
   output: 'server',
   adapter: cloudflare({
-    // Images are served from R2 and resized with Cloudflare image
-    // transformation URLs (/cdn-cgi/image/...), see src/lib/images.ts.
-    // Astro's own image service is not used, so keep it passthrough and
-    // avoid provisioning an Images binding.
+    // R2 stores all uploaded images.
+    // Cloudflare transformation URLs resize those images.
+    // Those URLs use /cdn-cgi/image/ paths.
+    // Image helper code is in src/lib/images.ts.
+    // The Astro image service is not in use.
+    // Passthrough mode prevents an Images binding.
     imageService: 'passthrough',
   }),
-  // Auth sessions live in D1 (src/lib/auth.ts), not Astro sessions.
-  // Turning this off stops the adapter provisioning a KV namespace.
+  // D1 stores authentication sessions.
+  // Session code is in src/lib/auth.ts.
+  // Astro sessions are not in use.
+  // The false value prevents a KV namespace.
   session: false,
 });

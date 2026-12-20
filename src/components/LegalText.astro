@@ -1,11 +1,11 @@
 ---
 /**
- * Renders the editable legal text from Settings. Deliberately tiny
- * formatting, all escaped: blank lines split paragraphs, "## "
- * lines are headings, "- " lines are list items. Placeholders
- * {{display_name}}, {{site_title}} and {{contact_email}} are
- * filled from Settings, so the owner contact stays current
- * without editing the legal text itself.
+ * Show the editable legal text from Settings. The format is
+ * simple. A blank line starts a new paragraph. A line with
+ * "## " is a heading. A line with "- " is a list item. The
+ * site escapes all text. Settings values replace the
+ * placeholders {{display_name}}, {{site_title}}, and
+ * {{contact_email}}.
  */
 import { ownerEmail } from '../lib/site';
 import type { SiteSettings } from '../lib/types';

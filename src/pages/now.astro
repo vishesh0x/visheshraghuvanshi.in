@@ -25,12 +25,12 @@ const NOW_ICONS: Record<string, string> = {
 const NOW_NOTES: Record<string, string> = {
   now_reading: 'on the desk',
   now_drawing: 'in the sketchbook',
-  now_learning: 'slowly, most days',
-  now_obsession: 'cannot help it',
+  now_learning: 'most days',
+  now_obsession: 'this week',
 };
 ---
 
-<Base title="Now" description={`What ${settings.display_name} is up to at the moment.`} settings={settings} auth={auth} active="now">
+<Base title="Now" description={`What ${settings.display_name} does now.`} settings={settings} auth={auth} active="now">
   <div class="container">
     <div class="reading">
       <SectionHead
@@ -38,7 +38,7 @@ const NOW_NOTES: Record<string, string> = {
         title="Now"
         chapter="01"
         aside={settings.aside_now}
-        lede="The current page of the journal. Reading, drawing, learning, and whatever has a hold at the moment."
+        lede="This page shows current activities. It shows reading, drawing, learning, and a current interest."
         demo={settings.demo_mode}
         loggedIn={auth.authenticated}
       />
@@ -88,9 +88,9 @@ const NOW_NOTES: Record<string, string> = {
         ) : (
           <EmptyState
             icon="page-blank"
-            title="Nothing written yet."
-            text="The first entry will land here."
-            aside="a blank page, for now"
+            title="No entries yet."
+            text="The first entry will show here."
+            aside="a blank page"
             actionHref={auth.authenticated ? '/admin/settings' : undefined}
             actionLabel="Write the first entry"
           />

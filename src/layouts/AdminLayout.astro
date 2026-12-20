@@ -62,7 +62,7 @@ const NAV2 = [
         <a class="site-mark" href="/admin" aria-label="Dashboard home">
           <Logo settings={settings} inverse />
         </a>
-        <p class="admin-nav-label">Journal</p>
+        <p class="admin-nav-label">Content</p>
         {
           NAV.map((item) => (
             <a
@@ -91,13 +91,13 @@ const NAV2 = [
                   class="nav-badge"
                   data-inbox-badge
                   hidden={shell.inbox.unread === 0}
-                  aria-label={`${shell.inbox.unread} unread messages`}
+                  aria-label={`${shell.inbox.unread} unread messages in the inbox`}
                 >
                   {shell.inbox.unread}
                 </span>
               )}
               {item.key === 'security' && shell.security?.totp_enabled && (
-                <span class="chip chip-done" style="margin-left:auto">2FA on</span>
+                <span class="chip chip-done" style="margin-left:auto">2FA active</span>
               )}
             </a>
           ))
@@ -126,7 +126,7 @@ const NAV2 = [
               <Logo settings={settings} size={26} />
             </a>
             <span style="margin-left:auto;display:flex;gap:4px">
-              <button class="icon-button" type="button" id="theme-toggle-mobile" aria-label="Switch theme">
+              <button class="icon-button" type="button" id="theme-toggle-mobile" aria-label="Change the theme">
                 <Icon name="theme" size={21} />
               </button>
               <a class="icon-button" href="/" aria-label="View site">
@@ -137,7 +137,7 @@ const NAV2 = [
               </button>
             </span>
           </div>
-          <nav class="admin-tabs" aria-label="Dashboard">
+          <nav class="admin-tabs" aria-label="Dashboard pages">
             {
               [...NAV, ...NAV2].map((item) => (
                 <a
@@ -170,7 +170,7 @@ const NAV2 = [
                 <Icon name="pencil" size={20} />
                 <span>
                   <span class="demo-bar-label">Demo data:</span>{' '}
-                  <span class="tnum">{demoTotal} entries</span> still showing on the site.
+                  <span class="tnum">{demoTotal} entries</span> show on the site.
                 </span>
                 <span class="demo-bar-actions">
                   <a class="btn btn-quiet" href="/">
@@ -182,7 +182,7 @@ const NAV2 = [
                     data-clear-all-demo
                     data-demo-counts={JSON.stringify(demo)}
                   >
-                    <Icon name="eraser" size={17} /> Clear all demo data
+                    <Icon name="eraser" size={17} /> Remove all demo data
                   </button>
                 </span>
               </div>
@@ -199,7 +199,7 @@ const NAV2 = [
     <script>
       import { api, confirmAction, toast } from '../scripts/api';
 
-      // Theme toggle, both sidebar and mobile buttons.
+      // The sidebar button and the mobile button change the theme.
       const syncThemeLabel = () => {
         const dark = document.documentElement.dataset.theme === 'dark';
         const label = document.getElementById('theme-label');
@@ -227,15 +227,15 @@ const NAV2 = [
         });
       });
 
-      // Clear all demo data, from the persistent demo bar.
+      // The button in the demo bar removes all demo data.
       const clearButton = document.querySelector<HTMLButtonElement>(
         '[data-clear-all-demo]',
       );
       clearButton?.addEventListener('click', async () => {
         const demo = JSON.parse(clearButton.dataset.demoCounts ?? '{}');
         const done = await confirmAction({
-          title: 'Clear all demo data?',
-          body: 'Untouched demo entries and demo settings are removed. Everything you created or edited is kept. This cannot be undone.',
+          title: 'Remove all demo data?',
+          body: 'The system removes demo entries and demo settings with no edits. The system keeps entries and settings with your edits. You cannot restore the demo data from this action.',
           counts: [
             { label: 'Life list', count: demo.life_items ?? 0 },
             { label: 'Books', count: demo.books ?? 0 },
@@ -243,8 +243,8 @@ const NAV2 = [
             { label: 'Milestones', count: demo.milestones ?? 0 },
             { label: 'Inbox messages', count: demo.contact_messages ?? 0 },
           ],
-          confirmLabel: 'Clear demo data',
-          successMessage: 'Demo data cleared. The journal is yours.',
+          confirmLabel: 'Remove the demo data',
+          successMessage: 'The system removed the demo data.',
           action: async () => {
             await api('/api/admin/demo/clear', {
               method: 'POST',
@@ -253,12 +253,12 @@ const NAV2 = [
           },
         });
         if (done) {
-          toast('Demo data cleared. The journal is yours.');
+          toast('The system removed the demo data.');
           window.setTimeout(() => window.location.reload(), 600);
         }
       });
 
-      // Stroke draw-in for empty states and markers.
+      // The system animates the lines in empty states and markers.
       const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       const drawables = document.querySelectorAll('.draw-in');
       if (reduced || !('IntersectionObserver' in window)) {

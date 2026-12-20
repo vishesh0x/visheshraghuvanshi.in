@@ -1,9 +1,10 @@
 ---
 /**
- * The site logo lockup, driven entirely by dashboard Settings.
- * Default is a clean generic mark: the owner's initial in a rounded
- * square. Presets, a custom letter or text, and an uploaded image
- * are all chosen in Settings; see src/lib/logo.ts.
+ * The site logo. Dashboard Settings control the logo. The
+ * default logo is the first letter of the owner name in a
+ * square with round corners. Settings can select a preset, a
+ * custom letter, custom text, or an uploaded image. See
+ * src/lib/logo.ts.
  */
 import { logoMarkText, logoUsesUpload, logoWordmarkText } from '../lib/logo';
 import { mediaUrl } from '../lib/images';
@@ -11,13 +12,13 @@ import type { SiteSettings } from '../lib/types';
 
 interface Props {
   settings: SiteSettings;
-  /** Show the display name beside the mark. */
+  /** Show the display name near the logo mark. */
   showName?: boolean;
-  /** Small grey suffix beside the name, like "personal site". */
+  /** A small gray text after the name. Example: "personal site". */
   suffix?: string;
-  /** Light-on-dark treatment for the footer and dashboard sidebar. */
+  /** Use light colors on a dark background in the footer and dashboard. */
   inverse?: boolean;
-  /** Mark size in px. */
+  /** The logo mark size in pixels. */
   size?: number;
 }
 const {

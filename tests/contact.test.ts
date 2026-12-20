@@ -5,7 +5,7 @@ import type { AppEnv } from '../src/lib/types';
 
 const ORIGIN = 'https://example.com';
 
-// Cloudflare's published Turnstile test keys.
+// Cloudflare publishes these Turnstile test keys.
 const ALWAYS_PASS = {
   TURNSTILE_SITE_KEY: '1x00000000000000000000AA',
   TURNSTILE_SECRET_KEY: '1x0000000000000000000000000000000AA',
@@ -77,7 +77,7 @@ describe('contact form submission', () => {
 
     const inbox = await call(env, '/admin/inbox', { headers: { cookie } });
     expect(inbox.status).toBe(200);
-    // The seeded dummy message plus the real one.
+    // The result contains the sample message and the real message.
     expect(inbox.json.counts.total).toBe(2);
     expect(inbox.json.counts.unread).toBe(2);
     const real = inbox.json.items.find((item: any) => !item.is_demo);
@@ -142,7 +142,7 @@ describe('contact form submission', () => {
     expect(instant.json.error.code).toBe('spam_check');
 
     const inbox = await call(env, '/admin/inbox', { headers: { cookie } });
-    // Only the dummy message is stored; spam never lands.
+    // Only the sample message is stored.
     expect(inbox.json.counts.total).toBe(1);
   });
 
@@ -216,7 +216,7 @@ describe('dashboard inbox', () => {
 
     const read = await patch('read');
     expect(read.json.item.status).toBe('read');
-    expect(read.json.counts.unread).toBe(1); // the dummy is still unread
+    expect(read.json.counts.unread).toBe(1); // The sample message is unread.
 
     const unread = await patch('unread');
     expect(unread.json.item.status).toBe('unread');
@@ -296,21 +296,21 @@ describe('settings for socials, contact and legal text', () => {
       body: JSON.stringify({
         social_links: [
           { label: 'Instagram', url: 'https://instagram.com/real', kind: 'instagram' },
-          { label: 'My CV', url: 'https://example.cv/', kind: 'website' },
+          { label: 'My website', url: 'https://example.com/', kind: 'website' },
           { label: '', url: '', kind: 'x' },
         ],
         contact_email: 'Me@Example.com',
-        contact_intro: 'Write to me about books.',
-        privacy_text: 'My own privacy words.',
-        terms_text: 'My own terms words.',
+        contact_intro: 'Example contact introduction.',
+        privacy_text: 'Example privacy text.',
+        terms_text: 'Example terms text.',
       }),
       headers: { cookie },
     });
     expect(edited.status).toBe(200);
-    // The empty platform row is dropped, so it never renders.
+    // The API deletes the empty platform row.
     expect(edited.json.settings.social_links).toHaveLength(2);
     expect(edited.json.settings.contact_email).toBe('me@example.com');
-    expect(edited.json.settings.privacy_text).toBe('My own privacy words.');
+    expect(edited.json.settings.privacy_text).toBe('Example privacy text.');
 
     const badEmail = await call(env, '/admin/settings', {
       method: 'PUT',
@@ -369,7 +369,7 @@ describe('Turnstile on contact and login', () => {
     expect(missing.json.error.code).toBe('captcha_failed');
 
     const inbox = await call(env, '/admin/inbox', { headers: { cookie } });
-    expect(inbox.json.counts.total).toBe(1); // dummy only, nothing stored
+    expect(inbox.json.counts.total).toBe(1); // Only the sample message exists.
   });
 
   it('never fails open when siteverify cannot be reached', async () => {
@@ -421,7 +421,7 @@ describe('Turnstile on contact and login', () => {
       expect(blocked.status).toBe(403);
       expect(blocked.json.error.code).toBe('captcha_failed');
     }
-    // Six captcha failures did not lock the account.
+    // The 6 captcha failures did not lock the account.
     mockSiteverify(true);
     const good = await call(
       env,

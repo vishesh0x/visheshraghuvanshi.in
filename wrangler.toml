@@ -1,23 +1,29 @@
-# Cloudflare Worker configuration for visheshraghuvanshi.in
-# Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+# Cloudflare Worker configuration.
+# Documentation: https://developers.cloudflare.com/workers/wrangler/configuration/
 #
-# Forking this repo? Change `name`, the D1 `database_name` and the
-# R2 `bucket_name` to your own values, then follow the "Fork it and
-# make it yours" section in README.md.
+# Fork owners must change the Worker name.
+# Fork owners must also change the D1 database name.
+# Fork owners must also change the R2 bucket name.
+# Use values for the new site.
+# Then use the fork procedure in README.md.
 
 name = "visheshraghuvanshi-in"
 main = "@astrojs/cloudflare/entrypoints/server"
 
-# Recent compatibility date. On 2026-08-04 or later, Node.js
-# compatibility is enabled by default, so no nodejs_compat flag is
-# needed (adding it is harmless but redundant).
+# The compatibility date is recent.
+# Node.js compatibility is automatic from 2026-08-04.
+# The nodejs_compat flag is therefore unnecessary.
+# That flag is harmless but redundant.
 compatibility_date = "2026-12-01"
 
-# Static assets built by Astro, served by the same Worker. The
-# adapter writes client assets to dist/client and the server entry
-# to dist/server/entry.mjs, and `astro build` leaves a redirect at
-# .wrangler/deploy/config.json so `wrangler deploy` uses the
-# generated config. Always build before deploying.
+# Astro builds static assets for the Worker.
+# The same Worker serves those assets.
+# Client assets are in dist/client.
+# The server entry is dist/server/entry.mjs.
+# The build writes .wrangler/deploy/config.json.
+# Wrangler uses that generated configuration.
+#
+# Always build before a deploy.
 [assets]
 directory = "./dist/client"
 binding = "ASSETS"
@@ -25,49 +31,89 @@ binding = "ASSETS"
 [observability]
 enabled = true
 
-# Non-secret configuration. Secrets (SETUP_TOKEN, and the optional
-# TOTP_SECRET_KEY) are set with `wrangler secret put` or in the
-# dashboard, never here. There is no email service to configure:
-# account recovery is TOTP recovery codes, or the manual D1 reset
-# in README "Locked out".
+# This section contains public configuration.
+# Secrets do not belong in this section.
+# Secrets include SETUP_TOKEN.
+# Optional secrets include TOTP_SECRET_KEY.
+# Set secrets with `wrangler secret put`.
+# Or set secrets in the Cloudflare dashboard.
+#
+# The site uses no email service.
+# TOTP recovery codes support account recovery.
+# A manual D1 reset also supports account recovery.
+# The README account recovery section gives that procedure.
 [vars]
-# "on" enables /cdn-cgi/image/ transformation URLs for uploaded
-# images. Requires Image Transformations to be enabled for the zone
-# (Cloudflare dashboard > Images > Transformations). Set to "off" to
-# always serve originals from R2, for example on workers.dev.
+# The "on" value enables image transformation URLs.
+# Those URLs use /cdn-cgi/image/ paths.
+# Image Transformations must be active for the zone.
+# Use Cloudflare dashboard, Images, and Transformations.
+# Use the "off" value for original images.
+# Original images come from R2.
+#
+# That setting suits workers.dev addresses.
 IMAGE_TRANSFORMS = "on"
-# Optional. Public Cloudflare Turnstile site key for the contact
-# form and login spam check. Uncomment and paste your site key,
-# then set the matching secret: wrangler secret put
-# TURNSTILE_SECRET_KEY. Both keys set turns the check on; neither
-# set leaves honeypot plus rate limiting in charge; only one set
-# pauses the forms. See README "Spam protection with Turnstile".
+# TURNSTILE_SITE_KEY is optional.
+# That public key enables Turnstile spam protection.
+# Protection covers the contact form.
+# Protection also covers the login form.
+# Remove the comment mark from the next line.
+# Then enter your public site key.
+#
+# Set the matching secret with Wrangler.
+# The command is `wrangler secret put TURNSTILE_SECRET_KEY`.
+# Both keys enable the protection check.
+# Neither key leaves honeypot protection active.
+# Rate limits also remain active then.
+# Only 1 key stops the forms.
+#
+# The README Turnstile section gives the procedure.
 # TURNSTILE_SITE_KEY = "0x4AAAAAAA..." 
-# Optional secret, set with `wrangler secret put TOTP_SECRET_KEY`
-# (never as a var here): when present before two-factor enrolment,
-# the TOTP secret stored in D1 is encrypted with a key derived from
-# it. Set it once and keep it. See README "Two-factor authentication".
+# TOTP_SECRET_KEY is an optional secret.
+# Set that secret with `wrangler secret put TOTP_SECRET_KEY`.
+# Never set that secret as a public variable.
+# Set the key before two-factor enrollment.
+# D1 then stores an encrypted TOTP secret.
+#
+# A derived key encrypts that secret.
+# Set the key only once.
+# Keep the key after enrollment.
+# The README two-factor section gives details.
 
-# D1 database (all content, settings, admin, sessions).
-# No database_id on purpose: Wrangler auto-provisions the database
-# on the first `wrangler deploy`, including in Cloudflare Workers
-# Builds (GitHub import). A placeholder id would break that deploy.
-# In dashboard deploys the created id is shown in the dashboard
-# under the Worker bindings; it is not written back to this repo.
-# The app also creates its tables on first run, so a fresh empty
-# database works without running migrations.
+# The D1 database stores all content.
+# The database also stores settings.
+# The database also stores the admin account.
+# The database also stores login sessions.
+# No database_id value is present.
+# Wrangler creates the database at first deploy.
+#
+# That behavior includes Cloudflare Workers Builds.
+# GitHub repository import uses Workers Builds.
+# A false database_id value stops that deploy.
+# The dashboard shows the created database identifier.
+# Find that identifier under Worker bindings.
+# Cloudflare does not write the identifier to the repository.
+#
+# The application creates tables at first run.
+# A new empty database therefore works.
+# Explicit migrations are not necessary.
 [[d1_databases]]
 binding = "DB"
 database_name = "visheshraghuvanshi-in"
 migrations_dir = "migrations"
 
-# R2 bucket (uploaded images: drawings, book covers, proof photos).
-# bucket_name is set because the bucket already exists: an earlier
-# deploy auto-created it, then failed before binding, and Wrangler
-# refuses to auto-provision over an existing bucket. Forking?
-# Either create a bucket with this name first, or remove
-# bucket_name for your first deploy so Wrangler creates and binds
-# one, then set bucket_name to the created name.
+# The R2 bucket stores uploaded images.
+# Images include drawings and book covers.
+# Images also include proof photos.
+# The bucket_name value is present.
+# That bucket already exists.
+# An earlier deploy created that bucket.
+#
+# That deploy failed before bucket binding.
+# Wrangler cannot create an existing bucket.
+# Fork owners must create a bucket with the selected name.
+# Or remove bucket_name before the first deploy.
+# Wrangler then creates and binds a bucket.
+# Then set bucket_name to the created name.
 [[r2_buckets]]
 binding = "MEDIA"
 bucket_name = "visheshraghuvanshi-in-media"

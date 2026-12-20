@@ -41,19 +41,21 @@ const NOW_ICONS: Record<string, string> = {
   now_obsession: 'star',
 };
 
-// Name split for the flagship hero: first name solid, rest lighter,
-// then the italic annotation. Works for any display name.
+// Split the name for the home page title.
+// The first name is dark. The other names are light.
+// Italic suffix text comes after the name.
 const nameParts = settings.display_name.trim().split(/\s+/);
 const firstName = nameParts[0] || settings.display_name;
 const restName = nameParts.slice(1).join(' ');
 
+const heroSuffix = (settings.hero_suffix ?? '').trim();
 const contents = [
-  { href: '/now', icon: 'sun', title: 'Now', desc: 'Reading, drawing, learning', count: now.length ? `${now.length}` : '0', countLabel: 'things at once', note: settings.aside_now },
-  { href: '/life-list', icon: 'flag', title: 'Life list', desc: 'Things to do in this life', count: `${stats.dreams_done} of ${stats.dreams_total}`, countLabel: 'done so far', note: settings.aside_life },
-  { href: '/bookshelf', icon: 'book', title: 'Bookshelf', desc: 'Read, reading, want to read', count: `${stats.books_finished_this_year}`, countLabel: 'finished this year', note: settings.aside_books },
-  { href: '/sketchbook', icon: 'pencil', title: 'Sketchbook', desc: 'Drawings, dated', count: `${stats.drawings_count}`, countLabel: 'taped up', note: settings.aside_sketch },
-  { href: '/milestones', icon: 'path', title: 'Milestones', desc: 'The path so far', count: `${stats.milestones_count}`, countLabel: 'markers', note: settings.aside_milestones },
-  { href: '/dashboard', icon: 'chart', title: 'Stats', desc: 'Life, in numbers', count: '1', countLabel: 'honest page', note: settings.aside_stats },
+  { href: '/now', icon: 'sun', title: 'Now', desc: 'Current reading, drawing, and learning.', count: `${now.length}`, countLabel: 'entries', note: settings.aside_now },
+  { href: '/life-list', icon: 'flag', title: 'Life list', desc: 'Goals for life.', count: `${stats.dreams_done} of ${stats.dreams_total}`, countLabel: 'goals done', note: settings.aside_life },
+  { href: '/bookshelf', icon: 'book', title: 'Bookshelf', desc: 'Read books and books to read.', count: `${stats.books_finished_this_year}`, countLabel: 'books read this year', note: settings.aside_books },
+  { href: '/sketchbook', icon: 'pencil', title: 'Sketchbook', desc: 'Drawings with dates.', count: `${stats.drawings_count}`, countLabel: 'drawings', note: settings.aside_sketch },
+  { href: '/milestones', icon: 'path', title: 'Milestones', desc: 'Important events.', count: `${stats.milestones_count}`, countLabel: 'events', note: settings.aside_milestones },
+  { href: '/dashboard', icon: 'chart', title: 'Stats', desc: 'Counts and dates.', count: '1', countLabel: 'page of counts', note: settings.aside_stats },
 ];
 ---
 
@@ -64,50 +66,57 @@ const contents = [
         <div>
           <p class="chapter-row rise">
             <span class="chapter-pill">Chapter 01</span>
-            <span class="mono chapter-place">Indore, India</span>
+            {settings.location?.trim() && (
+              <span class="mono chapter-place">{settings.location.trim()}</span>
+            )}
             <span class="chapter-rule"></span>
             {settings.aside_home && <em class="chapter-aside">{settings.aside_home}</em>}
           </p>
           <h1 class="hero-name rise" style="--d:40ms">
             {firstName}
-            {restName && <span class="hero-name-rest">{restName}<em>, annotated.</em></span>}
-            {!restName && <em class="hero-name-note">, annotated.</em>}
+            {restName && (
+              <span class="hero-name-rest">
+                {restName}
+                {heroSuffix && <em>, {heroSuffix}</em>}
+              </span>
+            )}
+            {!restName && heroSuffix && <em class="hero-name-note">, {heroSuffix}</em>}
           </h1>
           {
             (settings.tagline || settings.bio) && (
               <p class="lede rise" style="--d:80ms">
                 {settings.tagline && <span class="lede-quote">“{settings.tagline}” </span>}
                 {settings.bio ||
-                  'So it is being written down here: dreams, books, drawings, milestones, and the small proof that life is moving.'}
+                  'This site has notes about goals, books, drawings, and events.'}
               </p>
             )
           }
           <div class="facts rise" style="--d:120ms">
             <div class="fact">
-              <small>Keeping</small>
-              <span><b>6 chapters</b> <i>now, life list, books, drawings, milestones, stats</i></span>
+              <small>Sections</small>
+              <span><b>6 sections</b> <i>Now, life list, books, drawings, milestones, and stats.</i></span>
             </div>
             <div class="fact">
-              <small>Updated</small>
-              <span><b>When life moves</b> <i>not on a content schedule</i></span>
+              <small>Updates</small>
+              <span><b>At any time</b> <i>Dates show each update.</i></span>
             </div>
             <div class="fact">
               <small>Rule</small>
-              <span><b>Everything dated</b> <i>{settings.aside_life || 'someday is not a date'}</i></span>
+              <span><b>Each item has a date.</b> <i>{settings.aside_life || 'Goals have dates.'}</i></span>
             </div>
           </div>
           <div class="proof rise" style="--d:160ms">
             <div>
               <p class="proof-value">{stats.dreams_done}<sup>/{stats.dreams_total}</sup></p>
-              <p>dreams done, list still growing</p>
+              <p>goals done</p>
             </div>
             <div>
               <p class="proof-value">{stats.drawings_count}</p>
-              <p>sketches taped up, bad ones included</p>
+              <p>drawings</p>
             </div>
             <div>
               <p class="proof-value">{stats.books_finished_this_year}<sup>/{stats.books_total}</sup></p>
-              <p>books finished this year, honestly</p>
+              <p>books read this year</p>
             </div>
           </div>
           <div class="cover-byline rise" style="--d:200ms">
@@ -117,14 +126,14 @@ const contents = [
               ) : null
             }
             <span class="meta">
-              A personal journal, kept in the open.
-              {settings.demo_mode && ' Demo entries for now.'}
+              This is a personal site.
+              {settings.demo_mode && ' The entries are sample entries.'}
             </span>
           </div>
         </div>
 
-        <aside class="margin-col rise" style="--d:120ms" aria-label="Right now">
-          <h2 class="margin-title">Right now</h2>
+        <aside class="margin-col rise" style="--d:120ms" aria-label="Now">
+          <h2 class="margin-title">Now</h2>
           {
             now.length ? (
               now.map((entry) => (
@@ -138,7 +147,7 @@ const contents = [
               ))
             ) : (
               <p class="margin-empty">
-                Nothing written yet. <em>The first entry will land here.</em>
+                No entries yet. <em>Add the first entry in the dashboard.</em>
               </p>
             )
           }
@@ -156,7 +165,7 @@ const contents = [
         <div class="contents-head">
           <span class="mono">Contents</span>
           <span class="mono">
-            {demoAnywhere ? 'Demo entries, replace them in the dashboard' : 'Six chapters, kept by hand'}
+            {demoAnywhere ? 'Sample entries. Edit the entries in the dashboard.' : '6 sections.'}
           </span>
         </div>
         <ol class="contents">
@@ -181,7 +190,7 @@ const contents = [
         {
           demoAnywhere && auth.authenticated && (
             <p class="meta" style="margin-top:14px">
-              Showing demo entries. Clear them in the dashboard when you are ready.
+              The site shows sample entries. Clear the sample entries in the dashboard.
             </p>
           )
         }
@@ -193,19 +202,19 @@ const contents = [
         <section class="home-section" aria-labelledby="lately-heading">
           <div class="shead">
             <span class="shead-no">07</span>
-            <h2 id="lately-heading">Lately, <em>one line each</em></h2>
-            <span class="shead-aside">proof of movement</span>
+            <h2 id="lately-heading">Recent items</h2>
+            <span class="shead-aside">Recent updates.</span>
           </div>
           <div class="highlights">
             {nextDream && (
               <article class="highlight rise">
                 <p class="highlight-kind"><Icon name="flag" size={18} /> Life list</p>
                 <h3>
-                  {nextDream.is_demo && <span class="demo-dot" title="Demo entry"><span class="sr-only">Demo entry.</span></span>}
+                  {nextDream.is_demo && <span class="demo-dot" title="Sample entry"><span class="sr-only">Sample entry.</span></span>}
                   <a href={`/life-list/${nextDream.id}`}>{nextDream.title}</a>
                 </h3>
                 {nextDream.next_rung && (
-                  <p><span class="meta">Next rung.</span> {nextDream.next_rung}</p>
+                  <p><span class="meta">Next step.</span> {nextDream.next_rung}</p>
                 )}
               </article>
             )}
@@ -213,28 +222,28 @@ const contents = [
               <article class="highlight rise" style="--d:40ms">
                 <p class="highlight-kind"><Icon name="book" size={18} /> Reading now</p>
                 <h3>
-                  {readingBook.is_demo && <span class="demo-dot" title="Demo entry"><span class="sr-only">Demo entry.</span></span>}
+                  {readingBook.is_demo && <span class="demo-dot" title="Sample entry"><span class="sr-only">Sample entry.</span></span>}
                   <a href={`/bookshelf/${readingBook.id}`}>{readingBook.title}</a>
                 </h3>
                 {readingBook.author && <p>by {readingBook.author}</p>}
-                <div class="progress-line" role="img" aria-label={`${readingBook.progress_percent} percent read`}>
+                <div class="progress-line" role="img" aria-label={`${readingBook.progress_percent} percent complete`}>
                   <span style={`width:${readingBook.progress_percent}%`} />
                 </div>
-                <p class="meta tnum">{readingBook.progress_percent}% read</p>
+                <p class="meta tnum">{readingBook.progress_percent}% complete</p>
                 <Stars rating={readingBook.rating} />
               </article>
             )}
             {latestSketch && (
               <article class="highlight rise" style="--d:80ms">
-                <p class="highlight-kind"><Icon name="pencil" size={18} /> Latest sketch</p>
+                <p class="highlight-kind"><Icon name="pencil" size={18} /> Latest drawing</p>
                 {sketchUrl && (
                   <a href="/sketchbook">
-                    <img src={sketchUrl} alt={latestSketch.image_alt || latestSketch.title || 'Latest sketch'} loading="lazy" />
+                    <img src={sketchUrl} alt={latestSketch.image_alt || latestSketch.title || 'Latest drawing'} loading="lazy" />
                   </a>
                 )}
                 <h3>
-                  {latestSketch.is_demo && <span class="demo-dot" title="Demo entry"><span class="sr-only">Demo entry.</span></span>}
-                  <a href="/sketchbook">{latestSketch.title || 'Untitled sketch'}</a>
+                  {latestSketch.is_demo && <span class="demo-dot" title="Sample entry"><span class="sr-only">Sample entry.</span></span>}
+                  <a href="/sketchbook">{latestSketch.title || 'Drawing with no title'}</a>
                 </h3>
                 {latestSketch.drawn_date && <p class="meta">{formatDateShort(latestSketch.drawn_date)}</p>}
               </article>
@@ -243,7 +252,7 @@ const contents = [
               <article class="highlight rise" style="--d:120ms">
                 <p class="highlight-kind"><Icon name="path" size={18} /> Latest milestone</p>
                 <h3>
-                  {latestMilestone.is_demo && <span class="demo-dot" title="Demo entry"><span class="sr-only">Demo entry.</span></span>}
+                  {latestMilestone.is_demo && <span class="demo-dot" title="Sample entry"><span class="sr-only">Sample entry.</span></span>}
                   <a href={`/milestones/${latestMilestone.id}`}>{latestMilestone.title}</a>
                 </h3>
                 <p class="meta">{formatDateShort(latestMilestone.date)}</p>
@@ -260,11 +269,11 @@ const contents = [
         <section class="home-section">
           <EmptyState
             icon="page-blank"
-            title="Nothing written yet."
-            text="The first entry will land here."
-            aside="a blank page, for now"
+            title="No entries yet."
+            text="Add the first entry in the dashboard."
+            aside="An empty page."
             actionHref={auth.authenticated ? '/admin/settings' : undefined}
-            actionLabel="Write the first entry"
+            actionLabel="Add the first entry"
           />
         </section>
       )
