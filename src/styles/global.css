@@ -188,10 +188,20 @@ input, select, textarea { font: inherit; color: inherit; }
   font-family: var(--serif); font-style: italic; font-size: 17px;
   color: var(--verm-text); transform: rotate(-1.5deg); white-space: nowrap;
 }
-.section-head { padding: 56px 0 44px; border-bottom: 1px solid var(--line-dark); margin-bottom: 48px; }
-.section-head .section-icon { color: var(--ink); display: inline-flex; }
-.section-head h1 { font-size: clamp(3rem, 6vw, 5.25rem); }
-.section-head .lede { margin-top: 20px; }
+.section-head { padding: 72px 0 40px; border-bottom: 1px solid var(--line); margin-bottom: 48px; }
+.section-title-row {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 16px 40px; flex-wrap: wrap;
+}
+.section-head h1 { font-size: clamp(3rem, 7vw, 6rem); line-height: 0.95; }
+.section-aside {
+  display: inline-flex; align-items: center; gap: 10px;
+  color: var(--ink3); padding-bottom: 0.6em; max-width: 32ch;
+}
+.section-aside em { font-family: var(--serif); font-style: italic; font-size: 19px; }
+.section-icon { color: var(--verm-text); display: inline-flex; }
+.section-head .lede { margin-top: 24px; }
+.lede { margin-top: 20px; }
 .lede { font-size: 19px; line-height: 1.6; color: var(--ink2); max-width: 640px; }
 .lede b, .lede strong { color: var(--ink); font-weight: 650; }
 .lede-quote { font-family: var(--serif); font-style: italic; font-size: 22px; color: var(--ink); margin-right: 0.22em; }

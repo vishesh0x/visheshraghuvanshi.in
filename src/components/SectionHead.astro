@@ -3,9 +3,10 @@ import Icon from './Icon.astro';
 import DemoNote from './DemoNote.astro';
 
 /**
- * The head section for a page. The section has a chapter label,
- * a line, an italic note, a large title, and a short text.
- * Settings can edit the italic note.
+ * The head section for a page. The section has a large title,
+ * a margin note with the section icon, and a short text.
+ * Settings can edit the margin note.
+ * The chapter prop stays for old callers. The page does not show it.
  */
 interface Props {
   icon: string;
@@ -23,13 +24,17 @@ const { icon, title, lede, chapter, aside, demo = false, loggedIn = false } =
 ---
 
 <header class="section-head rise">
-  <p class="chapter-row">
-    {chapter && <span class="chapter-pill">Chapter {chapter}</span>}
-    <span class="section-icon"><Icon name={icon} size={22} class="draw-in" /></span>
-    <span class="chapter-rule"></span>
-    {aside && <em class="chapter-aside">{aside}</em>}
-  </p>
-  <h1>{title}</h1>
+  <div class="section-title-row">
+    <h1>{title}</h1>
+    {
+      aside && (
+        <p class="section-aside">
+          <span class="section-icon" aria-hidden="true"><Icon name={icon} size={20} class="draw-in" /></span>
+          <em>{aside}</em>
+        </p>
+      )
+    }
+  </div>
   {lede && <p class="lede">{lede}</p>}
   <DemoNote show={demo} loggedIn={loggedIn} />
 </header>
