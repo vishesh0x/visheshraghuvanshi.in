@@ -544,18 +544,24 @@ export async function clearDemo(
   bucket: R2Bucket | undefined,
 ): Promise<DemoCounts> {
   if (bucket) {
-    const { results } = await db
-      .prepare(
-        `SELECT image_key AS key FROM drawings WHERE is_demo = 1 AND image_key IS NOT NULL
-         UNION SELECT proof_image_key FROM life_items WHERE is_demo = 1 AND proof_image_key IS NOT NULL
-         UNION SELECT cover_image_key FROM life_items WHERE is_demo = 1 AND cover_image_key IS NOT NULL
-         UNION SELECT value FROM settings WHERE is_demo = 1 AND key IN ('now_image_key', 'hero_image_key', 'avatar_image_key') AND value <> ''
-         UNION SELECT cover_image_key FROM books WHERE is_demo = 1 AND cover_image_key IS NOT NULL
-         UNION SELECT image_key FROM milestones WHERE is_demo = 1 AND image_key IS NOT NULL`,
-      )
-      .all<{ key: string }>();
-    for (const row of results) {
-      await bucket.delete(row.key).catch(() => undefined);
+    // D1 limits the terms in 1 compound SELECT.
+    // A UNION of 6 selects fails on D1 with a server error.
+    // Run 1 select for each table. Remove duplicate keys here.
+    const keyQueries = [
+      `SELECT image_key AS key FROM drawings WHERE is_demo = 1 AND image_key IS NOT NULL`,
+      `SELECT proof_image_key AS key FROM life_items WHERE is_demo = 1 AND proof_image_key IS NOT NULL`,
+      `SELECT cover_image_key AS key FROM life_items WHERE is_demo = 1 AND cover_image_key IS NOT NULL`,
+      `SELECT value AS key FROM settings WHERE is_demo = 1 AND key IN ('now_image_key', 'hero_image_key', 'avatar_image_key') AND value <> ''`,
+      `SELECT cover_image_key AS key FROM books WHERE is_demo = 1 AND cover_image_key IS NOT NULL`,
+      `SELECT image_key AS key FROM milestones WHERE is_demo = 1 AND image_key IS NOT NULL`,
+    ];
+    const keys = new Set<string>();
+    for (const sql of keyQueries) {
+      const { results } = await db.prepare(sql).all<{ key: string }>();
+      for (const row of results) keys.add(row.key);
+    }
+    for (const key of keys) {
+      await bucket.delete(key).catch(() => undefined);
     }
   }
 
