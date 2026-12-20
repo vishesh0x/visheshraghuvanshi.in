@@ -1,11 +1,12 @@
-/* Design system.
-   The layout uses a printed index form.
-   Italic serif text gives short notes.
-   The colors are vermilion, cobalt, and marigold.
-   The background color is warm white.
-   Display text uses Bricolage Grotesque.
-   Body text uses Archivo.
-   Date and count text uses Space Mono.
+/* Design system (December 2026 redesign).
+   The site is a quiet journal on warm paper.
+   1 serif face (Newsreader) sets titles and notes.
+   1 sans face (Hanken Grotesk) sets text and controls.
+   Dates and counts use tabular figures. Labels use no capital letters.
+   1 accent color (burnt sienna) marks links, the active page and progress.
+   Green marks a finished item. Ochre marks a sample entry.
+   The top bar is a plain row. The footer is an ink panel with the name.
+   Motion is short. Hover motion runs only on devices with a mouse.
    The site serves the font files. */
 
 

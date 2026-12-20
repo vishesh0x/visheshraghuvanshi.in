@@ -79,29 +79,31 @@ The site needs no other third-party account.
 
 ## Design
 
-The design uses an annotated printed index.
-The navigation bar is a floating pill.
-Each chapter has an italic margin note.
+The design is a quiet journal on warm paper.
+The top bar is a plain row with a thin line.
+The active link has a thin accent underline.
+Each page has a large serif title and a margin note.
 The contents index shows exact section counts.
-The footer is a vermilion poster area.
+The footer is an ink panel.
+The full name closes each page as a large serif wordmark.
 
 The clock shows only if the owner sets a location and a time zone.
 The owner sets both values in Settings.
 The clock does not show without both values.
 
-The light theme uses vermilion and cobalt.
-The light theme also uses marigold.
-These colors appear on warm white.
-The dark theme uses near-black surfaces.
-The display font is Bricolage Grotesque.
-The text font is Archivo.
+The light theme uses ink on warm paper.
+The accent color is burnt sienna.
+Green marks finished items.
+Ochre marks sample entries.
+The dark theme uses near-black paper.
+A light grain covers the paper.
 
-Italic notes use Instrument Serif.
-Mono text uses Space Mono.
-All fonts have an OFL license.
+Titles and notes use Newsreader.
+Text and controls use Hanken Grotesk.
+Dates and counts use tabular figures.
+Both fonts have an OFL license.
 Fontsource supplies the self-hosted font files.
 Icons are animated geometric shapes.
-Each icon has 1 vermilion part.
 
 The site respects reduced-motion settings.
 
