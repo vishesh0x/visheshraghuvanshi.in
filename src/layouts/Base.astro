@@ -47,11 +47,10 @@ const dashboardLabel = auth.setup_required
     ? 'Open dashboard'
     : 'Dashboard';
 
-// The footer shows the first name in large letters. Letters move on hover.
-const firstName =
-  settings.display_name.trim().split(/\s+/)[0] || settings.display_name;
-const posterLetters = [...firstName.toUpperCase()];
-const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45}vw)`;
+// The footer ends with the full name as a large serif wordmark.
+// The size fits the name to the page width.
+const wordmark = settings.display_name.trim() || settings.site_title;
+const wordmarkLength = Math.max(wordmark.length, 4);
 ---
 
 <!doctype html>
@@ -228,11 +227,8 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
             >
               <Logo settings={settings} inverse size={34} />
             </a>
-            <p class="footer-kicker mono">End of this page</p>
             <p class="footer-signoff">
-              {
-                settings.footer_text || 'Notes from a personal site.'
-              }
+              {settings.footer_text || 'Notes from a personal site.'}
             </p>
           </div>
           <div class="footer-grid">
@@ -253,45 +249,27 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
             </nav>
           </div>
         </div>
-        <div class="colophon" aria-hidden="true">
-          <span>( A ) <b>Text in Bricolage and Archivo</b></span>
-          <span>( B ) <b>Notes in the margin</b></span>
-          <span>( C ) <b>No trackers. No newsletter.</b></span>
-          {
-            showClock ? (
-              <span>
-                ( D ){' '}
-                <b>
-                  {clockLocation},{' '}
-                  <span data-clock data-time-zone={clockTimeZone}>--:--</span>
-                </b>
-              </span>
-            ) : (
-              <span>( D ) <b>Notes with dates</b></span>
-            )
-          }
-        </div>
         <p
-          class="footer-poster"
-          style={`font-size:${posterSize}`}
+          class="footer-wordmark"
+          style={`--wm-len:${wordmarkLength}`}
           aria-hidden="true"
         >
-          {posterLetters.map((letter) => <span>{letter}</span>)}<i>.</i>
+          {wordmark}
         </p>
         <div class="footer-base">
           <span>
-            © <span class="tnum">{year}</span> {settings.display_name}. This
-            is a personal site.
+            © <span class="tnum">{year}</span> {settings.display_name}
           </span>
+          <span>No trackers. No newsletter.</span>
           {
             showClock && (
-              <span class="mono footer-clock">
+              <span class="footer-clock tnum">
                 {clockLocation},{' '}
                 <span data-clock data-time-zone={clockTimeZone}>--:--</span>
               </span>
             )
           }
-          <a class="footer-top-link" href="#top">Go to the top ↑</a>
+          <a class="footer-top-link" href="#top">Back to the top ↑</a>
         </div>
       </div>
     </footer>
