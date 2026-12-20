@@ -186,7 +186,7 @@ input, select, textarea { font: inherit; color: inherit; }
 .chapter-rule { flex: 1; height: 1px; background: var(--line); min-width: 24px; }
 .chapter-aside {
   font-family: var(--serif); font-style: italic; font-size: 17px;
-  color: var(--verm-text); transform: rotate(-1.5deg); white-space: nowrap;
+  color: var(--verm-text);  white-space: nowrap;
 }
 .section-head { padding: 72px 0 40px; border-bottom: 1px solid var(--line); margin-bottom: 48px; }
 .section-title-row {
@@ -489,11 +489,11 @@ html:not([data-theme='dark']) .site-footer a:hover { color: #e98a62; }
 /* ---------- Buttons, chips, demo marks ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 9px;
-  border: 0; border-radius: 999px; padding: 13px 24px;
-  font-size: 15px; font-weight: 700; line-height: 1.2; min-height: 48px;
-  transition: background 180ms, transform 180ms, color 180ms;
+  border: 0; border-radius: 8px; padding: 13px 22px;
+  font-size: 15px; font-weight: 600; line-height: 1.2; min-height: 48px;
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ease-out);
 }
-.btn:hover { transform: translateY(-1px); }
+.btn:active { transform: scale(0.97); }
 .btn-primary { background: var(--ink); color: var(--paper); }
 .btn-primary:hover { background: var(--verm); color: #fff; }
 html[data-theme='dark'] .btn-primary { color: #12110e; }
@@ -516,7 +516,7 @@ html[data-theme='dark'] .chip-demo { color: var(--mari); }
 .demo-note {
   font-family: var(--serif); font-style: italic; font-size: 17px;
   color: var(--verm-text); display: inline-flex; align-items: center;
-  gap: 8px; margin-top: 16px; transform: rotate(-1deg);
+  gap: 8px; margin-top: 16px;
 }
 .demo-dot {
   display: inline-block; width: 8px; height: 8px; border-radius: 50%;
@@ -550,9 +550,8 @@ html[data-theme='dark'] .chip-demo { color: var(--mari); }
 .hero .lede { margin-top: 18px; max-width: 54ch; }
 .cover-byline { display: flex; align-items: center; gap: 14px; margin-top: 40px; }
 .byline-text {
-  display: flex; flex-wrap: wrap; gap: 4px 0; font-size: 14px; color: var(--ink3);
+  display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; color: var(--ink3);
 }
-.byline-text > * + *::before { content: '·'; margin: 0 9px; color: var(--line); font-style: normal; }
 .byline-text em { font-family: var(--serif); font-size: 16px; color: var(--ink2); }
 .avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; border: 1px solid var(--line); }
 .avatar-fallback {
@@ -712,7 +711,7 @@ html[data-theme='dark'] .chip-demo { color: var(--mari); }
   stroke-dasharray: 1; stroke-dashoffset: 1;
 }
 .life-item.done .life-check .tick { stroke-dashoffset: 0; transition: stroke-dashoffset 500ms var(--ease-out) 150ms; }
-.life-title { font-size: 20px; font-weight: 620; position: relative; display: inline-block; }
+.life-title { font-family: var(--disp); font-size: 24px; font-weight: 420; line-height: 1.2; letter-spacing: -0.01em; position: relative; display: inline-block; }
 .life-title a:hover { color: var(--verm-text); }
 .life-item.done .life-title { color: var(--ink2); }
 .life-title .strike {
@@ -770,9 +769,10 @@ html[data-theme='dark'] .chip-demo { color: var(--mari); }
   box-shadow: inset 7px 0 0 rgba(0, 0, 0, 0.16), var(--shadow);
   transition: transform 220ms var(--ease-out);
 }
-.book:hover .book-cover, .book-cover-link:focus-visible .book-cover {
-  transform: translateY(-8px) rotate(-1deg);
+@media (hover: hover) and (pointer: fine) {
+  .book:hover .book-cover { transform: translateY(-6px); }
 }
+.book-cover-link:focus-visible .book-cover { transform: translateY(-6px); }
 .book-cover img { width: 100%; height: 100%; object-fit: cover; }
 .cloth-cover { width: 100%; height: 100%; padding: 16px 14px 16px 22px; }
 .cloth-frame {
@@ -798,8 +798,6 @@ html[data-theme='dark'] .chip-demo { color: var(--mari); }
   gap: 36px 28px; align-items: start;
 }
 .sketch { margin: 0; }
-.sketch:nth-child(3n + 2) { transform: rotate(1deg) translateY(14px); }
-.sketch:nth-child(3n) { transform: rotate(-0.8deg); }
 .sketch-open {
   display: block; width: 100%; background: none; border: 0; padding: 0;
   text-align: left;
@@ -809,7 +807,9 @@ html[data-theme='dark'] .chip-demo { color: var(--mari); }
   padding: 12px; box-shadow: var(--shadow);
   transition: transform 220ms var(--ease-out), box-shadow 220ms;
 }
-.sketch-open:hover .print { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
+@media (hover: hover) and (pointer: fine) {
+  .sketch-open:hover .print { transform: translateY(-4px); box-shadow: var(--shadow-lift); }
+}
 .print img { width: 100%; background: var(--paper2); }
 .sketch figcaption {
   display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline;
@@ -841,7 +841,7 @@ html[data-theme='dark'] .chip-demo { color: var(--mari); }
 .lightbox-nav { margin-left: auto; display: flex; gap: 4px; }
 
 /* ---------- Milestones list ---------- */
-.timeline { border-top: 1px solid var(--line-dark); }
+.timeline { border-top: 0; }
 .year-marker {
   font-family: var(--disp); font-size: 15px; font-weight: 420;
   letter-spacing: 0.04em; padding: 22px 8px 4px; color: var(--verm-text);
@@ -860,7 +860,8 @@ html[data-theme='dark'] .chip-demo { color: var(--mari); }
 .milestone h3 { font-size: 19px; }
 .milestone h3 a:hover { color: var(--verm-text); }
 .milestone-note { color: var(--ink2); font-size: 15px; max-width: 62ch; }
-.milestone img { max-width: 420px; margin-top: 12px; }
+.milestone > a { grid-column: 2; display: block; max-width: 420px; }
+.milestone img { width: 100%; margin-top: 12px; }
 
 /* ---------- Stats + life in weeks ---------- */
 .stats-list { border-top: 1px solid var(--line-dark); margin-bottom: 64px; }
@@ -1320,7 +1321,6 @@ html[data-theme='dark'] .toast { color: #12110e; }
   .reading-feature { grid-template-columns: 130px 1fr; gap: 24px; }
   .shelf { grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 28px 16px; }
   .sketch-grid { grid-template-columns: 1fr; }
-  .sketch:nth-child(3n + 2), .sketch:nth-child(3n) { transform: none; }
   .detail-grid.has-image, .detail-proof.has-image { grid-template-columns: 1fr; }
   .site-footer { margin-top: 96px; padding-top: 56px; }
   .footer-wordmark { --wm-gutter: 20px; }
@@ -1387,7 +1387,6 @@ html[data-theme='dark'] .toast { color: #12110e; }
   html { scroll-behavior: auto; }
   .rise { animation: none; opacity: 1; transform: none; }
   .icon-spinner .spinner-arc { animation: none !important; }
-  .sketch:nth-child(3n + 2), .sketch:nth-child(3n) { transform: none; }
   .book:hover .book-cover, .sketch-open:hover .print,
   .btn:hover, .say-hello:hover { transform: none; }
   .js .draw-in path, .js .draw-in circle { stroke-dashoffset: 0; }
