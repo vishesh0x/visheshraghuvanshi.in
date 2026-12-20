@@ -864,7 +864,7 @@ html[data-theme='dark'] .chip-demo { color: var(--mari); }
 .milestone img { width: 100%; margin-top: 12px; }
 
 /* ---------- Stats + life in weeks ---------- */
-.stats-list { border-top: 1px solid var(--line-dark); margin-bottom: 64px; }
+.stats-list { border-top: 0; margin-bottom: 64px; }
 .stats-list .contents-title { font-size: 22px; }
 .stats-note { color: var(--ink2); }
 .weeks { margin-bottom: 32px; }

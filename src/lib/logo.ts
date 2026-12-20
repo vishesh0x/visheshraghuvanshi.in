@@ -61,9 +61,9 @@ function escapeXml(value: string): string {
 
 /** The function gives a standalone SVG for the mark. The site uses the SVG as the favicon. */
 export function logoSvg(settings: LogoSettings): string {
-  const ink = '#171512';
-  const paper = '#FAFAF7';
-  const vermilion = '#E8501E';
+  const ink = '#1B1915';
+  const paper = '#F4F1EA';
+  const vermilion = '#B8471F';
   if (settings.logo_preset === 'asterisk') {
     return (
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
@@ -78,8 +78,8 @@ export function logoSvg(settings: LogoSettings): string {
     return (
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
       `<rect width="64" height="64" rx="14" fill="${paper}"/>` +
-      `<text x="30" y="43" text-anchor="middle" font-family="Archivo, Arial, sans-serif" ` +
-      `font-size="30" font-weight="800" fill="${ink}">${text}</text>` +
+      `<text x="30" y="43" text-anchor="middle" font-family="Newsreader, Georgia, serif" ` +
+      `font-size="32" font-weight="500" fill="${ink}">${text}</text>` +
       `<circle cx="52" cy="41" r="4" fill="${vermilion}"/></svg>`
     );
   }
@@ -91,8 +91,8 @@ export function logoSvg(settings: LogoSettings): string {
       : `<rect width="64" height="64" rx="14" fill="${ink}"/>`;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${shape}` +
-    `<text x="32" y="44" text-anchor="middle" font-family="Archivo, Arial, sans-serif" ` +
-    `font-size="${size}" font-weight="800" fill="${paper}">${text}</text></svg>`
+    `<text x="32" y="44" text-anchor="middle" font-family="Newsreader, Georgia, serif" ` +
+    `font-size="${size + 4}" font-weight="500" fill="${paper}">${text}</text></svg>`
   );
 }
 

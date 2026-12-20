@@ -1,7 +1,7 @@
 /**
  * A generated social preview image. A page uses the image if
- * the page has no image and no uploaded logo. The image has a
- * red background and a large first name.
+ * the page has no image and no uploaded logo. The image has an
+ * ink background, the full name in a serif face and the tagline.
  */
 import type { APIRoute } from 'astro';
 import { logoMarkText } from '../lib/logo';
@@ -19,20 +19,19 @@ function escapeXml(value: string): string {
 
 export const GET: APIRoute = async ({ request }) => {
   const settings = await getSettings(request);
-  const firstName = (settings.display_name.trim().split(/\s+/)[0] || 'Hello')
-    .toUpperCase();
-  const nameSize = Math.min(190, Math.floor(1040 / Math.max(firstName.length, 1) / 0.62));
+  const name = settings.display_name.trim() || settings.site_title || 'Hello';
+  // Georgia has an average glyph width near 0.5 em at this size.
+  const nameSize = Math.min(150, Math.floor(1056 / Math.max(name.length, 1) / 0.5));
   const tagline = escapeXml(settings.tagline || 'A personal journal.');
   const mark = escapeXml(logoMarkText(settings));
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">` +
-    `<rect width="1200" height="630" fill="#E8501E"/>` +
-    `<rect x="72" y="64" width="72" height="72" rx="16" fill="#171512"/>` +
-    `<text x="108" y="118" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="42" font-weight="800" fill="#FAFAF7">${mark}</text>` +
-    `<text x="168" y="118" font-family="Archivo, Arial, sans-serif" font-size="34" font-weight="700" fill="#FFF6EC">${escapeXml(settings.display_name)}</text>` +
-    `<text x="72" y="230" font-family="Space Mono, monospace" font-size="22" letter-spacing="3" fill="#FFF6EC" opacity="0.85">A PERSONAL JOURNAL</text>` +
-    `<text x="66" y="520" font-family="Archivo, Arial, sans-serif" font-size="${nameSize}" font-weight="800" letter-spacing="-4" fill="#FFF6EC">${escapeXml(firstName)}<tspan fill="#171512">.</tspan></text>` +
-    `<text x="72" y="578" font-family="Georgia, serif" font-style="italic" font-size="30" fill="#FFF6EC">${tagline}</text>` +
+    `<rect width="1200" height="630" fill="#1B1915"/>` +
+    `<rect x="72" y="64" width="64" height="64" rx="10" fill="#F4F1EA"/>` +
+    `<text x="104" y="110" text-anchor="middle" font-family="Georgia, serif" font-size="38" fill="#1B1915">${mark}</text>` +
+    `<text x="72" y="430" font-family="Georgia, serif" font-size="${nameSize}" letter-spacing="-3" fill="#F4F1EA">${escapeXml(name)}</text>` +
+    `<rect x="72" y="476" width="64" height="3" fill="#E2774D"/>` +
+    `<text x="72" y="540" font-family="Georgia, serif" font-style="italic" font-size="34" fill="#BFB7A6">${tagline}</text>` +
     `</svg>`;
   return new Response(svg, {
     headers: {
