@@ -474,7 +474,7 @@ html:not([data-theme='dark']) .site-footer a:hover { color: #e98a62; }
 .footer-col .icon .dot-fill, .footer-col .icon .fill-soft { fill: currentColor; }
 .footer-wordmark {
   --wm-gutter: 48px;
-  font-size: min(200px, calc((min(100vw, 1240px) - 2 * var(--wm-gutter)) / (var(--wm-len, 12) * 0.46)));
+  font-size: min(200px, calc((min(100vw, 1240px) - 2 * var(--wm-gutter)) / (var(--wm-len, 12) * 0.54)));
   font-family: var(--disp); font-weight: 300; line-height: 0.8;
   letter-spacing: -0.045em; white-space: nowrap; color: var(--cream);
   margin: 0 0 -0.08em -0.04em; padding-top: 8px;
