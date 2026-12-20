@@ -1,0 +1,69 @@
+---
+import Icon from './Icon.astro';
+
+/**
+ * DOM skeleton for one dashboard editor. src/scripts/editor.ts
+ * fills the list and builds the form fields from page config.
+ */
+interface Props {
+  singular: string;
+  plural: string;
+  icon: string;
+}
+const { singular, plural, icon } = Astro.props;
+const underline =
+  '<svg class="tab-underline" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 4 C 30 1.5, 65 5, 99 2.5"/></svg>';
+---
+
+<div data-editor>
+  <div class="editor-toolbar">
+    <div class="search-field">
+      <Icon name="search" size={18} />
+      <input type="search" data-search placeholder={`Search ${plural}`} aria-label={`Search ${plural}`} />
+    </div>
+    <div class="filter-tabs" role="tablist" aria-label="Filter entries">
+      <button class="filter-tab" role="tab" type="button" data-list-filter="all" aria-selected="true">
+        All <Fragment set:html={underline} />
+      </button>
+      <button class="filter-tab" role="tab" type="button" data-list-filter="mine" aria-selected="false">
+        Mine <Fragment set:html={underline} />
+      </button>
+      <button class="filter-tab" role="tab" type="button" data-list-filter="demo" aria-selected="false">
+        Demo <Fragment set:html={underline} />
+      </button>
+    </div>
+    <div class="toolbar-actions">
+      <button class="btn btn-quiet" type="button" data-clear-demo hidden>
+        <Icon name="eraser" size={17} /> Clear demo in this section
+      </button>
+      <button class="btn btn-primary" type="button" data-add>
+        <Icon name="plus" size={17} /> Add a {singular}
+      </button>
+    </div>
+  </div>
+
+  <p class="meta" data-list-count style="margin-bottom:12px"></p>
+  <ul class="item-list" data-item-list></ul>
+  <div class="empty-state" data-list-empty hidden></div>
+
+  <section class="editor-form-panel" data-form-panel style="margin-top:40px" aria-labelledby="editor-form-title">
+    <h2 id="editor-form-title" data-form-title>
+      <Icon name={icon} size={22} /> Edit {singular}
+    </h2>
+    <p class="form-sub" data-form-sub></p>
+    <div class="form-message" data-form-message role="alert"></div>
+    <form data-editor-form novalidate>
+      <div data-fields></div>
+      <div class="form-actions">
+        <button class="btn btn-primary" type="submit" data-save>
+          <Icon name="check" size={18} /> Save
+        </button>
+        <span class="draft-note" data-draft-note></span>
+        <span class="spacer"></span>
+        <button class="btn btn-quiet" type="button" data-delete hidden>
+          <Icon name="trash" size={17} /> Delete
+        </button>
+      </div>
+    </form>
+  </section>
+</div>

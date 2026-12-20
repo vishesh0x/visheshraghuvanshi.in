@@ -1,0 +1,21 @@
+---
+import Icon from './Icon.astro';
+
+/** Five hand drawn stars, pencil fill, staggered pop on entry. */
+interface Props {
+  rating: number | null;
+}
+const { rating } = Astro.props;
+---
+
+{
+  rating !== null && (
+    <span class="stars" role="img" aria-label={`Rated ${rating} of 5`}>
+      {[1, 2, 3, 4, 5].map((star) => (
+        <span class={star <= rating ? 'star-on' : ''} style={`--d:${(star - 1) * 40}ms`}>
+          <Icon name="star" size={17} />
+        </span>
+      ))}
+    </span>
+  )
+}

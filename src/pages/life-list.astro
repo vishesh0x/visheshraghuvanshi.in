@@ -1,0 +1,236 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import SectionHead from '../components/SectionHead.astro';
+import EmptyState from '../components/EmptyState.astro';
+import {
+  HORIZON_LABELS,
+  LIFE_STATUS_LABELS,
+  formatDate,
+  formatDateShort,
+  getAuthStatus,
+  getList,
+  getSettings,
+  hasDemo,
+  img,
+  imgSrcset,
+} from '../lib/site';
+import type { LifeItem } from '../lib/types';
+
+export const prerender = false;
+
+const [settings, auth, items] = await Promise.all([
+  getSettings(Astro.request),
+  getAuthStatus(Astro.request),
+  getList<LifeItem>('/life-items', Astro.request),
+]);
+
+const doneCount = items.filter((item) => item.status === 'done').length;
+const progress = items.length ? Math.round((doneCount / items.length) * 100) : 0;
+
+const HORIZONS: { key: LifeItem['horizon']; note: string }[] = [
+  { key: 'this_year', note: 'Close enough to touch. These have next rungs and dates.' },
+  { key: 'next_years', note: 'On the way, in their own time.' },
+  { key: 'lifetime', note: 'The big ones. No hurry, no forgetting either.' },
+];
+const groups = HORIZONS.map((horizon) => ({
+  ...horizon,
+  items: items.filter((item) => item.horizon === horizon.key),
+})).filter((group) => group.items.length > 0);
+
+const FILTERS = [
+  { key: 'all', label: 'All', icon: 'flag' },
+  { key: 'dreaming', label: 'Dreaming', icon: 'star' },
+  { key: 'in_progress', label: 'In progress', icon: 'sprout' },
+  { key: 'done', label: 'Done', icon: 'check-circle' },
+];
+const underline =
+  '<svg class="tab-underline" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 4 C 30 1.5, 65 5, 99 2.5"/></svg>';
+---
+
+<Base title="Life list" description="Things to do in this one life, by horizon, with ladders and proof." settings={settings} auth={auth} active="life">
+  <div class="container">
+    <SectionHead
+      icon="flag"
+      title="Life list"
+      lede="Not a to-do list. Things to do in this one life, grouped by how far away they sit, each with a ladder of smaller rungs."
+      demo={hasDemo(items)}
+      loggedIn={auth.authenticated}
+    />
+
+    {
+      items.length === 0 ? (
+        <EmptyState
+          icon="hill"
+          title="No dreams listed yet."
+          text="Add the first thing you want to do in this life."
+          aside="the flag is ready"
+          actionHref={auth.authenticated ? '/admin/life-list' : undefined}
+          actionLabel="Add a dream"
+        />
+      ) : (
+        <div>
+          <p class="life-summary">
+            <strong class="tnum">{doneCount} of {items.length}</strong>, so far.
+            {doneCount === 0 && ' The first one will feel good.'}
+          </p>
+          <div class="progress-line" style="max-width:520px" role="img" aria-label={`${doneCount} of ${items.length} dreams done`}>
+            <span style={`width:${progress}%`} />
+          </div>
+
+          <div class="filter-tabs" role="tablist" aria-label="Filter by state">
+            {FILTERS.map((filter, index) => (
+              <button
+                class="filter-tab"
+                role="tab"
+                type="button"
+                data-filter={filter.key}
+                aria-selected={index === 0 ? 'true' : 'false'}
+              >
+                <Icon name={filter.icon} size={17} />
+                {filter.label}
+                <Fragment set:html={underline} />
+              </button>
+            ))}
+          </div>
+
+          {groups.map((group) => (
+            <section class="horizon-group" data-group aria-labelledby={`horizon-${group.key}`}>
+              <h2 id={`horizon-${group.key}`}>
+                <Icon name="flag" size={24} />
+                {HORIZON_LABELS[group.key]}
+              </h2>
+              <p class="horizon-note">{group.note}</p>
+              <div>
+                {group.items.map((item, index) => {
+                  const proofUrl = img(item.proof_image_key, 640, Astro.request);
+                  const coverUrl = img(item.cover_image_key, 720, Astro.request);
+                  const nextRungIndex = item.ladder.findIndex((step) => !step.done);
+                  return (
+                    <article
+                      class={`life-item rise ${item.status === 'done' ? 'done' : ''}`}
+                      style={`--d:${Math.min(index, 6) * 40}ms`}
+                      data-status={item.status}
+                    >
+                      <span class="life-check" aria-hidden="true">
+                        <svg viewBox="0 0 28 28">
+                          <path class="box" d="M5.4 3.8c5.8-.5 11.4-.4 17.2.2.5 5.6.4 11.2-.2 16.8-5.8.5-11.4.4-17.2-.2-.5-5.6-.4-11.2.2-16.8Z" />
+                          <path class="tick" pathLength="1" d="M8 14.6l4.4 4.4L20.4 9" />
+                        </svg>
+                      </span>
+                      <div>
+                        <h3 class="life-title">
+                          {item.is_demo && (
+                            <span class="demo-dot" title="Demo entry">
+                              <span class="sr-only">Demo entry.</span>
+                            </span>
+                          )}
+                          <a href={`/life-list/${item.id}`}>{item.title}</a>
+                          {item.status === 'done' && (
+                            <svg class="strike" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">
+                              <path pathLength="1" d="M1 3.8 C 30 1.8, 65 5, 99 2.6" />
+                            </svg>
+                          )}
+                        </h3>
+                        <p class="life-meta">
+                          <span class={`chip ${item.status === 'done' ? 'chip-done' : item.status === 'in_progress' ? 'chip-progress' : ''}`}>
+                            {LIFE_STATUS_LABELS[item.status]}
+                          </span>
+                          {item.target_date && item.status !== 'done' && (
+                            <span class="meta">By {formatDateShort(item.target_date)}</span>
+                          )}
+                          {item.status === 'done' && item.done_date && (
+                            <span class="done-date">Done {formatDate(item.done_date)}</span>
+                          )}
+                        </p>
+                        {coverUrl && (
+                          <a class="life-thumb" href={`/life-list/${item.id}`} aria-label={`Open ${item.title}`}>
+                            <img
+                              src={coverUrl}
+                              srcset={imgSrcset(item.cover_image_key, [420, 720, 960], Astro.request)}
+                              sizes="(max-width: 640px) 100vw, 420px"
+                              alt={item.cover_image_alt || `Image for ${item.title}`}
+                              loading="lazy"
+                            />
+                          </a>
+                        )}
+                        {item.status !== 'done' && item.next_rung && (
+                          <p class="life-next">
+                            <Icon name="arrow-right" size={18} />
+                            <span>
+                              <span class="next-label">Next rung</span>
+                              <br />
+                              {item.next_rung}
+                            </span>
+                          </p>
+                        )}
+                        {item.ladder.length > 0 && (
+                          <ol class="ladder" aria-label={`Ladder for ${item.title}`}>
+                            {item.ladder.map((step, stepIndex) => (
+                              <li class={step.done ? 'rung-done' : stepIndex === nextRungIndex ? 'rung-next' : ''}>
+                                {step.label}
+                                {step.done && <span class="sr-only"> (done)</span>}
+                                {!step.done && stepIndex === nextRungIndex && (
+                                  <span class="meta"> · next</span>
+                                )}
+                              </li>
+                            ))}
+                          </ol>
+                        )}
+                        {item.status === 'done' && (item.proof_note || proofUrl) && (
+                          <div class="life-proof">
+                            {proofUrl && <img src={proofUrl} srcset={imgSrcset(item.proof_image_key, [420, 640, 960], Astro.request)} sizes="(max-width: 640px) 100vw, 220px" alt={item.proof_image_alt || `Proof for ${item.title}`} loading="lazy" />}
+                            {item.proof_note && (
+                              <p class="proof-note">
+                                <span class="meta" style="display:block;margin-bottom:6px">Proof it happened</span>
+                                {item.proof_note}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+          <p class="empty-state" data-filter-empty hidden style="padding:40px 24px">
+            <span style="font-family:var(--font-display);font-size:1.375rem">Nothing matches that.</span>
+            <button class="btn btn-text" type="button" data-clear-filter>Show everything</button>
+          </p>
+        </div>
+      )
+    }
+  </div>
+
+  <script is:inline>
+    (function () {
+      var tabs = document.querySelectorAll('[data-filter]');
+      var items = document.querySelectorAll('.life-item');
+      var groups = document.querySelectorAll('[data-group]');
+      var empty = document.querySelector('[data-filter-empty]');
+      function apply(filter) {
+        var visible = 0;
+        items.forEach(function (item) {
+          var show = filter === 'all' || item.dataset.status === filter;
+          item.hidden = !show;
+          if (show) visible += 1;
+        });
+        groups.forEach(function (group) {
+          var any = group.querySelector('.life-item:not([hidden])');
+          group.hidden = !any;
+        });
+        if (empty) empty.hidden = visible !== 0;
+        tabs.forEach(function (tab) {
+          tab.setAttribute('aria-selected', tab.dataset.filter === filter ? 'true' : 'false');
+        });
+      }
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () { apply(tab.dataset.filter); });
+      });
+      var clear = document.querySelector('[data-clear-filter]');
+      if (clear) clear.addEventListener('click', function () { apply('all'); });
+    })();
+  </script>
+</Base>

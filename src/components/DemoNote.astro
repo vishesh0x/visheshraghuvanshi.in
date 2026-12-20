@@ -1,0 +1,25 @@
+---
+import Icon from './Icon.astro';
+
+/**
+ * The one tasteful demo indicator per section (brief section 8):
+ * a Caveat note in ochre, no pill, no warning triangle. Individual
+ * demo items carry a tiny ochre dot instead of a badge each.
+ */
+interface Props {
+  show: boolean;
+  loggedIn?: boolean;
+}
+const { show, loggedIn = false } = Astro.props;
+---
+
+{
+  show && (
+    <p class="demo-note">
+      <Icon name="pencil" size={18} />
+      {loggedIn
+        ? 'demo entries, replace them in the dashboard'
+        : 'demo entries'}
+    </p>
+  )
+}

@@ -1,0 +1,102 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import SectionHead from '../components/SectionHead.astro';
+import EmptyState from '../components/EmptyState.astro';
+import { formatDate, getAuthStatus, getList, getSettings, hasDemo, img, imgSrcset, yearOf } from '../lib/site';
+import type { Milestone } from '../lib/types';
+
+export const prerender = false;
+
+const [settings, auth, milestones] = await Promise.all([
+  getSettings(Astro.request),
+  getAuthStatus(Astro.request),
+  getList<Milestone>('/milestones', Astro.request),
+]);
+
+const CATEGORY_ICONS: Record<string, string> = {
+  life: 'sprout',
+  site: 'notebook',
+  drawing: 'pencil',
+  book: 'book',
+  travel: 'plane',
+  home: 'home',
+  work: 'flag',
+  family: 'heart',
+  health: 'sun',
+};
+function iconFor(category: string): string {
+  return CATEGORY_ICONS[category.trim().toLowerCase()] ?? 'star';
+}
+
+let lastYear = '';
+const rows = milestones.map((milestone) => {
+  const year = yearOf(milestone.date);
+  const showYear = year !== lastYear;
+  lastYear = year;
+  return { milestone, year, showYear };
+});
+---
+
+<Base title="Milestones" description="Dates worth remembering, newest first." settings={settings} auth={auth} active="milestones">
+  <div class="container">
+    <SectionHead
+      icon="path"
+      title="Milestones"
+      lede="Dates worth remembering, marked along the way. Newest first, because the path is still being walked."
+      demo={hasDemo(milestones)}
+      loggedIn={auth.authenticated}
+    />
+
+    {
+      milestones.length === 0 ? (
+        <EmptyState
+          icon="path"
+          title="The path starts here."
+          text="Milestones will mark the way."
+          aside="one dot, then another"
+          actionHref={auth.authenticated ? '/admin/milestones' : undefined}
+          actionLabel="Add a milestone"
+        />
+      ) : (
+        <div class="timeline">
+          {rows.map(({ milestone, year, showYear }, index) => {
+            const photo = img(milestone.image_key, 840, Astro.request);
+            return (
+              <>
+                {showYear && <div class="year-marker" aria-hidden="true">{year}</div>}
+                <article class="milestone rise" style={`--d:${Math.min(index, 6) * 40}ms`}>
+                  <span class="milestone-node">
+                    <Icon name={iconFor(milestone.category)} size={24} class="draw-in" />
+                  </span>
+                  <p class="milestone-meta">
+                    <span class="meta">
+                      {milestone.is_demo && (
+                        <span class="demo-dot" title="Demo entry"><span class="sr-only">Demo entry.</span></span>
+                      )}
+                      {formatDate(milestone.date)}
+                    </span>
+                    {milestone.category && <span class="chip">{milestone.category}</span>}
+                  </p>
+                  <h3><a href={`/milestones/${milestone.id}`}>{milestone.title}</a></h3>
+                  {milestone.note && <p class="milestone-note">{milestone.note}</p>}
+                  {photo && (
+                    <a href={`/milestones/${milestone.id}`} aria-label={`Open ${milestone.title}`}>
+                      <img
+                        src={photo}
+                        srcset={imgSrcset(milestone.image_key, [420, 640, 840], Astro.request)}
+                        sizes="(max-width: 640px) 100vw, 420px"
+                        alt={milestone.image_alt || `Photo for ${milestone.title}`}
+                        loading="lazy"
+                      />
+                    </a>
+                  )}
+                </article>
+              </>
+            );
+          })}
+        </div>
+      )
+    }
+  </div>
+</Base>

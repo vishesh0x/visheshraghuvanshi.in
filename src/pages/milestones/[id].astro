@@ -1,0 +1,126 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import {
+  formatDate,
+  getAuthStatus,
+  getItem,
+  getList,
+  getSettings,
+  img,
+  imgSrcset,
+} from '../../lib/site';
+import type { Milestone } from '../../lib/types';
+
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+const [settings, auth, milestone, milestones] = await Promise.all([
+  getSettings(Astro.request),
+  getAuthStatus(Astro.request),
+  getItem<Milestone>(`/milestones/${encodeURIComponent(id)}`, Astro.request),
+  getList<Milestone>('/milestones', Astro.request),
+]);
+if (!milestone) Astro.response.status = 404;
+const index = milestone ? milestones.findIndex((entry) => entry.id === milestone.id) : -1;
+const newer = index > 0 ? milestones[index - 1] : null;
+const older = index >= 0 && index < milestones.length - 1 ? milestones[index + 1] : null;
+const photoUrl = milestone ? img(milestone.image_key, 960, Astro.request) : null;
+const CATEGORY_ICONS: Record<string, string> = {
+  life: 'sprout', site: 'notebook', drawing: 'pencil', book: 'book',
+  travel: 'plane', home: 'home', work: 'flag', family: 'heart', health: 'sun',
+};
+const icon = milestone
+  ? (CATEGORY_ICONS[milestone.category.trim().toLowerCase()] ?? 'star')
+  : 'path';
+const description = milestone
+  ? milestone.note || `${formatDate(milestone.date)}${milestone.category ? `, ${milestone.category}` : ''}.`
+  : 'This milestone is not on the path.';
+---
+
+<Base
+  title={milestone ? milestone.title : 'Milestone not found'}
+  description={description}
+  settings={settings}
+  auth={auth}
+  active="milestones"
+  ogImage={photoUrl}
+>
+  <div class="container">
+    {
+      !milestone ? (
+        <EmptyState
+          icon="path"
+          title="This milestone is not on the path."
+          text="The link may be old, or the entry may have been demo data that got cleared."
+          aside="the path goes on"
+          actionHref="/milestones"
+          actionLabel="Back to milestones"
+        />
+      ) : (
+        <article>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <Icon name="chevron-right" size={16} />
+            <a href="/milestones">Milestones</a>
+            <Icon name="chevron-right" size={16} />
+            <span aria-current="page">{milestone.title}</span>
+          </nav>
+
+          <div class={`detail-grid ${photoUrl ? 'has-image' : ''}`}>
+            <div>
+              <header class="detail-head" style="padding-top:0">
+                <div class="section-icon">
+                  <Icon name={icon} size={40} class="draw-in" />
+                </div>
+                <h1>
+                  {milestone.is_demo && (
+                    <span class="demo-dot" title="Demo entry">
+                      <span class="sr-only">Demo entry.</span>
+                    </span>
+                  )}
+                  {milestone.title}
+                </h1>
+                <p class="detail-meta">
+                  <span class="meta">{formatDate(milestone.date)}</span>
+                  {milestone.category && <span class="chip">{milestone.category}</span>}
+                </p>
+              </header>
+              {milestone.note && (
+                <section class="detail-section" aria-label="Milestone note">
+                  {milestone.note.split(/\n\s*\n/).map((paragraph) => <p>{paragraph}</p>)}
+                </section>
+              )}
+            </div>
+            {photoUrl && (
+              <figure class="detail-print rise">
+                <span class="tape" aria-hidden="true" />
+                <img
+                  src={photoUrl}
+                  srcset={imgSrcset(milestone.image_key, [480, 720, 960, 1280], Astro.request)}
+                  sizes="(max-width: 860px) 100vw, 520px"
+                  alt={milestone.image_alt || `Photo for ${milestone.title}`}
+                />
+                <figcaption>{formatDate(milestone.date)}</figcaption>
+              </figure>
+            )}
+          </div>
+
+          <nav class="detail-nav" aria-label="More milestones">
+            {older ? (
+              <a href={`/milestones/${older.id}`}><Icon name="chevron-left" size={19} /> {older.title}</a>
+            ) : (
+              <a href="/milestones"><Icon name="chevron-left" size={19} /> All milestones</a>
+            )}
+            {newer && (
+              <a class="detail-nav-next" href={`/milestones/${newer.id}`}>
+                {newer.title} <Icon name="chevron-right" size={19} />
+              </a>
+            )}
+          </nav>
+        </article>
+      )
+    }
+  </div>
+</Base>

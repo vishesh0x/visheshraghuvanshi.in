@@ -1,0 +1,227 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import SectionHead from '../components/SectionHead.astro';
+import EmptyState from '../components/EmptyState.astro';
+import Stars from '../components/Stars.astro';
+import BookCover from '../components/BookCover.astro';
+import {
+  BOOK_STATUS_LABELS,
+  formatDateShort,
+  getAuthStatus,
+  getList,
+  getSettings,
+  hasDemo,
+  img,
+} from '../lib/site';
+import type { Book } from '../lib/types';
+
+export const prerender = false;
+
+const [settings, auth, books] = await Promise.all([
+  getSettings(Astro.request),
+  getAuthStatus(Astro.request),
+  getList<Book>('/books', Astro.request),
+]);
+
+const reading = books.filter((book) => book.status === 'reading');
+const featured = reading[0];
+const restReading = reading.slice(1);
+const finished = books.filter((book) => book.status === 'finished');
+const favourites = books.filter((book) => book.favourite);
+const want = books.filter((book) => book.status === 'want');
+const finishedThisYear = finished.filter(
+  (book) => book.finished_at?.startsWith(String(new Date().getFullYear())),
+).length;
+
+const FILTERS = [
+  { key: 'all', label: 'All shelves', icon: 'book' },
+  { key: 'reading', label: 'Reading now', icon: 'bookmark' },
+  { key: 'finished', label: 'Finished', icon: 'check-circle' },
+  { key: 'favourite', label: 'Favourites', icon: 'heart' },
+  { key: 'want', label: 'Want to read', icon: 'star' },
+];
+const underline =
+  '<svg class="tab-underline" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 4 C 30 1.5, 65 5, 99 2.5"/></svg>';
+
+const shelves = [
+  { key: 'reading', title: 'Also reading', icon: 'bookmark', items: restReading },
+  { key: 'finished', title: 'Finished', icon: 'check-circle', items: finished },
+  { key: 'want', title: 'Want to read', icon: 'star', items: want },
+].filter((shelf) => shelf.items.length > 0);
+---
+
+<Base title="Bookshelf" description="Books reading, finished, and waiting, with ratings and notes." settings={settings} auth={auth} active="books">
+  <div class="container">
+    <SectionHead
+      icon="book"
+      title="Bookshelf"
+      lede={
+        books.length
+          ? `${finished.length} finished${finishedThisYear ? `, ${finishedThisYear} of them this year` : ''}. ${favourites.length} marked as favourites.`
+          : 'Reading, finished, and waiting. Covers stand on the shelf; the ones without art wear cloth.'
+      }
+      demo={hasDemo(books)}
+      loggedIn={auth.authenticated}
+    />
+
+    {
+      books.length === 0 ? (
+        <EmptyState
+          icon="shelf"
+          title="The shelf is empty."
+          text="Books you are reading will stand here."
+          aside="room for plenty"
+          actionHref={auth.authenticated ? '/admin/books' : undefined}
+          actionLabel="Add a book"
+        />
+      ) : (
+        <div>
+          <div class="filter-tabs" role="tablist" aria-label="Filter books">
+            {FILTERS.map((filter, index) => (
+              <button
+                class="filter-tab"
+                role="tab"
+                type="button"
+                data-filter={filter.key}
+                aria-selected={index === 0 ? 'true' : 'false'}
+              >
+                <Icon name={filter.icon} size={17} />
+                {filter.label}
+                <Fragment set:html={underline} />
+              </button>
+            ))}
+          </div>
+
+          {featured && (
+            <section data-shelf="reading" aria-labelledby="reading-heading" style="margin-bottom:64px">
+              <h2 id="reading-heading" style="display:flex;align-items:center;gap:12px;margin-bottom:28px">
+                <Icon name="bookmark" size={24} />
+                <span style="color:var(--ink)">Reading now</span>
+              </h2>
+              <article class="reading-feature rise" data-book data-status="reading" data-favourite={featured.favourite ? '1' : '0'}>
+                <a class="book-cover-link" href={`/bookshelf/${featured.id}`} aria-label={`Open ${featured.title}`}>
+                  <BookCover book={featured} coverUrl={img(featured.cover_image_key, 480, Astro.request)} />
+                </a>
+                <div>
+                  <h3 style="font-size:1.75rem">
+                    {featured.is_demo && (
+                      <span class="demo-dot" title="Demo entry"><span class="sr-only">Demo entry.</span></span>
+                    )}
+                    <a href={`/bookshelf/${featured.id}`}>{featured.title}</a>
+                  </h3>
+                  {featured.author && (
+                    <p style="color:var(--ink-soft);font-style:italic;margin-top:6px">by {featured.author}</p>
+                  )}
+                  <div class="progress-line" style="max-width:420px" role="img" aria-label={`${featured.progress_percent} percent read`}>
+                    <span style={`width:${featured.progress_percent}%`} />
+                  </div>
+                  <p class="meta tnum">
+                    {featured.progress_percent}% read
+                    {featured.started_at && ` · started ${formatDateShort(featured.started_at)}`}
+                  </p>
+                  {featured.note && <p style="margin-top:16px;color:var(--ink-soft);max-width:56ch">{featured.note}</p>}
+                  <p style="margin-top:14px;display:flex;gap:16px;align-items:center">
+                    <Stars rating={featured.rating} />
+                    {featured.favourite && (
+                      <span class="fav-mark"><Icon name="heart" size={16} /> Favourite</span>
+                    )}
+                  </p>
+                </div>
+              </article>
+            </section>
+          )}
+
+          {shelves.map((shelf) => (
+            <section class="shelf-group" data-shelf={shelf.key} aria-labelledby={`shelf-${shelf.key}`}>
+              <h2 id={`shelf-${shelf.key}`}>
+                <Icon name={shelf.icon} size={24} />
+                {shelf.title}
+              </h2>
+              <div class="shelf">
+                {shelf.items.map((book, index) => (
+                  <article
+                    class="book rise"
+                    style={`--d:${Math.min(index, 6) * 40}ms`}
+                    data-book
+                    data-status={book.status}
+                    data-favourite={book.favourite ? '1' : '0'}
+                  >
+                    <a class="book-cover-link" href={`/bookshelf/${book.id}`} aria-label={`Open ${book.title}`}>
+                      <BookCover book={book} coverUrl={img(book.cover_image_key, 400, Astro.request)} />
+                    </a>
+                    <div class="shelf-board" aria-hidden="true" />
+                    <h3>
+                      {book.is_demo && (
+                        <span class="demo-dot" title="Demo entry"><span class="sr-only">Demo entry.</span></span>
+                      )}
+                      <a href={`/bookshelf/${book.id}`}>{book.title}</a>
+                    </h3>
+                    {book.author && <p class="book-author">by {book.author}</p>}
+                    {book.status === 'reading' && (
+                      <>
+                        <div class="progress-line" role="img" aria-label={`${book.progress_percent} percent read`}>
+                          <span style={`width:${book.progress_percent}%`} />
+                        </div>
+                        <p class="meta tnum">{book.progress_percent}% read</p>
+                      </>
+                    )}
+                    {book.note && <p class="book-note">{book.note}</p>}
+                    <p class="book-meta">
+                      <Stars rating={book.rating} />
+                      {book.favourite && (
+                        <span class="fav-mark"><Icon name="heart" size={16} /> Favourite</span>
+                      )}
+                      {book.finished_at && (
+                        <span class="meta">Finished {formatDateShort(book.finished_at)}</span>
+                      )}
+                      {book.status === 'want' && <span class="chip">{BOOK_STATUS_LABELS.want}</span>}
+                    </p>
+                  </article>
+                ))}
+              </div>
+            </section>
+          ))}
+
+          <p class="empty-state" data-filter-empty hidden style="padding:40px 24px">
+            <span style="font-family:var(--font-display);font-size:1.375rem">Nothing matches that.</span>
+            <button class="btn btn-text" type="button" data-clear-filter>Show every shelf</button>
+          </p>
+        </div>
+      )
+    }
+  </div>
+
+  <script is:inline>
+    (function () {
+      var tabs = document.querySelectorAll('[data-filter]');
+      var books = document.querySelectorAll('[data-book]');
+      var shelves = document.querySelectorAll('[data-shelf]');
+      var empty = document.querySelector('[data-filter-empty]');
+      function apply(filter) {
+        var visible = 0;
+        books.forEach(function (book) {
+          var show =
+            filter === 'all' ||
+            (filter === 'favourite'
+              ? book.dataset.favourite === '1'
+              : book.dataset.status === filter);
+          book.hidden = !show;
+          if (show) visible += 1;
+        });
+        shelves.forEach(function (shelf) {
+          shelf.hidden = !shelf.querySelector('[data-book]:not([hidden])');
+        });
+        if (empty) empty.hidden = visible !== 0;
+        tabs.forEach(function (tab) {
+          tab.setAttribute('aria-selected', tab.dataset.filter === filter ? 'true' : 'false');
+        });
+      }
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () { apply(tab.dataset.filter); });
+      });
+      var clear = document.querySelector('[data-clear-filter]');
+      if (clear) clear.addEventListener('click', function () { apply('all'); });
+    })();
+  </script>
+</Base>

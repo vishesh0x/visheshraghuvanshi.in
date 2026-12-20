@@ -1,0 +1,180 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { formatDate, getAdminShell } from '../../lib/site';
+
+export const prerender = false;
+
+const shell = await getAdminShell(Astro.request);
+if (shell.redirect) return Astro.redirect(shell.redirect);
+const { settings, stats, demo, security } = shell;
+const demoTotal = demo.life_items + demo.books + demo.drawings + demo.milestones;
+const today = formatDate(new Date().toISOString().slice(0, 10));
+
+const rows = [
+  { href: '/admin/life-list', icon: 'flag', title: 'Life list', desc: `${stats.dreams_done} done, ${stats.dreams_in_progress} in progress`, count: `${stats.dreams_total} dreams` },
+  { href: '/admin/books', icon: 'book', title: 'Books', desc: `${stats.books_finished_this_year} finished this year`, count: `${stats.books_total} on the shelf` },
+  { href: '/admin/drawings', icon: 'pencil', title: 'Drawings', desc: 'Taped up in the sketchbook', count: `${stats.drawings_count} sketches` },
+  { href: '/admin/milestones', icon: 'path', title: 'Milestones', desc: 'Dates worth remembering', count: `${stats.milestones_count} marked` },
+  { href: '/admin/settings', icon: 'sliders', title: 'Settings', desc: 'Name, tagline, Now entries, links, images', count: 'site words' },
+  {
+    href: '/admin/security', icon: 'key', title: 'Security',
+    desc: security?.totp_enabled
+      ? `Two-factor on, ${security.recovery_codes_remaining} recovery codes left`
+      : 'Password and two-factor authentication',
+    count: security?.totp_enabled ? '2FA on' : '2FA off',
+  },
+];
+---
+
+<AdminLayout title="Overview" lede={`${today}. The journal at a glance, and where to edit each part of it.`} active="overview" shell={shell}>
+  {
+    demoTotal > 0 && (
+      <section class="welcome-panel" data-welcome>
+        <h2>Make it yours</h2>
+        <ol>
+          <li>Edit anything. The moment you save, it stops being demo and becomes yours.</li>
+          <li>Or clear all demo data in one click, and start from the empty states.</li>
+          <li>Change the site name, tagline, Now entries and links in Settings.</li>
+        </ol>
+        <div class="welcome-actions">
+          <button class="btn btn-primary" type="button" data-welcome-clear>
+            <Icon name="eraser" size={17} /> Clear demo data
+          </button>
+          <a class="btn btn-quiet" href="/admin/settings">
+            <Icon name="sliders" size={17} /> Open settings
+          </a>
+          <button class="btn btn-text" type="button" data-welcome-dismiss>
+            Keep exploring
+          </button>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="admin-section" aria-labelledby="counts-heading">
+    <h2 id="counts-heading"><Icon name="notebook" size={22} /> The journal, by section</h2>
+    <ol class="contents">
+      {
+        rows.map((row, index) => (
+          <li class="rise" style={`--d:${index * 40}ms`}>
+            <a href={row.href}>
+              <Icon name={row.icon} size={23} />
+              <span class="contents-title" style="font-size:1.25rem">{row.title}</span>
+              <span class="contents-desc">{row.desc}</span>
+              <span class="leader" aria-hidden="true" />
+              <span class="contents-count">{row.count}</span>
+              <Icon name="arrow-right" size={18} />
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="admin-section" aria-labelledby="recent-heading">
+    <h2 id="recent-heading"><Icon name="clock" size={22} /> Recent edits</h2>
+    <div data-recent>
+      <p class="loading-note"><Icon name="spinner" size={20} /> Loading recent edits</p>
+    </div>
+  </section>
+
+  <section class="admin-section" aria-labelledby="demo-heading">
+    <h2 id="demo-heading"><Icon name="refresh" size={22} /> Demo data</h2>
+    <p style="color:var(--ink-soft);max-width:62ch;margin-bottom:20px">
+      {
+        demoTotal > 0
+          ? `${demoTotal} demo entries are still showing. Clear them when the journal looks like yours; your own entries are never touched.`
+          : 'No demo data is showing. If you ever want the sample entries back, reseed them here. Your own words are not overwritten.'
+      }
+    </p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      {
+        demoTotal === 0 && (
+          <button class="btn btn-quiet" type="button" data-reseed>
+            <Icon name="refresh" size={17} /> Reseed demo data
+          </button>
+        )
+      }
+      <a class="btn btn-quiet" href="/">
+        <Icon name="eye" size={17} /> View the site
+      </a>
+    </div>
+    <p class="meta" style="margin-top:16px">
+      Signed in as {shell.auth.admin?.email}. Site title: {settings.site_title}
+    </p>
+  </section>
+
+  <script>
+    import { api, confirmAction, escapeHtml, toast } from '../../scripts/api';
+    import { icon } from '../../scripts/icons';
+
+    // Welcome panel: dismiss for this session only.
+    const welcome = document.querySelector<HTMLElement>('[data-welcome]');
+    if (welcome && sessionStorage.getItem('welcome-dismissed') === '1') {
+      welcome.hidden = true;
+    }
+    document
+      .querySelector('[data-welcome-dismiss]')
+      ?.addEventListener('click', () => {
+        sessionStorage.setItem('welcome-dismissed', '1');
+        if (welcome) welcome.hidden = true;
+      });
+    document
+      .querySelector('[data-welcome-clear]')
+      ?.addEventListener('click', () => {
+        document
+          .querySelector<HTMLButtonElement>('[data-clear-all-demo]')
+          ?.click();
+      });
+
+    document.querySelector('[data-reseed]')?.addEventListener('click', async () => {
+      const done = await confirmAction({
+        title: 'Reseed demo data?',
+        body: 'Sample entries come back, clearly marked as demo. Your own entries and words stay as they are.',
+        confirmLabel: 'Reseed demo',
+        successMessage: 'Demo data is back.',
+        action: async () => {
+          await api('/api/admin/demo/reseed', { method: 'POST', body: {} });
+        },
+      });
+      if (done) {
+        toast('Demo data reseeded.');
+        window.setTimeout(() => window.location.reload(), 600);
+      }
+    });
+
+    // Recent edits across the four collections.
+    (async () => {
+      const container = document.querySelector<HTMLElement>('[data-recent]');
+      if (!container) return;
+      try {
+        const [life, books, drawings, milestones] = await Promise.all([
+          api('/api/life-items'),
+          api('/api/books'),
+          api('/api/drawings'),
+          api('/api/milestones'),
+        ]);
+        const entries = [
+          ...life.items.map((item: any) => ({ icon: 'flag', kind: 'Life list', title: item.title, updated: item.updated_at, demo: item.is_demo, href: '/admin/life-list' })),
+          ...books.items.map((item: any) => ({ icon: 'book', kind: 'Books', title: item.title, updated: item.updated_at, demo: item.is_demo, href: '/admin/books' })),
+          ...drawings.items.map((item: any) => ({ icon: 'pencil', kind: 'Drawings', title: item.title || 'Untitled sketch', updated: item.updated_at, demo: item.is_demo, href: '/admin/drawings' })),
+          ...milestones.items.map((item: any) => ({ icon: 'path', kind: 'Milestones', title: item.title, updated: item.updated_at, demo: item.is_demo, href: '/admin/milestones' })),
+        ]
+          .sort((a, b) => b.updated.localeCompare(a.updated))
+          .slice(0, 6);
+        if (entries.length === 0) {
+          container.innerHTML = `<p style="color:var(--ink-soft)">Nothing yet. The first edit will show up here.</p>`;
+          return;
+        }
+        container.innerHTML = `<ul class="recent-list">${entries
+          .map(
+            (entry) => `<li>${icon(entry.icon, 18)}<a class="recent-title" href="${entry.href}" style="color:var(--ink)">${escapeHtml(entry.title)}</a>${entry.demo ? '<span class="chip chip-demo">Demo</span>' : ''}<span class="meta">${escapeHtml(entry.kind)} · ${new Date(entry.updated).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}</span></li>`,
+          )
+          .join('')}</ul>`;
+      } catch {
+        container.innerHTML = `<p style="color:var(--ink-soft)">Recent edits could not be loaded.</p>`;
+      }
+    })();
+  </script>
+</AdminLayout>

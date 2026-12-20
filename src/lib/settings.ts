@@ -1,0 +1,168 @@
+/**
+ * Site settings: every word on the public site that a forker might
+ * want to change. Stored as key/value rows, edited from the
+ * dashboard, served to the frontend through GET /api/settings.
+ * Nothing here is hardcoded into pages.
+ */
+import { nowIso } from './schema';
+import type { SiteSettings, SocialLink } from './types';
+import type { SettingsInput } from './validation';
+
+/** Used before setup and after demo data is cleared. */
+export const DEFAULT_SETTINGS: SiteSettings = {
+  site_title: 'My corner of the internet',
+  display_name: 'Your Name',
+  tagline: "I don't know what's going on either.",
+  bio: '',
+  footer_text: '',
+  birthdate: '',
+  now_reading: '',
+  now_drawing: '',
+  now_learning: '',
+  now_obsession: '',
+  social_links: [],
+  avatar_image_key: '',
+  avatar_image_alt: '',
+  hero_image_key: '',
+  hero_image_alt: '',
+  now_image_key: '',
+  now_image_alt: '',
+  demo_mode: false,
+};
+
+/**
+ * Demo settings seeded at first-run setup. Clearly sample content for
+ * a fictional person, so the site looks alive before the owner
+ * replaces it from the dashboard. Marked is_demo in the database and
+ * removed by the clear-demo endpoint.
+ */
+export const DEMO_SETTINGS: SiteSettings = {
+  site_title: 'Sample Person, somewhere on the internet',
+  display_name: 'Sample Person',
+  tagline: "I don't know what's going on either.",
+  bio: 'This is demo content. Log in to the dashboard and replace every word of it with your own story. Nothing on this page is real yet.',
+  footer_text: 'Demo footer. Edit me in the dashboard.',
+  birthdate: '',
+  now_reading: 'A sample book about paying attention',
+  now_drawing: 'Hands. Always hands. (Sample entry.)',
+  now_learning: 'How to keep a plant alive for a whole year',
+  now_obsession: 'Old maps of places that no longer exist',
+  social_links: [
+    { label: 'GitHub', url: 'https://github.com/' },
+    { label: 'Instagram', url: 'https://instagram.com/' },
+    { label: 'Email', url: 'mailto:hello@example.com' },
+  ],
+  avatar_image_key: '',
+  avatar_image_alt: '',
+  hero_image_key: '',
+  hero_image_alt: 'Sample line drawing of a desk by a window',
+  now_image_key: 'demo/now-desk.svg',
+  now_image_alt: 'Sample line drawing of a desk with a notebook and a cup',
+  demo_mode: true,
+};
+
+const TEXT_KEYS = [
+  'site_title',
+  'display_name',
+  'tagline',
+  'bio',
+  'footer_text',
+  'birthdate',
+  'now_reading',
+  'now_drawing',
+  'now_learning',
+  'now_obsession',
+  'avatar_image_key',
+  'avatar_image_alt',
+  'hero_image_key',
+  'hero_image_alt',
+  'now_image_key',
+  'now_image_alt',
+] as const;
+
+interface SettingRow {
+  key: string;
+  value: string;
+  is_demo: number;
+}
+
+export async function getSettings(db: D1Database): Promise<SiteSettings> {
+  const { results } = await db
+    .prepare(`SELECT key, value, is_demo FROM settings`)
+    .all<SettingRow>();
+  const settings: SiteSettings = { ...DEFAULT_SETTINGS, social_links: [] };
+  let demoMode = false;
+  for (const row of results) {
+    if (row.key === 'demo_mode') {
+      demoMode = row.value === '1';
+    } else if (row.key === 'social_links') {
+      settings.social_links = parseSocialLinks(row.value);
+    } else if ((TEXT_KEYS as readonly string[]).includes(row.key)) {
+      settings[row.key as (typeof TEXT_KEYS)[number]] = row.value;
+    }
+  }
+  settings.demo_mode = demoMode;
+  return settings;
+}
+
+function parseSocialLinks(value: string): SocialLink[] {
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (entry): entry is SocialLink =>
+        typeof entry === 'object' &&
+        entry !== null &&
+        typeof (entry as SocialLink).label === 'string' &&
+        typeof (entry as SocialLink).url === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
+
+async function upsertSetting(
+  db: D1Database,
+  key: string,
+  value: string,
+  isDemo: boolean,
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO settings (key, value, is_demo, updated_at) VALUES (?, ?, ?, ?)
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value,
+         is_demo = excluded.is_demo, updated_at = excluded.updated_at`,
+    )
+    .bind(key, value, isDemo ? 1 : 0, nowIso())
+    .run();
+}
+
+/** Write a full settings object. Used by seeding and demo clearing. */
+export async function writeSettings(
+  db: D1Database,
+  settings: SiteSettings,
+  isDemo: boolean,
+): Promise<void> {
+  for (const key of TEXT_KEYS) {
+    await upsertSetting(db, key, settings[key], isDemo);
+  }
+  await upsertSetting(db, 'social_links', JSON.stringify(settings.social_links), isDemo);
+  await upsertSetting(db, 'demo_mode', settings.demo_mode ? '1' : '0', isDemo);
+}
+
+/**
+ * Apply a partial dashboard edit. Editing any setting by hand takes
+ * the site out of demo mode for settings purposes: the value is now
+ * the owner's, so clear-demo will not wipe it.
+ */
+export async function updateSettings(
+  db: D1Database,
+  input: SettingsInput,
+): Promise<SiteSettings> {
+  for (const [key, value] of Object.entries(input)) {
+    if (value === undefined) continue;
+    const stored = key === 'social_links' ? JSON.stringify(value) : String(value);
+    await upsertSetting(db, key, stored, false);
+  }
+  return getSettings(db);
+}

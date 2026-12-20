@@ -1,0 +1,122 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import SectionHead from '../components/SectionHead.astro';
+import { getAuthStatus, getHome, hasDemo, lifeInWeeks } from '../lib/site';
+
+export const prerender = false;
+
+const [home, auth] = await Promise.all([
+  getHome(Astro.request),
+  getAuthStatus(Astro.request),
+]);
+const { settings, stats } = home;
+const year = new Date().getFullYear();
+const weeks = lifeInWeeks(settings.birthdate);
+const demoAnywhere =
+  settings.demo_mode ||
+  hasDemo(home.life_items) || hasDemo(home.books) ||
+  hasDemo(home.drawings) || hasDemo(home.milestones);
+
+const rows = [
+  {
+    href: '/bookshelf', icon: 'book', title: 'Books finished this year',
+    desc: `${stats.books_finished_total} finished in total, ${stats.books_reading} being read`,
+    count: String(stats.books_finished_this_year),
+  },
+  {
+    href: '/life-list', icon: 'flag', title: 'Dreams done',
+    desc: `${stats.dreams_in_progress} in progress right now`,
+    count: `${stats.dreams_done} of ${stats.dreams_total}`,
+  },
+  {
+    href: '/sketchbook', icon: 'pencil', title: 'Drawings taped up',
+    desc: 'Every sketch in the book',
+    count: String(stats.drawings_count),
+  },
+  {
+    href: '/milestones', icon: 'path', title: 'Milestones marked',
+    desc: 'Dates worth remembering',
+    count: String(stats.milestones_count),
+  },
+];
+---
+
+<Base title="Stats" description="The journal in numbers: books, dreams, drawings, milestones." settings={settings} auth={auth} active="stats">
+  <div class="container">
+    <SectionHead
+      icon="chart"
+      title="Stats"
+      lede={`The journal in numbers, for ${year} and for the whole run so far. No charts shouting; just counts, kept honestly.`}
+      demo={demoAnywhere}
+      loggedIn={auth.authenticated}
+    />
+
+    <ol class="contents stats-list">
+      {
+        rows.map((row, index) => (
+          <li class="rise" style={`--d:${index * 40}ms`}>
+            <a href={row.href}>
+              <Icon name={row.icon} size={24} />
+              <span class="contents-title">{row.title}</span>
+              <span class="contents-desc">{row.desc}</span>
+              <span class="leader" aria-hidden="true" />
+              <span class="contents-count" style="font-size:1.25rem">{row.count}</span>
+              <Icon name="arrow-right" size={19} />
+            </a>
+          </li>
+        ))
+      }
+    </ol>
+
+    {
+      stats.dreams_total > 0 && (
+        <section aria-labelledby="dreams-heading" style="margin-bottom:64px">
+          <h2 id="dreams-heading" style="margin-bottom:12px">The life list, as a line</h2>
+          <p style="color:var(--ink-soft)">
+            <strong class="tnum">{stats.dreams_done} of {stats.dreams_total}</strong> done, so far.
+          </p>
+          <div
+            class="progress-line"
+            style="max-width:640px"
+            role="img"
+            aria-label={`${stats.dreams_done} of ${stats.dreams_total} dreams done`}
+          >
+            <span style={`width:${Math.round((stats.dreams_done / stats.dreams_total) * 100)}%`} />
+          </div>
+        </section>
+      )
+    }
+
+    {
+      weeks && (
+        <section class="weeks" aria-labelledby="weeks-heading">
+          <h2 id="weeks-heading" style="display:flex;align-items:center;gap:12px">
+            <Icon name="calendar" size={24} />
+            Life in weeks
+          </h2>
+          <p style="color:var(--ink-soft);margin-top:12px;max-width:62ch">
+            One dot per week, ninety years of them. About{' '}
+            <strong class="tnum">{weeks.livedWeeks.toLocaleString('en-IN')}</strong> lived
+            so far, at {weeks.ageYears}. The rest are still unwritten, which is
+            the encouraging part.
+          </p>
+          <div
+            class="weeks-grid"
+            role="img"
+            aria-label={`${weeks.livedWeeks} of ${weeks.totalWeeks} weeks lived`}
+          >
+            {Array.from({ length: weeks.totalWeeks }, (_, i) => (
+              <span class={i < weeks.livedWeeks - 1 ? 'lived' : i === weeks.livedWeeks - 1 ? 'current' : ''} />
+            ))}
+          </div>
+          <p class="weeks-legend">
+            <span class="meta"><span class="dot" style="background:var(--pencil)" /> Weeks lived</span>
+            <span class="meta"><span class="dot" style="background:var(--ochre)" /> This week</span>
+            <span class="meta"><span class="dot" style="background:var(--paper-sunken);border:1px solid var(--paper-edge)" /> Still ahead</span>
+          </p>
+        </section>
+      )
+    }
+  </div>
+</Base>

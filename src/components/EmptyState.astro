@@ -1,0 +1,33 @@
+---
+import Icon from './Icon.astro';
+
+/**
+ * Designed empty state (brief section 7): large line drawing that
+ * draws in once, one Fraunces line, one Newsreader sentence, and an
+ * add button only when the owner is logged in. No login nag.
+ */
+interface Props {
+  icon: string;
+  title: string;
+  text: string;
+  aside?: string;
+  actionHref?: string;
+  actionLabel?: string;
+}
+const { icon, title, text, aside, actionHref, actionLabel } = Astro.props;
+---
+
+<div class="empty-state rise">
+  <Icon name={icon} size={76} class="draw-in" />
+  <h2>{title}</h2>
+  <p>{text}</p>
+  {aside && <p class="hand">{aside}</p>}
+  {
+    actionHref && actionLabel && (
+      <a class="btn btn-primary" href={actionHref}>
+        <Icon name="plus" size={18} />
+        {actionLabel}
+      </a>
+    )
+  }
+</div>

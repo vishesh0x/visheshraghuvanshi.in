@@ -1,0 +1,1061 @@
+/**
+ * The JSON API, a Hono app mounted by Astro at /api/*.
+ * See API.md for the full contract. The app is pure: it receives
+ * bindings as Hono env, so tests can drive it with a fake D1 and R2.
+ */
+import { Hono, type Context } from 'hono';
+import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
+
+import {
+  PENDING_LOGIN_COOKIE,
+  PENDING_LOGIN_MAX_ATTEMPTS,
+  SESSION_COOKIE,
+  checkAdminPassword,
+  consumeRecoveryCode,
+  createAdmin,
+  createPendingLogin,
+  createSession,
+  deleteRecoveryCodes,
+  destroyAllSessions,
+  destroyPendingLogin,
+  destroySession,
+  getAdmin,
+  getAdminByEmail,
+  getPendingLogin,
+  getSession,
+  pendingLoginCookieOptions,
+  recordPendingLoginFailure,
+  recoveryCodesRemaining,
+  replaceRecoveryCodes,
+  sessionCookieOptions,
+  setAdminPassword,
+  totpEnabled,
+  type AdminUser,
+  type SessionInfo,
+} from '../lib/auth';
+import {
+  isValidEmail,
+  normaliseEmail,
+  passwordProblem,
+  timingSafeEqual,
+} from '../lib/crypto';
+import {
+  MAX_UPLOAD_BYTES,
+  UPLOAD_FOLDERS,
+  isSupportedImageType,
+  makeImageKey,
+  mediaUrl,
+  sniffImageProblem,
+  type UploadFolder,
+} from '../lib/images';
+import { checkLoginRateLimit, recordLoginAttempt } from '../lib/ratelimit';
+import { ensureSchema, newId, nowIso } from '../lib/schema';
+import {
+  formatSecret,
+  generateTotpSecret,
+  looksLikeRecoveryCode,
+  otpauthUrl,
+  protectSecret,
+  unprotectSecret,
+  verifyTotp,
+} from '../lib/totp';
+import { clearDemo, demoCounts, seedDemo } from '../lib/seed';
+import { getSettings, updateSettings } from '../lib/settings';
+import type {
+  AppEnv,
+  Book,
+  Drawing,
+  LadderStep,
+  LifeItem,
+  Milestone,
+} from '../lib/types';
+import {
+  validateBook,
+  validateDrawing,
+  validateLifeItem,
+  validateMilestone,
+  validateSettings,
+  type Validation,
+} from '../lib/validation';
+
+type Variables = { session: SessionInfo };
+export type ApiContext = Context<{ Bindings: AppEnv; Variables: Variables }>;
+
+export const app = new Hono<{ Bindings: AppEnv; Variables: Variables }>();
+
+function fail(
+  c: ApiContext,
+  status: 400 | 401 | 403 | 404 | 409 | 413 | 415 | 429 | 500 | 503,
+  code: string,
+  message: string,
+  details?: string[],
+) {
+  return c.json({ error: { code, message, ...(details ? { details } : {}) } }, status);
+}
+
+function clientIp(c: ApiContext): string {
+  return (
+    c.req.header('cf-connecting-ip') ??
+    c.req.header('x-forwarded-for')?.split(',')[0].trim() ??
+    ''
+  );
+}
+
+async function readJson(c: ApiContext): Promise<unknown> {
+  try {
+    return await c.req.json();
+  } catch {
+    return null;
+  }
+}
+
+// Every request makes sure the schema exists, so a fresh D1 database
+// imported through the Cloudflare dashboard works with no manual step.
+app.use('*', async (c, next) => {
+  if (!c.env.DB) {
+    return fail(c, 503, 'db_missing', 'D1 binding DB is not configured.');
+  }
+  await ensureSchema(c.env.DB);
+  await next();
+});
+
+// CSRF defence in depth on top of SameSite=Lax: state changing
+// requests must be same-origin JSON (upload is multipart, same-origin).
+app.use('*', async (c, next) => {
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(c.req.method)) {
+    const origin = c.req.header('origin');
+    if (origin) {
+      try {
+        if (new URL(origin).host !== new URL(c.req.url).host) {
+          return fail(c, 403, 'bad_origin', 'Cross-origin requests are not allowed.');
+        }
+      } catch {
+        return fail(c, 403, 'bad_origin', 'Cross-origin requests are not allowed.');
+      }
+    }
+    const contentType = c.req.header('content-type') ?? '';
+    const isUpload = new URL(c.req.url).pathname.endsWith('/admin/upload');
+    if (!isUpload && c.req.method !== 'DELETE' && !contentType.includes('application/json')) {
+      return fail(c, 415, 'bad_content_type', 'Expected a JSON request body.');
+    }
+  }
+  await next();
+});
+
+app.onError((err, c) => {
+  console.error('[api] Unhandled error:', err);
+  return fail(c, 500, 'internal', 'Something went wrong on the server.');
+});
+
+app.notFound((c) => fail(c, 404, 'not_found', 'No such endpoint.'));
+
+// ------------------------------------------------------------------
+// Row mapping
+// ------------------------------------------------------------------
+
+type Row = Record<string, unknown>;
+
+function parseLadder(value: unknown): LadderStep[] {
+  try {
+    const parsed: unknown = JSON.parse(String(value ?? '[]'));
+    if (!Array.isArray(parsed)) return [];
+    return parsed
+      .filter(
+        (step): step is LadderStep =>
+          typeof step === 'object' &&
+          step !== null &&
+          typeof (step as LadderStep).label === 'string',
+      )
+      .map((step) => ({ label: step.label, done: step.done === true }));
+  } catch {
+    return [];
+  }
+}
+
+const mapLifeItem = (row: Row): LifeItem => ({
+  id: String(row.id),
+  title: String(row.title),
+  horizon: row.horizon as LifeItem['horizon'],
+  status: row.status as LifeItem['status'],
+  next_rung: String(row.next_rung ?? ''),
+  ladder: parseLadder(row.ladder),
+  target_date: (row.target_date as string | null) ?? null,
+  done_date: (row.done_date as string | null) ?? null,
+  proof_note: String(row.proof_note ?? ''),
+  plan_notes: String(row.plan_notes ?? ''),
+  cover_image_key: (row.cover_image_key as string | null) ?? null,
+  cover_image_url: mediaUrl(row.cover_image_key as string | null),
+  cover_image_alt: String(row.cover_image_alt ?? ''),
+  proof_image_key: (row.proof_image_key as string | null) ?? null,
+  proof_image_url: mediaUrl(row.proof_image_key as string | null),
+  proof_image_alt: String(row.proof_image_alt ?? ''),
+  sort_order: Number(row.sort_order ?? 0),
+  is_demo: row.is_demo === 1,
+  created_at: String(row.created_at),
+  updated_at: String(row.updated_at),
+});
+
+const mapBook = (row: Row): Book => ({
+  id: String(row.id),
+  title: String(row.title),
+  author: String(row.author ?? ''),
+  status: row.status as Book['status'],
+  progress_percent: Number(row.progress_percent ?? 0),
+  rating: row.rating === null || row.rating === undefined ? null : Number(row.rating),
+  note: String(row.note ?? ''),
+  favourite: row.favourite === 1,
+  started_at: (row.started_at as string | null) ?? null,
+  finished_at: (row.finished_at as string | null) ?? null,
+  cover_image_key: (row.cover_image_key as string | null) ?? null,
+  cover_image_url: mediaUrl(row.cover_image_key as string | null),
+  cover_image_alt: String(row.cover_image_alt ?? ''),
+  sort_order: Number(row.sort_order ?? 0),
+  is_demo: row.is_demo === 1,
+  created_at: String(row.created_at),
+  updated_at: String(row.updated_at),
+});
+
+const mapDrawing = (row: Row): Drawing => ({
+  id: String(row.id),
+  title: String(row.title ?? ''),
+  note: String(row.note ?? ''),
+  image_key: (row.image_key as string | null) ?? null,
+  image_url: mediaUrl(row.image_key as string | null),
+  image_alt: String(row.image_alt ?? ''),
+  drawn_date: (row.drawn_date as string | null) ?? null,
+  sort_order: Number(row.sort_order ?? 0),
+  is_demo: row.is_demo === 1,
+  created_at: String(row.created_at),
+  updated_at: String(row.updated_at),
+});
+
+const mapMilestone = (row: Row): Milestone => ({
+  id: String(row.id),
+  title: String(row.title),
+  note: String(row.note ?? ''),
+  date: String(row.date),
+  category: String(row.category ?? ''),
+  image_key: (row.image_key as string | null) ?? null,
+  image_url: mediaUrl(row.image_key as string | null),
+  image_alt: String(row.image_alt ?? ''),
+  sort_order: Number(row.sort_order ?? 0),
+  is_demo: row.is_demo === 1,
+  created_at: String(row.created_at),
+  updated_at: String(row.updated_at),
+});
+
+async function listRows(
+  c: ApiContext,
+  sql: string,
+  binds: unknown[] = [],
+): Promise<Row[]> {
+  const { results } = await c.env.DB.prepare(sql)
+    .bind(...binds)
+    .all<Row>();
+  return results;
+}
+
+async function getRow(
+  c: ApiContext,
+  table: string,
+  id: string,
+): Promise<Row | null> {
+  return c.env.DB.prepare(`SELECT * FROM ${table} WHERE id = ?`)
+    .bind(id)
+    .first<Row>();
+}
+
+// ------------------------------------------------------------------
+// Public endpoints
+// ------------------------------------------------------------------
+
+app.get('/health', (c) => c.json({ ok: true, service: 'personal-site-api' }));
+
+app.get('/settings', async (c) => c.json({ settings: await getSettings(c.env.DB) }));
+
+app.get('/life-items', async (c) => {
+  const horizon = c.req.query('horizon');
+  const status = c.req.query('status');
+  const where: string[] = [];
+  const binds: string[] = [];
+  if (horizon) {
+    where.push('horizon = ?');
+    binds.push(horizon);
+  }
+  if (status) {
+    where.push('status = ?');
+    binds.push(status);
+  }
+  const rows = await listRows(
+    c,
+    `SELECT * FROM life_items ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+     ORDER BY sort_order ASC, created_at ASC`,
+    binds,
+  );
+  return c.json({ items: rows.map(mapLifeItem) });
+});
+
+app.get('/books', async (c) => {
+  const status = c.req.query('status');
+  const favourite = c.req.query('favourite');
+  const where: string[] = [];
+  const binds: string[] = [];
+  if (status) {
+    where.push('status = ?');
+    binds.push(status);
+  }
+  if (favourite === '1' || favourite === 'true') where.push('favourite = 1');
+  const rows = await listRows(
+    c,
+    `SELECT * FROM books ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
+     ORDER BY sort_order ASC, created_at ASC`,
+    binds,
+  );
+  return c.json({ items: rows.map(mapBook) });
+});
+
+app.get('/drawings', async (c) => {
+  const rows = await listRows(
+    c,
+    `SELECT * FROM drawings ORDER BY drawn_date DESC, sort_order ASC, created_at DESC`,
+  );
+  return c.json({ items: rows.map(mapDrawing) });
+});
+
+app.get('/milestones', async (c) => {
+  const rows = await listRows(
+    c,
+    `SELECT * FROM milestones ORDER BY date DESC, sort_order ASC, created_at DESC`,
+  );
+  return c.json({ items: rows.map(mapMilestone) });
+});
+
+// Single items, for the shareable detail pages. 404 when missing.
+const DETAIL_ENDPOINTS = [
+  { path: 'life-items', table: 'life_items', map: mapLifeItem },
+  { path: 'books', table: 'books', map: mapBook },
+  { path: 'drawings', table: 'drawings', map: mapDrawing },
+  { path: 'milestones', table: 'milestones', map: mapMilestone },
+] as const;
+for (const endpoint of DETAIL_ENDPOINTS) {
+  app.get(`/${endpoint.path}/:id`, async (c) => {
+    const row = await getRow(c, endpoint.table, c.req.param('id'));
+    if (!row) return fail(c, 404, 'not_found', 'No such item.');
+    return c.json({ item: endpoint.map(row) });
+  });
+}
+
+export interface SiteStats {
+  books_finished_this_year: number;
+  books_finished_total: number;
+  books_reading: number;
+  books_total: number;
+  dreams_done: number;
+  dreams_total: number;
+  dreams_in_progress: number;
+  drawings_count: number;
+  milestones_count: number;
+  demo_mode: boolean;
+}
+
+async function computeStats(c: ApiContext): Promise<SiteStats> {
+  const year = String(new Date().getUTCFullYear());
+  const one = async (sql: string, binds: unknown[] = []) => {
+    const row = await c.env.DB.prepare(sql)
+      .bind(...binds)
+      .first<{ n: number }>();
+    return row?.n ?? 0;
+  };
+  const settings = await getSettings(c.env.DB);
+  return {
+    books_finished_this_year: await one(
+      `SELECT COUNT(*) AS n FROM books WHERE status = 'finished' AND finished_at LIKE ?`,
+      [`${year}-%`],
+    ),
+    books_finished_total: await one(
+      `SELECT COUNT(*) AS n FROM books WHERE status = 'finished'`,
+    ),
+    books_reading: await one(`SELECT COUNT(*) AS n FROM books WHERE status = 'reading'`),
+    books_total: await one(`SELECT COUNT(*) AS n FROM books`),
+    dreams_done: await one(`SELECT COUNT(*) AS n FROM life_items WHERE status = 'done'`),
+    dreams_total: await one(`SELECT COUNT(*) AS n FROM life_items`),
+    dreams_in_progress: await one(
+      `SELECT COUNT(*) AS n FROM life_items WHERE status = 'in_progress'`,
+    ),
+    drawings_count: await one(`SELECT COUNT(*) AS n FROM drawings`),
+    milestones_count: await one(`SELECT COUNT(*) AS n FROM milestones`),
+    demo_mode: settings.demo_mode,
+  };
+}
+
+app.get('/stats', async (c) => c.json({ stats: await computeStats(c) }));
+
+/** One call for the home page: settings, stats and the latest of each list. */
+app.get('/home', async (c) => {
+  const [settings, stats, life, books, drawings, milestones] = await Promise.all([
+    getSettings(c.env.DB),
+    computeStats(c),
+    listRows(c, `SELECT * FROM life_items ORDER BY sort_order ASC, created_at ASC`),
+    listRows(c, `SELECT * FROM books ORDER BY sort_order ASC, created_at ASC`),
+    listRows(
+      c,
+      `SELECT * FROM drawings ORDER BY drawn_date DESC, created_at DESC LIMIT 6`,
+    ),
+    listRows(c, `SELECT * FROM milestones ORDER BY date DESC LIMIT 6`),
+  ]);
+  return c.json({
+    settings,
+    stats,
+    life_items: life.map(mapLifeItem),
+    books: books.map(mapBook),
+    drawings: drawings.map(mapDrawing),
+    milestones: milestones.map(mapMilestone),
+  });
+});
+
+// ------------------------------------------------------------------
+// Auth
+// ------------------------------------------------------------------
+
+async function startSession(c: ApiContext, adminId: string): Promise<void> {
+  const { token } = await createSession(c.env.DB, adminId, {
+    userAgent: c.req.header('user-agent'),
+    ip: clientIp(c),
+  });
+  setCookie(c, SESSION_COOKIE, token, sessionCookieOptions(c.req.url));
+}
+
+app.get('/auth/status', async (c) => {
+  const admin = await getAdmin(c.env.DB);
+  const session = await getSession(c.env.DB, getCookie(c, SESSION_COOKIE));
+  const pending = session
+    ? null
+    : await getPendingLogin(c.env.DB, getCookie(c, PENDING_LOGIN_COOKIE));
+  return c.json({
+    setup_required: admin === null,
+    authenticated: session !== null,
+    admin: session ? { email: session.admin.email } : null,
+    // Password passed, TOTP code still owed. Never a session by itself.
+    totp_pending: pending !== null,
+  });
+});
+
+app.post('/auth/setup', async (c) => {
+  const existing = await getAdmin(c.env.DB);
+  if (existing) {
+    return fail(c, 409, 'already_setup', 'Setup is already complete. Log in instead.');
+  }
+  if (!c.env.SETUP_TOKEN) {
+    return fail(
+      c,
+      503,
+      'setup_token_missing',
+      'SETUP_TOKEN is not set on the Worker. Set it as a secret, then retry setup.',
+    );
+  }
+  const body = (await readJson(c)) as Record<string, unknown> | null;
+  const setupToken = typeof body?.setupToken === 'string' ? body.setupToken : '';
+  const email = body?.email;
+  const password = body?.password;
+  if (!timingSafeEqual(setupToken, c.env.SETUP_TOKEN)) {
+    return fail(c, 403, 'bad_setup_token', 'The setup token does not match.');
+  }
+  if (!isValidEmail(email)) {
+    return fail(c, 400, 'bad_email', 'Enter a valid email address.');
+  }
+  const problem = passwordProblem(password);
+  if (problem) return fail(c, 400, 'bad_password', problem);
+
+  const admin = await createAdmin(c.env.DB, email, password as string);
+  const seed = await seedDemo(c.env.DB, c.env.MEDIA, { settings: true });
+  await startSession(c, admin.id);
+  return c.json(
+    {
+      ok: true,
+      admin: { email: admin.email },
+      seeded_demo: seed.seeded,
+      demo_counts: seed.counts,
+      next_steps: [
+        'Replace the sample name, tagline and bio in Settings.',
+        'Edit or delete the sample life list, books, drawings and milestones.',
+        'When it looks like yours, use Clear demo data in the dashboard.',
+        'Turn on two-factor authentication in Dashboard, Security.',
+        'Delete the SETUP_TOKEN secret from the Worker.',
+      ],
+    },
+    201,
+  );
+});
+
+app.post('/auth/login', async (c) => {
+  const body = (await readJson(c)) as Record<string, unknown> | null;
+  const email = typeof body?.email === 'string' ? normaliseEmail(body.email) : '';
+  const password = typeof body?.password === 'string' ? body.password : '';
+  const ip = clientIp(c);
+
+  const limit = await checkLoginRateLimit(c.env.DB, email, ip);
+  if (limit.locked) {
+    c.header('retry-after', String(limit.retryAfterSeconds));
+    return fail(
+      c,
+      429,
+      'rate_limited',
+      'Too many failed login attempts. Try again later.',
+    );
+  }
+
+  const admin = email ? await getAdminByEmail(c.env.DB, email) : null;
+  const ok = admin !== null && (await checkAdminPassword(admin, password));
+  if (!ok || !admin) {
+    await recordLoginAttempt(c.env.DB, email, ip, false);
+    return fail(c, 401, 'bad_credentials', 'Email or password is incorrect.');
+  }
+  if (totpEnabled(admin)) {
+    // Password alone is not a login. Park a short-lived pending
+    // login and wait for the code; no session cookie is issued yet.
+    const pending = await createPendingLogin(c.env.DB, admin.id, {
+      userAgent: c.req.header('user-agent'),
+      ip,
+    });
+    deleteCookie(c, SESSION_COOKIE, { path: '/' });
+    setCookie(
+      c,
+      PENDING_LOGIN_COOKIE,
+      pending.token,
+      pendingLoginCookieOptions(c.req.url),
+    );
+    return c.json({ ok: true, totp_required: true });
+  }
+  await recordLoginAttempt(c.env.DB, email, ip, true);
+  await startSession(c, admin.id);
+  return c.json({ ok: true, totp_required: false, admin: { email: admin.email } });
+});
+
+/**
+ * Check a presented code against the admin's TOTP secret (with
+ * replay rejection) or, failing that, their recovery codes.
+ * Returns what matched so callers can report it honestly.
+ */
+async function checkSecondFactor(
+  c: ApiContext,
+  admin: AdminUser,
+  code: string,
+): Promise<'totp' | 'recovery' | null> {
+  if (admin.totp_secret) {
+    try {
+      const secret = await unprotectSecret(admin.totp_secret, c.env.TOTP_SECRET_KEY);
+      const counter = await verifyTotp(secret, code);
+      if (counter !== null) {
+        if (admin.totp_last_counter !== null && counter <= admin.totp_last_counter) {
+          return null; // Replay of an already accepted code.
+        }
+        await c.env.DB.prepare(
+          `UPDATE admin_users SET totp_last_counter = ?, updated_at = ? WHERE id = ?`,
+        )
+          .bind(counter, nowIso(), admin.id)
+          .run();
+        return 'totp';
+      }
+    } catch {
+      // Encrypted secret with a missing or wrong key: fall through
+      // to recovery codes so the owner is not locked out.
+      console.error('[auth] Could not read the stored TOTP secret.');
+    }
+  }
+  if (looksLikeRecoveryCode(code)) {
+    const consumed = await consumeRecoveryCode(c.env.DB, admin.id, code);
+    if (consumed) return 'recovery';
+  }
+  return null;
+}
+
+app.post('/auth/login/totp', async (c) => {
+  const token = getCookie(c, PENDING_LOGIN_COOKIE);
+  const pending = await getPendingLogin(c.env.DB, token);
+  if (!pending || !token) {
+    deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/' });
+    return fail(
+      c,
+      401,
+      'no_pending_login',
+      'This login step has expired. Enter your password again.',
+    );
+  }
+  const admin = await getAdmin(c.env.DB);
+  if (!admin || admin.id !== pending.admin_id || !totpEnabled(admin)) {
+    await destroyPendingLogin(c.env.DB, token);
+    deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/' });
+    return fail(c, 401, 'no_pending_login', 'Enter your password again.');
+  }
+  const ip = clientIp(c);
+  const limit = await checkLoginRateLimit(c.env.DB, admin.email, ip);
+  if (limit.locked) {
+    c.header('retry-after', String(limit.retryAfterSeconds));
+    return fail(c, 429, 'rate_limited', 'Too many failed attempts. Try again later.');
+  }
+  const body = (await readJson(c)) as Record<string, unknown> | null;
+  const code = typeof body?.code === 'string' ? body.code : '';
+  const matched = code ? await checkSecondFactor(c, admin, code) : null;
+  if (!matched) {
+    const attempts = await recordPendingLoginFailure(c.env.DB, pending.id);
+    await recordLoginAttempt(c.env.DB, admin.email, ip, false);
+    if (attempts >= PENDING_LOGIN_MAX_ATTEMPTS) {
+      await destroyPendingLogin(c.env.DB, token);
+      deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/' });
+      return fail(
+        c,
+        429,
+        'rate_limited',
+        'Too many wrong codes. Enter your password again.',
+      );
+    }
+    return fail(c, 401, 'bad_code', 'That code is not right. Try the next one.');
+  }
+  await destroyPendingLogin(c.env.DB, token);
+  deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/' });
+  await recordLoginAttempt(c.env.DB, admin.email, ip, true);
+  await startSession(c, admin.id);
+  return c.json({
+    ok: true,
+    admin: { email: admin.email },
+    recovery_code_used: matched === 'recovery',
+    recovery_codes_remaining: await recoveryCodesRemaining(c.env.DB, admin.id),
+  });
+});
+
+app.post('/auth/login/cancel', async (c) => {
+  const token = getCookie(c, PENDING_LOGIN_COOKIE);
+  if (token) await destroyPendingLogin(c.env.DB, token);
+  deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/' });
+  return c.json({ ok: true });
+});
+
+app.post('/auth/logout', async (c) => {
+  const token = getCookie(c, SESSION_COOKIE);
+  if (token) await destroySession(c.env.DB, token);
+  const pendingToken = getCookie(c, PENDING_LOGIN_COOKIE);
+  if (pendingToken) await destroyPendingLogin(c.env.DB, pendingToken);
+  deleteCookie(c, SESSION_COOKIE, { path: '/' });
+  deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/' });
+  return c.json({ ok: true });
+});
+
+app.get('/auth/me', async (c) => {
+  const session = await getSession(c.env.DB, getCookie(c, SESSION_COOKIE));
+  if (!session) return fail(c, 401, 'unauthenticated', 'Log in first.');
+  return c.json({ admin: { email: session.admin.email }, expires_at: session.expires_at });
+});
+
+// ------------------------------------------------------------------
+// Admin (auth required)
+// ------------------------------------------------------------------
+
+app.use('/admin/*', async (c, next) => {
+  const session = await getSession(c.env.DB, getCookie(c, SESSION_COOKIE));
+  if (!session) return fail(c, 401, 'unauthenticated', 'Log in first.');
+  c.set('session', session);
+  await next();
+});
+
+app.post('/admin/change-password', async (c) => {
+  const body = (await readJson(c)) as Record<string, unknown> | null;
+  const current = typeof body?.currentPassword === 'string' ? body.currentPassword : '';
+  const next = body?.newPassword;
+  const problem = passwordProblem(next);
+  if (problem) return fail(c, 400, 'bad_password', problem);
+  const admin = await getAdmin(c.env.DB);
+  if (!admin || !(await checkAdminPassword(admin, current))) {
+    return fail(c, 401, 'bad_credentials', 'Current password is incorrect.');
+  }
+  await setAdminPassword(c.env.DB, admin.id, next as string);
+  await destroyAllSessions(c.env.DB, admin.id);
+  await startSession(c, admin.id);
+  return c.json({ ok: true });
+});
+
+// ------------------------------------------------------------------
+// Security: TOTP enrolment, recovery codes, disable.
+// There is no email recovery. Recovery codes cover a lost phone;
+// README documents the manual D1 reset for everything else.
+// ------------------------------------------------------------------
+
+async function securityState(c: ApiContext, admin: AdminUser) {
+  return {
+    totp_enabled: totpEnabled(admin),
+    totp_pending: Boolean(admin.totp_pending_secret),
+    totp_enabled_at: admin.totp_enabled_at,
+    recovery_codes_remaining: await recoveryCodesRemaining(c.env.DB, admin.id),
+    secret_encrypted: Boolean(admin.totp_secret?.startsWith('enc:v1:')),
+  };
+}
+
+app.get('/admin/security', async (c) => {
+  const admin = await getAdmin(c.env.DB);
+  if (!admin) return fail(c, 404, 'not_found', 'No admin account.');
+  return c.json({ security: await securityState(c, admin) });
+});
+
+app.post('/admin/totp/enrol', async (c) => {
+  const admin = await getAdmin(c.env.DB);
+  if (!admin) return fail(c, 404, 'not_found', 'No admin account.');
+  if (totpEnabled(admin)) {
+    return fail(c, 409, 'totp_already_enabled', 'Two-factor authentication is already on.');
+  }
+  const body = (await readJson(c)) as Record<string, unknown> | null;
+  const password = typeof body?.password === 'string' ? body.password : '';
+  if (!(await checkAdminPassword(admin, password))) {
+    return fail(c, 401, 'bad_credentials', 'Current password is incorrect.');
+  }
+  const secret = generateTotpSecret();
+  await c.env.DB.prepare(
+    `UPDATE admin_users SET totp_pending_secret = ?, updated_at = ? WHERE id = ?`,
+  )
+    .bind(await protectSecret(secret, c.env.TOTP_SECRET_KEY), nowIso(), admin.id)
+    .run();
+  const settings = await getSettings(c.env.DB);
+  const issuer = settings.display_name || 'Personal journal';
+  return c.json({
+    secret,
+    secret_formatted: formatSecret(secret),
+    otpauth_url: otpauthUrl({ issuer, account: admin.email, secret }),
+    issuer,
+    account: admin.email,
+  });
+});
+
+app.post('/admin/totp/confirm', async (c) => {
+  const admin = await getAdmin(c.env.DB);
+  if (!admin) return fail(c, 404, 'not_found', 'No admin account.');
+  if (totpEnabled(admin)) {
+    return fail(c, 409, 'totp_already_enabled', 'Two-factor authentication is already on.');
+  }
+  if (!admin.totp_pending_secret) {
+    return fail(c, 400, 'no_pending_enrolment', 'Start enrolment first.');
+  }
+  const body = (await readJson(c)) as Record<string, unknown> | null;
+  const code = typeof body?.code === 'string' ? body.code : '';
+  let secret: string;
+  try {
+    secret = await unprotectSecret(admin.totp_pending_secret, c.env.TOTP_SECRET_KEY);
+  } catch {
+    return fail(
+      c,
+      500,
+      'totp_secret_unreadable',
+      'The pending secret cannot be read. Check TOTP_SECRET_KEY, then enrol again.',
+    );
+  }
+  const counter = await verifyTotp(secret, code);
+  if (counter === null) {
+    return fail(c, 401, 'bad_code', 'That code is not right. Try the next one.');
+  }
+  await c.env.DB.prepare(
+    `UPDATE admin_users
+     SET totp_secret = totp_pending_secret, totp_pending_secret = NULL,
+         totp_enabled = 1, totp_enabled_at = ?, totp_last_counter = ?,
+         updated_at = ?
+     WHERE id = ?`,
+  )
+    .bind(nowIso(), counter, nowIso(), admin.id)
+    .run();
+  const recoveryCodes = await replaceRecoveryCodes(c.env.DB, admin.id);
+  const fresh = await getAdmin(c.env.DB);
+  return c.json({
+    ok: true,
+    // Shown once. Only hashes are stored.
+    recovery_codes: recoveryCodes,
+    security: fresh ? await securityState(c, fresh) : null,
+  });
+});
+
+app.post('/admin/totp/recovery-codes', async (c) => {
+  const admin = await getAdmin(c.env.DB);
+  if (!admin || !totpEnabled(admin)) {
+    return fail(c, 400, 'totp_not_enabled', 'Two-factor authentication is not on.');
+  }
+  const body = (await readJson(c)) as Record<string, unknown> | null;
+  const password = typeof body?.password === 'string' ? body.password : '';
+  const code = typeof body?.code === 'string' ? body.code : '';
+  if (!(await checkAdminPassword(admin, password))) {
+    return fail(c, 401, 'bad_credentials', 'Current password is incorrect.');
+  }
+  const matched = await checkSecondFactor(c, admin, code);
+  if (!matched) {
+    return fail(c, 401, 'bad_code', 'That code is not right. Try the next one.');
+  }
+  const recoveryCodes = await replaceRecoveryCodes(c.env.DB, admin.id);
+  const fresh = await getAdmin(c.env.DB);
+  return c.json({
+    ok: true,
+    recovery_codes: recoveryCodes,
+    security: fresh ? await securityState(c, fresh) : null,
+  });
+});
+
+app.post('/admin/totp/disable', async (c) => {
+  const admin = await getAdmin(c.env.DB);
+  if (!admin || !totpEnabled(admin)) {
+    return fail(c, 400, 'totp_not_enabled', 'Two-factor authentication is not on.');
+  }
+  const body = (await readJson(c)) as Record<string, unknown> | null;
+  const password = typeof body?.password === 'string' ? body.password : '';
+  const code = typeof body?.code === 'string' ? body.code : '';
+  if (!(await checkAdminPassword(admin, password))) {
+    return fail(c, 401, 'bad_credentials', 'Current password is incorrect.');
+  }
+  const matched = await checkSecondFactor(c, admin, code);
+  if (!matched) {
+    return fail(
+      c,
+      401,
+      'bad_code',
+      'Enter a current authenticator code or a recovery code to turn this off.',
+    );
+  }
+  await c.env.DB.prepare(
+    `UPDATE admin_users
+     SET totp_secret = NULL, totp_pending_secret = NULL, totp_enabled = 0,
+         totp_enabled_at = NULL, totp_last_counter = NULL, updated_at = ?
+     WHERE id = ?`,
+  )
+    .bind(nowIso(), admin.id)
+    .run();
+  await deleteRecoveryCodes(c.env.DB, admin.id);
+  // Other sessions may predate the change; keep only this one, fresh.
+  await destroyAllSessions(c.env.DB, admin.id);
+  await startSession(c, admin.id);
+  const fresh = await getAdmin(c.env.DB);
+  return c.json({
+    ok: true,
+    security: fresh ? await securityState(c, fresh) : null,
+  });
+});
+
+app.get('/admin/overview', async (c) => {
+  const [settings, stats, demo, admin] = await Promise.all([
+    getSettings(c.env.DB),
+    computeStats(c),
+    demoCounts(c.env.DB),
+    getAdmin(c.env.DB),
+  ]);
+  return c.json({
+    admin: { email: c.get('session').admin.email },
+    settings,
+    stats,
+    demo,
+    security: admin ? await securityState(c, admin) : null,
+  });
+});
+
+app.put('/admin/settings', async (c) => {
+  const result = validateSettings(await readJson(c));
+  if (!result.ok) {
+    return fail(c, 400, 'validation', 'Some settings are invalid.', result.errors);
+  }
+  const settings = await updateSettings(c.env.DB, result.data);
+  return c.json({ settings });
+});
+
+// Generic CRUD for the four content tables.
+interface CrudConfig<TInput extends object, TOut> {
+  table: string;
+  validate: (input: unknown, partial: boolean) => Validation<TInput>;
+  map: (row: Row) => TOut;
+  /** Convert validated input to column values. */
+  columns: (data: TInput) => Record<string, unknown>;
+}
+
+function registerCrud<TInput extends object, TOut>(
+  path: string,
+  config: CrudConfig<TInput, TOut>,
+) {
+  app.post(`/admin/${path}`, async (c) => {
+    const result = config.validate(await readJson(c), false);
+    if (!result.ok) {
+      return fail(c, 400, 'validation', 'Some fields are invalid.', result.errors);
+    }
+    const columns = config.columns(result.data);
+    const id = newId();
+    const now = nowIso();
+    const names = Object.keys(columns);
+    await c.env.DB.prepare(
+      `INSERT INTO ${config.table} (id, ${names.join(', ')}, is_demo, created_at, updated_at)
+       VALUES (?, ${names.map(() => '?').join(', ')}, 0, ?, ?)`,
+    )
+      .bind(id, ...names.map((name) => columns[name]), now, now)
+      .run();
+    const row = await getRow(c, config.table, id);
+    return c.json({ item: config.map(row!) }, 201);
+  });
+
+  const update = (partial: boolean) => async (c: ApiContext) => {
+    const id = c.req.param('id')!;
+    const existing = await getRow(c, config.table, id);
+    if (!existing) return fail(c, 404, 'not_found', 'No such item.');
+    const result = config.validate(await readJson(c), partial);
+    if (!result.ok) {
+      return fail(c, 400, 'validation', 'Some fields are invalid.', result.errors);
+    }
+    const columns = config.columns(result.data);
+    const names = Object.keys(columns);
+    if (names.length === 0) {
+      return fail(c, 400, 'validation', 'Nothing to update.');
+    }
+    // Editing a demo row makes it the owner's, so clear-demo keeps it.
+    await c.env.DB.prepare(
+      `UPDATE ${config.table}
+       SET ${names.map((name) => `${name} = ?`).join(', ')}, is_demo = 0, updated_at = ?
+       WHERE id = ?`,
+    )
+      .bind(...names.map((name) => columns[name]), nowIso(), id)
+      .run();
+    const row = await getRow(c, config.table, id);
+    return c.json({ item: config.map(row!) });
+  };
+
+  app.put(`/admin/${path}/:id`, update(false));
+  app.patch(`/admin/${path}/:id`, update(true));
+
+  app.delete(`/admin/${path}/:id`, async (c) => {
+    const id = c.req.param('id');
+    const existing = await getRow(c, config.table, id);
+    if (!existing) return fail(c, 404, 'not_found', 'No such item.');
+    await c.env.DB.prepare(`DELETE FROM ${config.table} WHERE id = ?`).bind(id).run();
+    return c.json({ ok: true });
+  });
+}
+
+registerCrud('life-items', {
+  table: 'life_items',
+  validate: validateLifeItem,
+  map: mapLifeItem,
+  columns: (data) => {
+    const out: Record<string, unknown> = { ...data };
+    if (data.ladder !== undefined) out.ladder = JSON.stringify(data.ladder);
+    return out;
+  },
+});
+
+registerCrud('books', {
+  table: 'books',
+  validate: validateBook,
+  map: mapBook,
+  columns: (data) => ({
+    ...data,
+    ...(data.favourite !== undefined ? { favourite: data.favourite ? 1 : 0 } : {}),
+  }),
+});
+
+registerCrud('drawings', {
+  table: 'drawings',
+  validate: validateDrawing,
+  map: mapDrawing,
+  columns: (data) => ({ ...data }),
+});
+
+registerCrud('milestones', {
+  table: 'milestones',
+  validate: validateMilestone,
+  map: mapMilestone,
+  columns: (data) => ({ ...data }),
+});
+
+// ------------------------------------------------------------------
+// Uploads and demo controls
+// ------------------------------------------------------------------
+
+app.post('/admin/upload', async (c) => {
+  if (!c.env.MEDIA) {
+    return fail(c, 503, 'media_missing', 'R2 binding MEDIA is not configured.');
+  }
+  let form: FormData;
+  try {
+    form = await c.req.formData();
+  } catch {
+    return fail(c, 400, 'bad_upload', 'Expected multipart form data with a file field.');
+  }
+  const file = form.get('file');
+  if (!(file instanceof File)) {
+    return fail(c, 400, 'bad_upload', 'Attach the image as the "file" field.');
+  }
+  const folderValue = form.get('folder');
+  const folder: UploadFolder = (UPLOAD_FOLDERS as readonly string[]).includes(
+    String(folderValue),
+  )
+    ? (folderValue as UploadFolder)
+    : 'misc';
+
+  if (!isSupportedImageType(file.type)) {
+    return fail(
+      c,
+      415,
+      'bad_image_type',
+      'Only JPEG, PNG, WebP, GIF, AVIF and SVG images are allowed.',
+    );
+  }
+  if (file.size === 0) return fail(c, 400, 'bad_upload', 'The file is empty.');
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return fail(c, 413, 'too_large', 'Images can be at most 10 MB.');
+  }
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const problem = sniffImageProblem(bytes, file.type);
+  if (problem) return fail(c, 415, 'bad_image_type', problem);
+
+  const key = makeImageKey(folder, file.type);
+  await c.env.MEDIA.put(key, bytes, {
+    httpMetadata: { contentType: file.type },
+  });
+  return c.json(
+    { key, url: mediaUrl(key), content_type: file.type, size: file.size },
+    201,
+  );
+});
+
+app.post('/admin/media/delete', async (c) => {
+  if (!c.env.MEDIA) {
+    return fail(c, 503, 'media_missing', 'R2 binding MEDIA is not configured.');
+  }
+  const body = (await readJson(c)) as Record<string, unknown> | null;
+  const key = typeof body?.key === 'string' ? body.key : '';
+  if (!key || key.includes('..') || key.startsWith('/')) {
+    return fail(c, 400, 'bad_key', 'Provide the image key to delete.');
+  }
+  await c.env.MEDIA.delete(key);
+  return c.json({ ok: true });
+});
+
+app.get('/admin/demo', async (c) => c.json({ demo: await demoCounts(c.env.DB) }));
+
+app.post('/admin/demo/clear', async (c) => {
+  const body = (await readJson(c)) as Record<string, unknown> | null;
+  if (body?.confirm !== 'CLEAR DEMO') {
+    return fail(
+      c,
+      400,
+      'confirm_required',
+      'Send {"confirm": "CLEAR DEMO"} to remove demo content. Your own entries are kept.',
+    );
+  }
+  const counts = await clearDemo(c.env.DB, c.env.MEDIA);
+  return c.json({
+    ok: true,
+    demo: counts,
+    settings: await getSettings(c.env.DB),
+    stats: await computeStats(c),
+  });
+});
+
+app.post('/admin/demo/reseed', async (c) => {
+  const body = (await readJson(c)) as Record<string, unknown> | null;
+  const settings = await getSettings(c.env.DB);
+  // Restore demo settings only when asked, or while still in demo
+  // mode, so reseeding never overwrites the owner's own words.
+  const withSettings = body?.settings === true || settings.demo_mode;
+  const result = await seedDemo(c.env.DB, c.env.MEDIA, { settings: withSettings });
+  return c.json({
+    ok: true,
+    seeded: result.seeded,
+    demo: result.counts,
+    settings: await getSettings(c.env.DB),
+  });
+});

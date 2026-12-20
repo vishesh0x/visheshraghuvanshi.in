@@ -1,0 +1,217 @@
+---
+import '@fontsource-variable/fraunces/full.css';
+import '@fontsource-variable/newsreader/opsz.css';
+import '@fontsource-variable/newsreader/opsz-italic.css';
+import '@fontsource-variable/instrument-sans/index.css';
+import '@fontsource/caveat/500.css';
+import '@fontsource/caveat/600.css';
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+import type { AuthStatus } from '../lib/site';
+import type { SiteSettings } from '../lib/types';
+
+interface Props {
+  title: string;
+  description?: string;
+  settings: SiteSettings;
+  auth: AuthStatus;
+  active?: string;
+  /** Absolute or root-relative image URL for link previews. */
+  ogImage?: string | null;
+}
+const { title, description, settings, auth, active = '', ogImage } = Astro.props;
+const year = new Date().getFullYear();
+const pageTitle =
+  title === settings.site_title ? title : `${title} · ${settings.site_title}`;
+
+const NAV = [
+  { key: 'now', href: '/now', label: 'Now', icon: 'sun' },
+  { key: 'life', href: '/life-list', label: 'Life list', icon: 'flag' },
+  { key: 'books', href: '/bookshelf', label: 'Bookshelf', icon: 'book' },
+  { key: 'sketch', href: '/sketchbook', label: 'Sketchbook', icon: 'pencil' },
+  { key: 'milestones', href: '/milestones', label: 'Milestones', icon: 'path' },
+  { key: 'stats', href: '/dashboard', label: 'Stats', icon: 'chart' },
+];
+const BOTTOM_NAV = NAV.slice(0, 5);
+const underline =
+  '<svg class="nav-underline" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 4 C 30 1.5, 65 5, 99 2.5"/></svg>';
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    {description && <meta name="description" content={description} />}
+    <link rel="canonical" href={Astro.url.href} />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={settings.site_title} />
+    <meta property="og:title" content={pageTitle} />
+    {description && <meta property="og:description" content={description} />}
+    <meta property="og:url" content={Astro.url.href} />
+    {ogImage && <meta property="og:image" content={new URL(ogImage, Astro.url).href} />}
+    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
+    <meta name="theme-color" content="#fbf3df" />
+    <meta name="generator" content={Astro.generator} />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239C2F1D' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M7.4 3.6h10.4c.8 0 1.4.6 1.4 1.4v13.8c0 .8-.6 1.4-1.4 1.4H7.4c-.9-.2-1.6-1-1.6-2V5.6c0-1 .7-1.8 1.6-2Z'/%3E%3Cpath d='M11.6 8.6c2-.2 3.9-.2 5.8.1'/%3E%3Cpath d='M11.6 12.2c1.5-.2 3-.2 4.4.1'/%3E%3C/svg%3E"
+    />
+    <script is:inline>
+      // Theme before paint: stored choice wins, else system preference.
+      document.documentElement.classList.add('js');
+      try {
+        var stored = localStorage.getItem('journal-theme');
+        var theme =
+          stored ||
+          (window.matchMedia('(prefers-color-scheme: dark)').matches
+            ? 'dark'
+            : 'light');
+        document.documentElement.dataset.theme = theme;
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    </script>
+  </head>
+  <body class="has-bottom-bar">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="site-mark" href="/" aria-label={`${settings.display_name}, home`}>
+          <Icon name="notebook" size={26} />
+          <span>{settings.display_name}</span>
+        </a>
+        <nav class="main-nav" aria-label="Journal sections">
+          {
+            NAV.map((item) => (
+              <a
+                class={`nav-link ${active === item.key ? 'active' : ''}`}
+                href={item.href}
+                aria-current={active === item.key ? 'page' : undefined}
+              >
+                <Icon name={item.icon} size={20} />
+                {item.label}
+                <Fragment set:html={underline} />
+              </a>
+            ))
+          }
+        </nav>
+        <div class="topbar-actions" style="margin-left:auto">
+          <button
+            class="icon-button"
+            id="theme-toggle"
+            type="button"
+            aria-label="Switch to dark theme"
+          >
+            <Icon name="theme" size={22} />
+          </button>
+          {
+            auth.setup_required ? (
+              <a class="dashboard-link" href="/setup">
+                <Icon name="key" size={19} />
+                <span class="dashboard-label">Set up</span>
+              </a>
+            ) : auth.authenticated ? (
+              <a class="dashboard-link" href="/admin">
+                <Icon name="key" size={19} />
+                <span class="dashboard-label">Open dashboard</span>
+              </a>
+            ) : (
+              <a class="dashboard-link" href="/login">
+                <Icon name="key" size={19} />
+                <span class="dashboard-label">Dashboard</span>
+              </a>
+            )
+          }
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <span class="footer-name">{settings.display_name}</span>
+        <span class="meta tnum">{year}</span>
+        <nav class="footer-links" aria-label="Elsewhere">
+          {
+            settings.social_links.map((link) => (
+              <a href={link.url} rel="me noopener">
+                {link.label}
+                {!link.url.startsWith('mailto:') && (
+                  <Icon name="arrow-up-right" size={15} />
+                )}
+              </a>
+            ))
+          }
+          <a href="https://visheshraghuvanshi.cv" rel="noopener">
+            visheshraghuvanshi.cv
+            <Icon name="arrow-up-right" size={15} />
+          </a>
+        </nav>
+        {settings.footer_text && <p class="footer-note">{settings.footer_text}</p>}
+      </div>
+    </footer>
+
+    <nav class="bottom-bar" aria-label="Journal sections">
+      {
+        BOTTOM_NAV.map((item) => (
+          <a
+            class={`bottom-link ${active === item.key ? 'active' : ''}`}
+            href={item.href}
+            aria-current={active === item.key ? 'page' : undefined}
+          >
+            <Icon name={item.icon} size={22} />
+            {item.label}
+            <Fragment set:html={underline} />
+          </a>
+        ))
+      }
+    </nav>
+
+    <script is:inline>
+      (function () {
+        var toggle = document.getElementById('theme-toggle');
+        function syncLabel() {
+          var dark = document.documentElement.dataset.theme === 'dark';
+          toggle.setAttribute(
+            'aria-label',
+            dark ? 'Switch to light theme' : 'Switch to dark theme',
+          );
+        }
+        syncLabel();
+        toggle.addEventListener('click', function () {
+          var next =
+            document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          document.documentElement.dataset.theme = next;
+          try {
+            localStorage.setItem('journal-theme', next);
+          } catch (e) {}
+          syncLabel();
+        });
+
+        // Stroke draw-in for section markers and empty states, once.
+        var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var drawables = document.querySelectorAll('.draw-in');
+        if (reduced || !('IntersectionObserver' in window)) {
+          drawables.forEach(function (el) { el.classList.add('inview'); });
+        } else {
+          var observer = new IntersectionObserver(
+            function (entries) {
+              entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                  entry.target.classList.add('inview');
+                  observer.unobserve(entry.target);
+                }
+              });
+            },
+            { threshold: 0.4 },
+          );
+          drawables.forEach(function (el) { observer.observe(el); });
+        }
+      })();
+    </script>
+  </body>
+</html>

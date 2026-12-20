@@ -1,0 +1,57 @@
+# Cloudflare Worker configuration for visheshraghuvanshi.in
+# Docs: https://developers.cloudflare.com/workers/wrangler/configuration/
+#
+# Forking this repo? Change `name`, the D1 `database_name` and the
+# R2 `bucket_name` to your own values, then follow the "Fork it and
+# make it yours" section in README.md.
+
+name = "visheshraghuvanshi-in"
+main = "@astrojs/cloudflare/entrypoints/server"
+
+# Recent compatibility date. On 2026-08-04 or later, Node.js
+# compatibility is enabled by default, so no nodejs_compat flag is
+# needed (adding it is harmless but redundant).
+compatibility_date = "2026-12-01"
+
+# Static assets built by Astro, served by the same Worker.
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+
+[observability]
+enabled = true
+
+# Non-secret configuration. Secrets (SETUP_TOKEN, and the optional
+# TOTP_SECRET_KEY) are set with `wrangler secret put` or in the
+# dashboard, never here. There is no email service to configure:
+# account recovery is TOTP recovery codes, or the manual D1 reset
+# in README "Locked out".
+[vars]
+# "on" enables /cdn-cgi/image/ transformation URLs for uploaded
+# images. Requires Image Transformations to be enabled for the zone
+# (Cloudflare dashboard > Images > Transformations). Set to "off" to
+# always serve originals from R2, for example on workers.dev.
+IMAGE_TRANSFORMS = "on"
+# Optional secret, set with `wrangler secret put TOTP_SECRET_KEY`
+# (never as a var here): when present before two-factor enrolment,
+# the TOTP secret stored in D1 is encrypted with a key derived from
+# it. Set it once and keep it. See README "Two-factor authentication".
+
+# D1 database (all content, settings, admin, sessions).
+# Create it with:  wrangler d1 create visheshraghuvanshi-in
+# then paste the printed database_id below. Alternatively delete the
+# database_id line and Wrangler auto-provisions the database on the
+# first `wrangler deploy`. The app also creates its tables on first
+# run, so a fresh empty database works without running migrations.
+[[d1_databases]]
+binding = "DB"
+database_name = "visheshraghuvanshi-in"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# R2 bucket (uploaded images: drawings, book covers, proof photos).
+# Create it with:  wrangler r2 bucket create visheshraghuvanshi-in-media
+# R2 buckets are referenced by name, so there is no id to paste.
+[[r2_buckets]]
+binding = "MEDIA"
+bucket_name = "visheshraghuvanshi-in-media"

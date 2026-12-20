@@ -1,0 +1,161 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import SectionHead from '../components/SectionHead.astro';
+import EmptyState from '../components/EmptyState.astro';
+import { formatDateShort, getAuthStatus, getList, getSettings, hasDemo, img } from '../lib/site';
+import type { Drawing } from '../lib/types';
+
+export const prerender = false;
+
+const [settings, auth, drawings] = await Promise.all([
+  getSettings(Astro.request),
+  getAuthStatus(Astro.request),
+  getList<Drawing>('/drawings', Astro.request),
+]);
+---
+
+<Base title="Sketchbook" description="Drawings taped up as they come, newest first." settings={settings} auth={auth} active="sketch">
+  <div class="container">
+    <SectionHead
+      icon="pencil"
+      title="Sketchbook"
+      lede="Drawings taped up as they come. Click one to see it large."
+      demo={hasDemo(drawings)}
+      loggedIn={auth.authenticated}
+    />
+
+    {
+      drawings.length === 0 ? (
+        <EmptyState
+          icon="taped"
+          title="No sketches yet."
+          text="Drawings will be taped up here."
+          aside="first page is the hardest"
+          actionHref={auth.authenticated ? '/admin/drawings' : undefined}
+          actionLabel="Add a sketch"
+        />
+      ) : (
+        <div class="sketch-grid">
+          {drawings.map((drawing, index) => {
+            const thumb = img(drawing.image_key, 720, Astro.request);
+            const large = img(drawing.image_key, 1600, Astro.request);
+            return (
+              <figure class="sketch rise" style={`--d:${Math.min(index, 6) * 40}ms`}>
+                <button
+                  class="sketch-open"
+                  type="button"
+                  data-sketch
+                  data-title={drawing.title || 'Untitled sketch'}
+                  data-note={drawing.note}
+                  data-date={drawing.drawn_date ? formatDateShort(drawing.drawn_date) : ''}
+                  data-large={large ?? ''}
+                  aria-label={`Open ${drawing.title || 'sketch'} large`}
+                >
+                  <span class="print" style="display:block">
+                    <span class="tape" aria-hidden="true" />
+                    {thumb ? (
+                      <img src={thumb} alt={drawing.image_alt || drawing.title || 'Sketch'} loading="lazy" />
+                    ) : (
+                      <span class="missing-image">
+                        <Icon name="pencil" size={32} />
+                        Image missing. The caption below is what remains.
+                      </span>
+                    )}
+                  </span>
+                </button>
+                <figcaption>
+                  <span class="sketch-title">
+                    {drawing.is_demo && (
+                      <span class="demo-dot" title="Demo entry"><span class="sr-only">Demo entry.</span></span>
+                    )}
+                    {drawing.title || 'Untitled sketch'}
+                  </span>
+                  {drawing.drawn_date && <span class="meta">{formatDateShort(drawing.drawn_date)}</span>}
+                  {drawing.note && <span class="sketch-note">{drawing.note}</span>}
+                </figcaption>
+              </figure>
+            );
+          })}
+        </div>
+      )
+    }
+  </div>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Sketch, large">
+    <div class="lightbox-inner">
+      <button class="icon-button lightbox-close" type="button" data-lightbox-close aria-label="Close">
+        <Icon name="x" size={22} />
+      </button>
+      <img id="lightbox-img" src="" alt="" />
+      <div class="lightbox-caption">
+        <span class="sketch-title" id="lightbox-title"></span>
+        <span class="meta" id="lightbox-date"></span>
+        <span class="meta tnum" id="lightbox-count"></span>
+        <span class="lightbox-nav">
+          <button class="icon-button" type="button" data-lightbox-prev aria-label="Previous sketch">
+            <Icon name="chevron-left" size={22} />
+          </button>
+          <button class="icon-button" type="button" data-lightbox-next aria-label="Next sketch">
+            <Icon name="chevron-right" size={22} />
+          </button>
+        </span>
+      </div>
+      <p id="lightbox-note" style="color:var(--ink-soft);margin-top:8px"></p>
+    </div>
+  </dialog>
+
+  <script is:inline>
+    (function () {
+      var dialog = document.getElementById('lightbox');
+      var items = Array.from(document.querySelectorAll('[data-sketch]'));
+      if (!dialog || items.length === 0) return;
+      var img = document.getElementById('lightbox-img');
+      var title = document.getElementById('lightbox-title');
+      var date = document.getElementById('lightbox-date');
+      var note = document.getElementById('lightbox-note');
+      var count = document.getElementById('lightbox-count');
+      var current = 0;
+      var lastFocus = null;
+
+      function show(index) {
+        current = (index + items.length) % items.length;
+        var item = items[current];
+        img.src = item.dataset.large || '';
+        img.alt = item.dataset.title || 'Sketch';
+        title.textContent = item.dataset.title || '';
+        date.textContent = item.dataset.date || '';
+        note.textContent = item.dataset.note || '';
+        count.textContent = current + 1 + ' of ' + items.length;
+      }
+      items.forEach(function (item, index) {
+        item.addEventListener('click', function () {
+          lastFocus = item;
+          show(index);
+          dialog.showModal();
+          dialog.querySelector('[data-lightbox-close]').focus();
+        });
+      });
+      dialog.querySelector('[data-lightbox-close]').addEventListener('click', function () {
+        dialog.close();
+      });
+      dialog.querySelector('[data-lightbox-prev]').addEventListener('click', function () {
+        show(current - 1);
+      });
+      dialog.querySelector('[data-lightbox-next]').addEventListener('click', function () {
+        show(current + 1);
+      });
+      dialog.addEventListener('keydown', function (event) {
+        if (event.key === 'ArrowLeft') show(current - 1);
+        if (event.key === 'ArrowRight') show(current + 1);
+      });
+      dialog.addEventListener('click', function (event) {
+        if (event.target === dialog) dialog.close();
+      });
+      dialog.addEventListener('close', function () {
+        img.src = '';
+        if (lastFocus) lastFocus.focus();
+      });
+    })();
+  </script>
+</Base>

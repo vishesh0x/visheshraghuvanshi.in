@@ -1,0 +1,76 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import EditorShell from '../../components/EditorShell.astro';
+import { getAdminShell } from '../../lib/site';
+
+export const prerender = false;
+const shell = await getAdminShell(Astro.request);
+if (shell.redirect) return Astro.redirect(shell.redirect);
+---
+
+<AdminLayout
+  title="Books"
+  lede="Reading, finished, and want to read. Covers optional; cloth placeholders stand in."
+  active="books"
+  shell={shell}
+>
+  <EditorShell singular="book" plural="books" icon="book" />
+  <script>
+    import { initEditor } from '../../scripts/editor';
+
+    const STATUSES: Record<string, string> = {
+      reading: 'Reading now',
+      finished: 'Finished',
+      want: 'Want to read',
+    };
+
+    initEditor({
+      collection: 'books',
+      singular: 'book',
+      plural: 'books',
+      icon: 'book',
+      defaults: {
+        title: '',
+        author: '',
+        status: 'want',
+        progress_percent: 0,
+        rating: null,
+        note: '',
+        favourite: false,
+        started_at: null,
+        finished_at: null,
+        cover_image_key: null,
+        cover_image_alt: '',
+      },
+      fields: [
+        { name: 'title', label: 'Title', type: 'text', placeholder: 'The book title' },
+        { name: 'author', label: 'Author', type: 'text', half: true, placeholder: 'Who wrote it' },
+        {
+          name: 'status', label: 'Shelf', type: 'select', half: true,
+          options: Object.entries(STATUSES).map(([value, label]) => ({ value, label })),
+        },
+        { name: 'progress_percent', label: 'Reading progress', type: 'range', hint: 'For the book being read. Finished books sit at 100%.' },
+        { name: 'rating', label: 'Rating', type: 'rating' },
+        { name: 'favourite', label: 'Favourite', type: 'checkbox', hint: 'Favourites get a heart on the shelf and their own filter.' },
+        { name: 'started_at', label: 'Started', type: 'date', half: true },
+        { name: 'finished_at', label: 'Finished', type: 'date', half: true },
+        { name: 'note', label: 'Note', type: 'textarea', rows: 3, placeholder: 'One line, or a few, on what it left behind' },
+        { name: 'cover_image_key', label: 'Cover image', type: 'image', folder: 'books', hint: 'Optional. Without one, a clothbound cover is generated from the title.' },
+        {
+          name: 'cover_image_alt', label: 'Cover alt text', type: 'text',
+          placeholder: 'Defaults to the book title if left blank',
+        },
+      ],
+      titleOf: (item) => item.title,
+      subOf: (item) =>
+        `${item.author ? `${item.author} · ` : ''}${STATUSES[item.status] ?? item.status}${item.status === 'reading' ? ` · ${item.progress_percent}%` : ''}${item.rating ? ` · ${item.rating} of 5` : ''}`,
+      chipOf: (item) =>
+        item.favourite
+          ? { label: 'Favourite', className: 'chip-progress' }
+          : item.status === 'finished'
+            ? { label: 'Finished', className: 'chip-done' }
+            : null,
+      thumbOf: (item) => item.cover_image_url,
+    });
+  </script>
+</AdminLayout>

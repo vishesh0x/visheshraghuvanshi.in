@@ -1,0 +1,114 @@
+---
+import AuthShell from '../layouts/AuthShell.astro';
+import Icon from '../components/Icon.astro';
+import { getAuthStatus, getSettings } from '../lib/site';
+
+export const prerender = false;
+
+const [settings, auth] = await Promise.all([
+  getSettings(Astro.request),
+  getAuthStatus(Astro.request),
+]);
+if (!auth.setup_required) {
+  return Astro.redirect(auth.authenticated ? '/admin' : '/login');
+}
+---
+
+<AuthShell
+  title="First-run setup"
+  lede="Create the one admin account. You need the SETUP_TOKEN secret set on the Worker. Demo content is seeded so every page works at once; replace it all from the dashboard."
+  icon="notebook"
+  settings={settings}
+  auth={auth}
+>
+  <div class="form-message" data-setup-message role="alert"></div>
+
+  <form data-setup-form novalidate>
+    <div class="field">
+      <label for="token">Setup token</label>
+      <input id="token" name="setupToken" type="password" autocomplete="off" required />
+      <p class="hint">The SETUP_TOKEN secret. Delete it from the Worker after setup.</p>
+    </div>
+    <div class="field">
+      <label for="email">Admin email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required />
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="new-password" required />
+      <p class="hint">At least 10 characters. There is no email reset, so keep it somewhere safe.</p>
+    </div>
+    <button class="btn btn-primary" type="submit" data-setup-button>
+      <Icon name="notebook" size={18} /> Create admin and seed demo content
+    </button>
+  </form>
+
+  <div data-walkthrough hidden>
+    <h2 style="font-size:1.5rem;margin-bottom:16px">Make it yours</h2>
+    <ol class="auth-steps" data-next-steps></ol>
+    <p style="display:flex;gap:10px;flex-wrap:wrap">
+      <a class="btn btn-primary" href="/admin">
+        <Icon name="compass" size={18} /> Open the dashboard
+      </a>
+      <a class="btn btn-quiet" href="/">
+        <Icon name="eye" size={18} /> See the site first
+      </a>
+    </p>
+    <p class="hand" style="color:var(--ochre);font-size:1.25rem;margin-top:20px">
+      demo entries everywhere, all replaceable
+    </p>
+  </div>
+
+  <script>
+    import {
+      api,
+      clearFormMessage,
+      escapeHtml,
+      markSaved,
+      setSaving,
+      showFormError,
+      showFormSuccess,
+    } from '../scripts/api';
+    import { icon } from '../scripts/icons';
+
+    const message = document.querySelector<HTMLElement>('[data-setup-message]')!;
+    const form = document.querySelector<HTMLFormElement>('[data-setup-form]')!;
+    const button = document.querySelector<HTMLButtonElement>('[data-setup-button]')!;
+    const walkthrough = document.querySelector<HTMLElement>('[data-walkthrough]')!;
+    const stepsEl = document.querySelector<HTMLElement>('[data-next-steps]')!;
+    const STEP_ICONS = ['sliders', 'pencil', 'eraser', 'key', 'lock'];
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearFormMessage(message);
+      setSaving(button, true);
+      try {
+        const result = await api('/api/auth/setup', {
+          method: 'POST',
+          body: {
+            setupToken: form.querySelector<HTMLInputElement>('[name="setupToken"]')!.value,
+            email: form.querySelector<HTMLInputElement>('[name="email"]')!.value,
+            password: form.querySelector<HTMLInputElement>('[name="password"]')!.value,
+          },
+        });
+        markSaved(button, 'Admin created');
+        showFormSuccess(
+          message,
+          'Admin created and demo content seeded. You are logged in.',
+        );
+        const steps: string[] = result.next_steps ?? [];
+        stepsEl.innerHTML = steps
+          .map(
+            (step, index) =>
+              `<li>${icon(STEP_ICONS[index] ?? 'check', 21)}<span>${escapeHtml(step)}</span></li>`,
+          )
+          .join('');
+        form.hidden = true;
+        walkthrough.hidden = false;
+      } catch (error) {
+        setSaving(button, false);
+        showFormError(message, error);
+      }
+    });
+  </script>
+</AuthShell>

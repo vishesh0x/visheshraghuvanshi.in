@@ -1,0 +1,30 @@
+---
+import { clothColour } from '../lib/site';
+import type { Book } from '../lib/types';
+
+/**
+ * A book cover: the uploaded image when there is one, otherwise a
+ * clothbound placeholder in one of six fixed cloth colours chosen by
+ * hashing the title (brief section 4). Never a gradient blob.
+ */
+interface Props {
+  book: Book;
+  coverUrl: string | null;
+}
+const { book, coverUrl } = Astro.props;
+---
+
+<div class="book-cover">
+  {
+    coverUrl ? (
+      <img src={coverUrl} alt={book.cover_image_alt || `Cover of ${book.title}`} loading="lazy" />
+    ) : (
+      <div class="cloth-cover" style={`background:${clothColour(book.title)}`} aria-hidden="true">
+        <div class="cloth-frame">
+          <span class="cloth-title">{book.title.replace(/^Sample Book:\s*/i, '')}</span>
+          {book.author && <span class="cloth-author">{book.author}</span>}
+        </div>
+      </div>
+    )
+  }
+</div>

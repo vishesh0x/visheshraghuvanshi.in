@@ -1,0 +1,128 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import Stars from '../../components/Stars.astro';
+import BookCover from '../../components/BookCover.astro';
+import {
+  BOOK_STATUS_LABELS,
+  formatDate,
+  getAuthStatus,
+  getItem,
+  getList,
+  getSettings,
+  img,
+} from '../../lib/site';
+import type { Book } from '../../lib/types';
+
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+const [settings, auth, book, books] = await Promise.all([
+  getSettings(Astro.request),
+  getAuthStatus(Astro.request),
+  getItem<Book>(`/books/${encodeURIComponent(id)}`, Astro.request),
+  getList<Book>('/books', Astro.request),
+]);
+if (!book) Astro.response.status = 404;
+const index = book ? books.findIndex((entry) => entry.id === book.id) : -1;
+const prev = index > 0 ? books[index - 1] : null;
+const next = index >= 0 && index < books.length - 1 ? books[index + 1] : null;
+const coverUrl = book ? img(book.cover_image_key, 720, Astro.request) : null;
+const description = book
+  ? book.note || `${BOOK_STATUS_LABELS[book.status]}${book.author ? `, by ${book.author}` : ''}.`
+  : 'This book is not on the shelf.';
+---
+
+<Base
+  title={book ? book.title : 'Book not found'}
+  description={description}
+  settings={settings}
+  auth={auth}
+  active="books"
+  ogImage={coverUrl}
+>
+  <div class="container">
+    {
+      !book ? (
+        <EmptyState
+          icon="shelf"
+          title="This book is not on the shelf."
+          text="The link may be old, or the entry may have been demo data that got cleared."
+          aside="check the other shelves"
+          actionHref="/bookshelf"
+          actionLabel="Back to the bookshelf"
+        />
+      ) : (
+        <article>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <Icon name="chevron-right" size={16} />
+            <a href="/bookshelf">Bookshelf</a>
+            <Icon name="chevron-right" size={16} />
+            <span aria-current="page">{book.title}</span>
+          </nav>
+
+          <div class="reading-feature rise" style="margin-top:40px">
+            <BookCover book={book} coverUrl={coverUrl} />
+            <div>
+              <header class="detail-head" style="padding-top:0">
+                <h1>
+                  {book.is_demo && (
+                    <span class="demo-dot" title="Demo entry">
+                      <span class="sr-only">Demo entry.</span>
+                    </span>
+                  )}
+                  {book.title}
+                </h1>
+                {book.author && <p class="lede" style="font-style:italic">by {book.author}</p>}
+                <p class="detail-meta">
+                  <span class={`chip ${book.status === 'finished' ? 'chip-done' : book.status === 'reading' ? 'chip-progress' : ''}`}>
+                    {BOOK_STATUS_LABELS[book.status]}
+                  </span>
+                  {book.favourite && (
+                    <span class="fav-mark"><Icon name="heart" size={16} /> Favourite</span>
+                  )}
+                  <Stars rating={book.rating} />
+                </p>
+              </header>
+
+              {book.status === 'reading' && (
+                <>
+                  <div class="progress-line" style="max-width:420px" role="img" aria-label={`${book.progress_percent} percent read`}>
+                    <span style={`width:${book.progress_percent}%`} />
+                  </div>
+                  <p class="meta tnum">{book.progress_percent}% read</p>
+                </>
+              )}
+              <p class="meta" style="margin-top:16px">
+                {book.started_at && `Started ${formatDate(book.started_at)}`}
+                {book.started_at && book.finished_at && ' · '}
+                {book.finished_at && `Finished ${formatDate(book.finished_at)}`}
+              </p>
+              {book.note && (
+                <section class="detail-section" aria-labelledby="book-note-heading">
+                  <h2 id="book-note-heading"><Icon name="notebook" size={24} /> Note</h2>
+                  {book.note.split(/\n\s*\n/).map((paragraph) => <p>{paragraph}</p>)}
+                </section>
+              )}
+            </div>
+          </div>
+
+          <nav class="detail-nav" aria-label="More books">
+            {prev ? (
+              <a href={`/bookshelf/${prev.id}`}><Icon name="chevron-left" size={19} /> {prev.title}</a>
+            ) : (
+              <a href="/bookshelf"><Icon name="chevron-left" size={19} /> All books</a>
+            )}
+            {next && (
+              <a class="detail-nav-next" href={`/bookshelf/${next.id}`}>
+                {next.title} <Icon name="chevron-right" size={19} />
+              </a>
+            )}
+          </nav>
+        </article>
+      )
+    }
+  </div>
+</Base>

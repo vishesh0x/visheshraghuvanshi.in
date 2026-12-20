@@ -1,0 +1,36 @@
+---
+/**
+ * Hand drawn line icon from the one shared set in
+ * src/lib/icon-paths.ts. 24px viewBox, stroke 1.9, round caps,
+ * currentColor. Named parts are animated from global.css on hover,
+ * focus, active state or entry. Decorative by default: aria-hidden,
+ * and state is always also written in text next to the icon.
+ */
+import { ICON_PATHS, ICON_STROKE } from '../lib/icon-paths';
+
+interface Props {
+  name: string;
+  size?: number;
+  class?: string;
+  label?: string;
+}
+const { name, size = 24, class: className = '', label } = Astro.props;
+const body = ICON_PATHS[name] ?? ICON_PATHS.notebook;
+---
+
+<svg
+  class={`icon icon-${name} ${className}`}
+  width={size}
+  height={size}
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width={ICON_STROKE}
+  stroke-linecap="round"
+  stroke-linejoin="round"
+  role={label ? 'img' : undefined}
+  aria-label={label}
+  aria-hidden={label ? undefined : 'true'}
+  focusable="false"
+  set:html={body}
+/>

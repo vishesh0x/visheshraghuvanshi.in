@@ -1,0 +1,204 @@
+---
+import Base from '../../layouts/Base.astro';
+import Icon from '../../components/Icon.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import DemoNote from '../../components/DemoNote.astro';
+import {
+  HORIZON_LABELS,
+  LIFE_STATUS_LABELS,
+  formatDate,
+  getAuthStatus,
+  getItem,
+  getList,
+  getSettings,
+  img,
+  imgSrcset,
+} from '../../lib/site';
+import type { LifeItem } from '../../lib/types';
+
+export const prerender = false;
+
+const id = Astro.params.id ?? '';
+const [settings, auth, item, items] = await Promise.all([
+  getSettings(Astro.request),
+  getAuthStatus(Astro.request),
+  getItem<LifeItem>(`/life-items/${encodeURIComponent(id)}`, Astro.request),
+  getList<LifeItem>('/life-items', Astro.request),
+]);
+if (!item) Astro.response.status = 404;
+
+const index = item ? items.findIndex((entry) => entry.id === item.id) : -1;
+const prev = index > 0 ? items[index - 1] : null;
+const next = index >= 0 && index < items.length - 1 ? items[index + 1] : null;
+const coverUrl = item ? img(item.cover_image_key, 960, Astro.request) : null;
+const proofUrl = item ? img(item.proof_image_key, 960, Astro.request) : null;
+const nextRungIndex = item ? item.ladder.findIndex((step) => !step.done) : -1;
+const planParagraphs = item
+  ? item.plan_notes.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean)
+  : [];
+const description = item
+  ? (item.status === 'done' && item.proof_note) ||
+    item.next_rung ||
+    item.plan_notes.slice(0, 160) ||
+    `${LIFE_STATUS_LABELS[item.status]}, ${HORIZON_LABELS[item.horizon].toLowerCase()}.`
+  : 'This dream is not in the journal.';
+---
+
+<Base
+  title={item ? item.title : 'Dream not found'}
+  description={description}
+  settings={settings}
+  auth={auth}
+  active="life"
+  ogImage={coverUrl ?? proofUrl}
+>
+  <div class="container">
+    {
+      !item ? (
+        <EmptyState
+          icon="hill"
+          title="This dream is not in the journal."
+          text="The link may be old, or the entry may have been demo data that got cleared."
+          aside="wrong turn, easily fixed"
+          actionHref="/life-list"
+          actionLabel="Back to the life list"
+        />
+      ) : (
+        <article>
+          <nav class="breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Home</a>
+            <Icon name="chevron-right" size={16} />
+            <a href="/life-list">Life list</a>
+            <Icon name="chevron-right" size={16} />
+            <span aria-current="page">{item.title}</span>
+          </nav>
+
+          <div class={`detail-grid ${coverUrl ? 'has-image' : ''}`}>
+            <div>
+              <header class="detail-head" style="padding-top:0">
+                <div class="section-icon">
+                  <Icon name="flag" size={40} class="draw-in" />
+                </div>
+                <h1>
+                  {item.is_demo && (
+                    <span class="demo-dot" title="Demo entry">
+                      <span class="sr-only">Demo entry.</span>
+                    </span>
+                  )}
+                  {item.title}
+                </h1>
+                <p class="detail-meta">
+                  <span class={`chip ${item.status === 'done' ? 'chip-done' : item.status === 'in_progress' ? 'chip-progress' : ''}`}>
+                    {LIFE_STATUS_LABELS[item.status]}
+                  </span>
+                  <span class="chip">{HORIZON_LABELS[item.horizon]}</span>
+                  {item.target_date && item.status !== 'done' && (
+                    <span class="meta">Target {formatDate(item.target_date)}</span>
+                  )}
+                  {item.status === 'done' && item.done_date && (
+                    <span class="done-date">Done {formatDate(item.done_date)}</span>
+                  )}
+                </p>
+                {item.is_demo && <DemoNote show={true} loggedIn={auth.authenticated} />}
+              </header>
+
+              {item.status !== 'done' && item.next_rung && (
+                <div class="detail-next rise">
+                  <Icon name="arrow-right" size={22} />
+                  <p>
+                    <span class="next-label">Next rung</span>
+                    <span class="next-text">{item.next_rung}</span>
+                  </p>
+                </div>
+              )}
+
+              {item.ladder.length > 0 && (
+                <section class="detail-section" aria-labelledby="ladder-heading">
+                  <h2 id="ladder-heading">
+                    <Icon name="path" size={24} /> The ladder
+                  </h2>
+                  <ol class="ladder" aria-label={`Ladder for ${item.title}`}>
+                    {item.ladder.map((step, stepIndex) => (
+                      <li class={step.done ? 'rung-done' : stepIndex === nextRungIndex ? 'rung-next' : ''}>
+                        {step.label}
+                        {step.done && <span class="sr-only"> (done)</span>}
+                        {!step.done && stepIndex === nextRungIndex && <span class="meta"> · next</span>}
+                      </li>
+                    ))}
+                  </ol>
+                </section>
+              )}
+
+              {planParagraphs.length > 0 && (
+                <section class="detail-section" aria-labelledby="plan-heading">
+                  <h2 id="plan-heading">
+                    <Icon name="notebook" size={24} /> Plan notes
+                  </h2>
+                  {planParagraphs.map((paragraph) => <p>{paragraph}</p>)}
+                </section>
+              )}
+            </div>
+
+            {coverUrl && (
+              <figure class="detail-print rise">
+                <span class="tape" aria-hidden="true" />
+                <img
+                  src={coverUrl}
+                  srcset={imgSrcset(item.cover_image_key, [480, 720, 960, 1280], Astro.request)}
+                  sizes="(max-width: 860px) 100vw, 520px"
+                  alt={item.cover_image_alt || `Image for ${item.title}`}
+                />
+                <figcaption>{item.is_demo ? 'sample image, replace it in the dashboard' : 'kept for inspiration'}</figcaption>
+              </figure>
+            )}
+          </div>
+
+          {(item.proof_note || proofUrl) && (
+            <section class="detail-section" style="max-width:none" aria-labelledby="proof-heading">
+              <h2 id="proof-heading">
+                <Icon name="check-circle" size={24} /> Proof it happened
+              </h2>
+              <div class={`detail-proof ${proofUrl ? 'has-image' : ''}`}>
+                {proofUrl && (
+                  <figure class="detail-print" style="transform:rotate(-1deg)">
+                    <span class="tape" aria-hidden="true" />
+                    <img
+                      src={proofUrl}
+                      srcset={imgSrcset(item.proof_image_key, [480, 720, 960, 1280], Astro.request)}
+                      sizes="(max-width: 860px) 100vw, 480px"
+                      alt={item.proof_image_alt || `Proof for ${item.title}`}
+                      loading="lazy"
+                    />
+                    <figcaption>{item.done_date ? formatDate(item.done_date) : 'done'}</figcaption>
+                  </figure>
+                )}
+                {item.proof_note && (
+                  <div>
+                    {item.proof_note.split(/\n\s*\n/).map((paragraph) => <p>{paragraph}</p>)}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          <nav class="detail-nav" aria-label="More dreams">
+            {prev ? (
+              <a href={`/life-list/${prev.id}`}>
+                <Icon name="chevron-left" size={19} /> {prev.title}
+              </a>
+            ) : (
+              <a href="/life-list">
+                <Icon name="chevron-left" size={19} /> All dreams
+              </a>
+            )}
+            {next && (
+              <a class="detail-nav-next" href={`/life-list/${next.id}`}>
+                {next.title} <Icon name="chevron-right" size={19} />
+              </a>
+            )}
+          </nav>
+        </article>
+      )
+    }
+  </div>
+</Base>

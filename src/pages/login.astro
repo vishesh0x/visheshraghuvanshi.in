@@ -1,0 +1,184 @@
+---
+import AuthShell from '../layouts/AuthShell.astro';
+import Icon from '../components/Icon.astro';
+import { getAuthStatus, getSettings } from '../lib/site';
+
+export const prerender = false;
+
+const [settings, auth] = await Promise.all([
+  getSettings(Astro.request),
+  getAuthStatus(Astro.request),
+]);
+if (auth.setup_required) return Astro.redirect('/setup');
+if (auth.authenticated) return Astro.redirect('/admin');
+const startAtCode = auth.totp_pending;
+---
+
+<AuthShell
+  title="Log in"
+  lede="The dashboard, where the journal gets edited."
+  icon="key"
+  settings={settings}
+  auth={auth}
+>
+  <div class="form-message" data-login-message role="alert"></div>
+
+  <form data-password-step novalidate hidden={startAtCode}>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required />
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" required />
+    </div>
+    <button class="btn btn-primary" type="submit" data-login-button>
+      <Icon name="key" size={18} /> Log in
+    </button>
+  </form>
+
+  <form data-code-step novalidate hidden={!startAtCode}>
+    <p style="color:var(--ink-soft);margin-bottom:20px">
+      Password accepted. Now the 6 digit code from your authenticator app,
+      or one recovery code if the phone is not handy.
+    </p>
+    <div class="field">
+      <label for="code">Authenticator or recovery code</label>
+      <input
+        id="code"
+        name="code"
+        type="text"
+        autocomplete="one-time-code"
+        placeholder="123456"
+        style="font-size:1.25rem;letter-spacing:0.18em"
+      />
+      <p class="hint">Codes change every 30 seconds. Each one works once.</p>
+    </div>
+    <button class="btn btn-primary" type="submit" data-code-button>
+      <Icon name="check" size={18} /> Verify and log in
+    </button>
+    <p class="auth-alt">
+      <button class="btn btn-text" type="button" data-cancel-login>
+        Start again with the password
+      </button>
+    </p>
+  </form>
+
+  <details style="margin-top:28px;border-top:1px solid var(--paper-edge);padding-top:20px">
+    <summary style="font-family:var(--font-ui);font-weight:560;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px">
+      <Icon name="alert" size={18} /> Locked out?
+    </summary>
+    <div style="color:var(--ink-soft);font-size:1rem;margin-top:8px">
+      <p style="margin-bottom:12px">
+        There is no email reset on this site. If two-factor is on and the
+        phone is lost, use one of the recovery codes from enrolment in
+        place of the 6 digit code. Each works once.
+      </p>
+      <p>
+        Forgot the password, or lost the phone and the codes? With access
+        to the Cloudflare account you can clear the admin account in D1
+        and run first-run setup again, keeping all journal content. The
+        exact commands are in the project README under "Locked out", and
+        summarised on the <a href="/forgot-password">recovery page</a>.
+      </p>
+    </div>
+  </details>
+
+  <p class="auth-alt"><a href="/">Back to the journal</a></p>
+
+  <script>
+    import {
+      ApiError,
+      api,
+      clearFormMessage,
+      markSaved,
+      setSaving,
+      showFormError,
+      showFormSuccess,
+    } from '../scripts/api';
+
+    const message = document.querySelector<HTMLElement>('[data-login-message]')!;
+    const passwordStep = document.querySelector<HTMLFormElement>('[data-password-step]')!;
+    const codeStep = document.querySelector<HTMLFormElement>('[data-code-step]')!;
+    const loginButton = document.querySelector<HTMLButtonElement>('[data-login-button]')!;
+    const codeButton = document.querySelector<HTMLButtonElement>('[data-code-button]')!;
+
+    function showCodeStep() {
+      passwordStep.hidden = true;
+      codeStep.hidden = false;
+      document.querySelector<HTMLInputElement>('#code')?.focus();
+    }
+    function showPasswordStep() {
+      codeStep.hidden = true;
+      passwordStep.hidden = false;
+      document.querySelector<HTMLInputElement>('#email')?.focus();
+    }
+
+    passwordStep.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearFormMessage(message);
+      setSaving(loginButton, true);
+      try {
+        const result = await api('/api/auth/login', {
+          method: 'POST',
+          body: {
+            email: passwordStep.querySelector<HTMLInputElement>('[name="email"]')!.value,
+            password: passwordStep.querySelector<HTMLInputElement>('[name="password"]')!.value,
+          },
+        });
+        if (result.totp_required) {
+          setSaving(loginButton, false);
+          showCodeStep();
+        } else {
+          markSaved(loginButton, 'Logged in');
+          window.location.href = '/admin';
+        }
+      } catch (error) {
+        setSaving(loginButton, false);
+        showFormError(message, error);
+      }
+    });
+
+    codeStep.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearFormMessage(message);
+      setSaving(codeButton, true);
+      try {
+        const result = await api('/api/auth/login/totp', {
+          method: 'POST',
+          body: {
+            code: codeStep.querySelector<HTMLInputElement>('[name="code"]')!.value,
+          },
+        });
+        markSaved(codeButton, 'Logged in');
+        if (result.recovery_code_used) {
+          showFormSuccess(
+            message,
+            `Recovery code used. ${result.recovery_codes_remaining} remaining. Generate fresh codes in Dashboard, Security when you can.`,
+          );
+          window.setTimeout(() => {
+            window.location.href = '/admin';
+          }, 1600);
+        } else {
+          window.location.href = '/admin';
+        }
+      } catch (error) {
+        setSaving(codeButton, false);
+        showFormError(message, error);
+        if (error instanceof ApiError && error.code === 'no_pending_login') {
+          showPasswordStep();
+        }
+      }
+    });
+
+    document
+      .querySelector('[data-cancel-login]')
+      ?.addEventListener('click', async () => {
+        try {
+          await api('/api/auth/login/cancel', { method: 'POST', body: {} });
+        } catch {}
+        clearFormMessage(message);
+        showPasswordStep();
+      });
+  </script>
+</AuthShell>

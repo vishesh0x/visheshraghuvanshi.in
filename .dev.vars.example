@@ -1,0 +1,17 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+# In production these are Worker secrets:
+#   wrangler secret put SETUP_TOKEN
+#   wrangler secret put TOTP_SECRET_KEY   (optional, see below)
+
+# Required for the one-time first-run setup at /setup. Pick a long
+# random string. After setup succeeds you can delete this secret.
+SETUP_TOKEN=<redacted>
+
+# Optional. When set before two-factor (TOTP) enrolment, the TOTP
+# secret stored in D1 is AES-GCM encrypted with a key derived from
+# this value, so a leaked database alone does not reveal it. Pick a
+# long random string, set it once, and keep it: changing or removing
+# it after enrolment stops authenticator codes from verifying
+# (recovery codes still work). Without it, the TOTP secret is stored
+# in D1 as plain base32. There is no email recovery either way.
+# TOTP_SECRET_KEY=<redacted>

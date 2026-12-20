@@ -1,0 +1,322 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { getAdminShell, img } from '../../lib/site';
+
+export const prerender = false;
+const shell = await getAdminShell(Astro.request);
+if (shell.redirect) return Astro.redirect(shell.redirect);
+const s = shell.settings;
+const avatarUrl = img(s.avatar_image_key, 320, Astro.request);
+const heroUrl = img(s.hero_image_key, 720, Astro.request);
+const nowUrl = img(s.now_image_key, 720, Astro.request);
+---
+
+<AdminLayout
+  title="Settings"
+  lede="Every word on the public site lives here. Saving a demo value makes it yours, and clear-demo will leave it alone."
+  active="settings"
+  shell={shell}
+>
+  <div class="form-message" data-settings-message role="alert"></div>
+  <form data-settings-form novalidate>
+    <section class="settings-group" aria-labelledby="identity-heading">
+      <h2 id="identity-heading"><Icon name="notebook" size={22} /> Identity</h2>
+      <p class="group-sub">The cover of the journal: name, title, tagline, bio.</p>
+      <div class="field-row">
+        <div class="field">
+          <label for="display_name">Your name</label>
+          <input id="display_name" name="display_name" type="text" value={s.display_name} />
+          <p class="hint">Shown in the top bar, on the cover, and in the footer.</p>
+        </div>
+        <div class="field">
+          <label for="site_title">Site title</label>
+          <input id="site_title" name="site_title" type="text" value={s.site_title} />
+          <p class="hint">The browser tab and search result title.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label for="tagline">Tagline</label>
+        <input id="tagline" name="tagline" type="text" value={s.tagline} />
+        <p class="hint">One italic line under your name on the cover.</p>
+      </div>
+      <div class="field">
+        <label for="bio">Bio</label>
+        <textarea id="bio" name="bio" rows="4">{s.bio}</textarea>
+        <p class="hint">A short paragraph about this place. Shown on the cover and the Now page.</p>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="footer_text">Footer line</label>
+          <input id="footer_text" name="footer_text" type="text" value={s.footer_text} />
+        </div>
+        <div class="field">
+          <label for="birthdate">Birthdate</label>
+          <input id="birthdate" name="birthdate" type="date" value={s.birthdate} />
+          <p class="hint">Optional. Setting it shows the life-in-weeks grid on the Stats page. It is public when set; clear it to hide the grid.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-group" aria-labelledby="now-heading">
+      <h2 id="now-heading"><Icon name="sun" size={22} /> Now entries</h2>
+      <p class="group-sub">The current page. Leave one empty and it simply does not show.</p>
+      <div class="field-row">
+        <div class="field">
+          <label for="now_reading">Reading</label>
+          <input id="now_reading" name="now_reading" type="text" value={s.now_reading} />
+        </div>
+        <div class="field">
+          <label for="now_drawing">Drawing</label>
+          <input id="now_drawing" name="now_drawing" type="text" value={s.now_drawing} />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="now_learning">Learning</label>
+          <input id="now_learning" name="now_learning" type="text" value={s.now_learning} />
+        </div>
+        <div class="field">
+          <label for="now_obsession">Obsessed with</label>
+          <input id="now_obsession" name="now_obsession" type="text" value={s.now_obsession} />
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-group" aria-labelledby="images-heading">
+      <h2 id="images-heading"><Icon name="image" size={22} /> Images</h2>
+      <p class="group-sub">Avatar for the cover byline, hero print for the cover, and an optional photo for the Now page. All optional, each with alt text.</p>
+      <div class="field-row">
+        <div class="field upload-field" data-image-field="avatar_image_key">
+          <span class="field-label">Avatar</span>
+          <label class="drop" data-drop>
+            <Icon name="upload" size={28} />
+            <span>Drop an image here, or click to choose</span>
+            <input type="file" accept="image/*" data-file />
+          </label>
+          <div class={`upload-preview ${avatarUrl ? 'show' : ''}`} data-preview>
+            <span class="print"><span class="tape" aria-hidden="true"></span><img data-preview-img src={avatarUrl ?? undefined} alt="Avatar preview" /></span>
+            <span class="upload-actions">
+              <button class="btn btn-quiet" type="button" data-image-replace><Icon name="refresh" size={17} /> Replace</button>
+              <button class="btn btn-text" type="button" data-image-remove>Remove image</button>
+            </span>
+          </div>
+        </div>
+        <div class="field upload-field" data-image-field="hero_image_key">
+          <span class="field-label">Hero image</span>
+          <label class="drop" data-drop>
+            <Icon name="upload" size={28} />
+            <span>Drop an image here, or click to choose</span>
+            <input type="file" accept="image/*" data-file />
+          </label>
+          <div class={`upload-preview ${heroUrl ? 'show' : ''}`} data-preview>
+            <span class="print"><span class="tape" aria-hidden="true"></span><img data-preview-img src={heroUrl ?? undefined} alt="Hero image preview" /></span>
+            <span class="upload-actions">
+              <button class="btn btn-quiet" type="button" data-image-replace><Icon name="refresh" size={17} /> Replace</button>
+              <button class="btn btn-text" type="button" data-image-remove>Remove image</button>
+            </span>
+          </div>
+        </div>
+        <div class="field upload-field" data-image-field="now_image_key">
+          <span class="field-label">Now page image</span>
+          <label class="drop" data-drop>
+            <Icon name="upload" size={28} />
+            <span>Drop an image here, or click to choose</span>
+            <input type="file" accept="image/*" data-file />
+          </label>
+          <div class={`upload-preview ${nowUrl ? 'show' : ''}`} data-preview>
+            <span class="print"><span class="tape" aria-hidden="true"></span><img data-preview-img src={nowUrl ?? undefined} alt="Now page image preview" /></span>
+            <span class="upload-actions">
+              <button class="btn btn-quiet" type="button" data-image-replace><Icon name="refresh" size={17} /> Replace</button>
+              <button class="btn btn-text" type="button" data-image-remove>Remove image</button>
+            </span>
+          </div>
+        </div>
+      </div>
+      <div class="field-row-3">
+        <div class="field">
+          <label for="avatar_image_alt">Avatar alt text</label>
+          <input id="avatar_image_alt" name="avatar_image_alt" type="text" value={s.avatar_image_alt} placeholder="Describe the avatar" />
+        </div>
+        <div class="field">
+          <label for="hero_image_alt">Hero alt text</label>
+          <input id="hero_image_alt" name="hero_image_alt" type="text" value={s.hero_image_alt} placeholder="Describe the hero image" />
+        </div>
+        <div class="field">
+          <label for="now_image_alt">Now image alt text</label>
+          <input id="now_image_alt" name="now_image_alt" type="text" value={s.now_image_alt} placeholder="Describe the Now image" />
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-group" aria-labelledby="links-heading">
+      <h2 id="links-heading"><Icon name="link" size={22} /> Social links</h2>
+      <p class="group-sub">Footer links. Label plus a full URL starting with https://, http:// or mailto:.</p>
+      <div data-social-rows></div>
+      <button class="btn btn-quiet" type="button" data-social-add>
+        <Icon name="plus" size={17} /> Add a link
+      </button>
+    </section>
+
+    <div class="form-actions">
+      <button class="btn btn-primary" type="submit" data-save-settings>
+        <Icon name="check" size={18} /> Save settings
+      </button>
+      <span class="draft-note" data-settings-note>
+        {s.demo_mode ? 'Demo words are showing. Saving makes them yours.' : ''}
+      </span>
+    </div>
+  </form>
+
+  <script define:vars={{ initial: s }}>
+    window.__initialSettings = initial;
+  </script>
+  <script>
+    import {
+      api,
+      apiUpload,
+      applyValidationErrors,
+      clearFieldErrors,
+      clearFormMessage,
+      escapeHtml,
+      markSaved,
+      setSaving,
+      showFormError,
+      toast,
+    } from '../../scripts/api';
+    import { icon } from '../../scripts/icons';
+
+    const initial = (window as any).__initialSettings;
+    const form = document.querySelector<HTMLFormElement>('[data-settings-form]')!;
+    const message = document.querySelector<HTMLElement>('[data-settings-message]')!;
+    const saveButton = document.querySelector<HTMLButtonElement>('[data-save-settings]')!;
+    const note = document.querySelector<HTMLElement>('[data-settings-note]')!;
+    const imageKeys: Record<string, string> = {
+      avatar_image_key: initial.avatar_image_key ?? '',
+      hero_image_key: initial.hero_image_key ?? '',
+      now_image_key: initial.now_image_key ?? '',
+    };
+
+    // Social link rows.
+    const rowsEl = document.querySelector<HTMLElement>('[data-social-rows]')!;
+    function addSocialRow(label = '', url = '') {
+      const row = document.createElement('div');
+      row.className = 'social-row';
+      row.innerHTML = `
+        <input type="text" data-social-label placeholder="Label, like GitHub" value="${escapeHtml(label)}" aria-label="Link label" />
+        <input type="url" data-social-url placeholder="https://..." value="${escapeHtml(url)}" aria-label="Link URL" />
+        <button class="icon-button" type="button" data-social-remove aria-label="Remove link">${icon('x', 19)}</button>`;
+      row.querySelector('[data-social-remove]')?.addEventListener('click', () => row.remove());
+      rowsEl.appendChild(row);
+    }
+    for (const link of initial.social_links ?? []) addSocialRow(link.label, link.url);
+    document
+      .querySelector('[data-social-add]')
+      ?.addEventListener('click', () => addSocialRow());
+
+    // Avatar, hero and Now image uploads.
+    document.querySelectorAll<HTMLElement>('[data-image-field]').forEach((fieldEl) => {
+      const name = fieldEl.dataset.imageField!;
+      const input = fieldEl.querySelector<HTMLInputElement>('[data-file]')!;
+      const drop = fieldEl.querySelector<HTMLElement>('[data-drop]')!;
+      const preview = fieldEl.querySelector<HTMLElement>('[data-preview]')!;
+      const img = fieldEl.querySelector<HTMLImageElement>('[data-preview-img]')!;
+      const paint = () => {
+        const key = imageKeys[name];
+        if (key) {
+          img.src = `/media/${key.split('/').map(encodeURIComponent).join('/')}`;
+          preview.classList.add('show');
+          drop.style.display = 'none';
+        } else {
+          preview.classList.remove('show');
+          drop.style.display = '';
+        }
+      };
+      paint();
+      const upload = async (file: File) => {
+        try {
+          const result = await apiUpload<{ key: string }>(file, 'site');
+          imageKeys[name] = result.key;
+          paint();
+          toast('Image uploaded. Save settings to keep it.');
+        } catch (error) {
+          showFormError(message, error);
+        }
+      };
+      input.addEventListener('change', async () => {
+        const file = input.files?.[0];
+        if (file) await upload(file);
+        input.value = '';
+      });
+      drop.addEventListener('dragover', (event) => {
+        event.preventDefault();
+        drop.classList.add('dragging');
+      });
+      drop.addEventListener('dragleave', () => drop.classList.remove('dragging'));
+      drop.addEventListener('drop', async (event) => {
+        event.preventDefault();
+        drop.classList.remove('dragging');
+        const file = event.dataTransfer?.files?.[0];
+        if (file) await upload(file);
+      });
+      fieldEl
+        .querySelector('[data-image-replace]')
+        ?.addEventListener('click', () => input.click());
+      fieldEl.querySelector('[data-image-remove]')?.addEventListener('click', () => {
+        imageKeys[name] = '';
+        paint();
+      });
+    });
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearFieldErrors(form);
+      clearFormMessage(message);
+      const value = (name: string) =>
+        form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`)
+          ?.value ?? '';
+      const socialLinks = Array.from(rowsEl.querySelectorAll('.social-row'))
+        .map((row) => ({
+          label: row.querySelector<HTMLInputElement>('[data-social-label]')!.value.trim(),
+          url: row.querySelector<HTMLInputElement>('[data-social-url]')!.value.trim(),
+        }))
+        .filter((link) => link.label || link.url);
+      setSaving(saveButton, true);
+      try {
+        const result = await api('/api/admin/settings', {
+          method: 'PUT',
+          body: {
+            display_name: value('display_name'),
+            site_title: value('site_title'),
+            tagline: value('tagline'),
+            bio: value('bio'),
+            footer_text: value('footer_text'),
+            birthdate: value('birthdate'),
+            now_reading: value('now_reading'),
+            now_drawing: value('now_drawing'),
+            now_learning: value('now_learning'),
+            now_obsession: value('now_obsession'),
+            avatar_image_key: imageKeys.avatar_image_key,
+            avatar_image_alt: value('avatar_image_alt'),
+            hero_image_key: imageKeys.hero_image_key,
+            hero_image_alt: value('hero_image_alt'),
+            now_image_key: imageKeys.now_image_key,
+            now_image_alt: value('now_image_alt'),
+            social_links: socialLinks,
+          },
+        });
+        markSaved(saveButton);
+        note.textContent = initial.demo_mode
+          ? 'Saved. These words are yours now.'
+          : 'Saved.';
+        initial.demo_mode = false;
+        toast('Settings saved.');
+        void result;
+      } catch (error) {
+        setSaving(saveButton, false);
+        applyValidationErrors(form, error);
+        showFormError(message, error);
+      }
+    });
+  </script>
+</AdminLayout>

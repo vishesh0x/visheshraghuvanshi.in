@@ -1,0 +1,110 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import EditorShell from '../../components/EditorShell.astro';
+import { getAdminShell } from '../../lib/site';
+
+export const prerender = false;
+const shell = await getAdminShell(Astro.request);
+if (shell.redirect) return Astro.redirect(shell.redirect);
+---
+
+<AdminLayout
+  title="Life list"
+  lede="Dreams by horizon, each with a ladder of smaller rungs and, when done, proof it happened."
+  active="life"
+  shell={shell}
+>
+  <EditorShell singular="dream" plural="dreams" icon="flag" />
+  <script>
+    import { initEditor } from '../../scripts/editor';
+
+    const HORIZONS: Record<string, string> = {
+      this_year: 'This year',
+      next_years: 'Next few years',
+      lifetime: 'In this lifetime',
+    };
+    const STATUSES: Record<string, string> = {
+      dreaming: 'Dreaming',
+      in_progress: 'In progress',
+      done: 'Done',
+    };
+
+    initEditor({
+      collection: 'life-items',
+      singular: 'dream',
+      plural: 'dreams',
+      icon: 'flag',
+      defaults: {
+        title: '',
+        horizon: 'lifetime',
+        status: 'dreaming',
+        next_rung: '',
+        ladder: [],
+        target_date: null,
+        done_date: null,
+        proof_note: '',
+        plan_notes: '',
+        cover_image_key: null,
+        cover_image_alt: '',
+        proof_image_key: null,
+        proof_image_alt: '',
+      },
+      fields: [
+        { name: 'title', label: 'Dream', type: 'text', placeholder: 'Learn to swim properly' },
+        {
+          name: 'horizon', label: 'Horizon', type: 'select', half: true,
+          options: Object.entries(HORIZONS).map(([value, label]) => ({ value, label })),
+        },
+        {
+          name: 'status', label: 'State', type: 'select', half: true,
+          options: Object.entries(STATUSES).map(([value, label]) => ({ value, label })),
+        },
+        {
+          name: 'next_rung', label: 'Next rung', type: 'text',
+          placeholder: 'The very next small step',
+          hint: 'Shown on the life list while the dream is not done.',
+        },
+        {
+          name: 'ladder', label: 'Ladder', type: 'ladder',
+          hint: 'Smaller steps up to the dream. Tick the rungs already climbed.',
+        },
+        { name: 'target_date', label: 'Target date', type: 'date', half: true },
+        { name: 'done_date', label: 'Done date', type: 'date', half: true, hint: 'Filled with today when you mark it done.' },
+        {
+          name: 'plan_notes', label: 'Plan notes', type: 'textarea', rows: 4,
+          placeholder: 'How you might actually do this, in a few paragraphs',
+          hint: 'Shown on the dream detail page. Blank lines make new paragraphs.',
+        },
+        {
+          name: 'cover_image_key', label: 'Cover or inspiration image', type: 'image', folder: 'life',
+          hint: 'Optional. Shown on the life list and the dream detail page. No image, no placeholder.',
+        },
+        {
+          name: 'cover_image_alt', label: 'Cover image alt text', type: 'text',
+          placeholder: 'Describe the image for screen readers',
+          hint: 'Leave blank only if the image is purely decorative.',
+        },
+        {
+          name: 'proof_note', label: 'Proof note', type: 'textarea', rows: 3,
+          placeholder: 'How it happened, in a few lines',
+          hint: 'Shown with the done item. This is the good part.',
+        },
+        { name: 'proof_image_key', label: 'Proof photo', type: 'image', folder: 'proof', hint: 'Optional. Shown when the dream is done, and on its detail page.' },
+        {
+          name: 'proof_image_alt', label: 'Proof photo alt text', type: 'text',
+          placeholder: 'Describe the photo for screen readers',
+        },
+      ],
+      titleOf: (item) => item.title,
+      subOf: (item) =>
+        `${HORIZONS[item.horizon] ?? item.horizon} · ${STATUSES[item.status] ?? item.status}${item.next_rung ? ` · Next: ${item.next_rung}` : ''}`,
+      chipOf: (item) =>
+        item.status === 'done'
+          ? { label: 'Done', className: 'chip-done' }
+          : item.status === 'in_progress'
+            ? { label: 'In progress', className: 'chip-progress' }
+            : { label: 'Dreaming', className: '' },
+      thumbOf: (item) => item.cover_image_url ?? item.proof_image_url,
+    });
+  </script>
+</AdminLayout>

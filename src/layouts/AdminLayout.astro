@@ -1,0 +1,267 @@
+---
+import '@fontsource-variable/fraunces/full.css';
+import '@fontsource-variable/newsreader/opsz.css';
+import '@fontsource-variable/newsreader/opsz-italic.css';
+import '@fontsource-variable/instrument-sans/index.css';
+import '@fontsource/caveat/500.css';
+import '@fontsource/caveat/600.css';
+import '../styles/global.css';
+import Icon from '../components/Icon.astro';
+import type { AdminShell } from '../lib/site';
+
+interface Props {
+  title: string;
+  lede?: string;
+  active: string;
+  shell: AdminShell;
+}
+const { title, lede, active, shell } = Astro.props;
+const { settings, stats, demo } = shell;
+const demoTotal = demo.life_items + demo.books + demo.drawings + demo.milestones;
+
+const NAV = [
+  { key: 'overview', href: '/admin', label: 'Overview', icon: 'compass', count: null },
+  { key: 'life', href: '/admin/life-list', label: 'Life list', icon: 'flag', count: stats.dreams_total },
+  { key: 'books', href: '/admin/books', label: 'Books', icon: 'book', count: stats.books_total },
+  { key: 'drawings', href: '/admin/drawings', label: 'Drawings', icon: 'pencil', count: stats.drawings_count },
+  { key: 'milestones', href: '/admin/milestones', label: 'Milestones', icon: 'path', count: stats.milestones_count },
+];
+const NAV2 = [
+  { key: 'settings', href: '/admin/settings', label: 'Settings', icon: 'sliders' },
+  { key: 'security', href: '/admin/security', label: 'Security', icon: 'key' },
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{title} · Dashboard · {settings.site_title}</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239C2F1D' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M7.4 3.6h10.4c.8 0 1.4.6 1.4 1.4v13.8c0 .8-.6 1.4-1.4 1.4H7.4c-.9-.2-1.6-1-1.6-2V5.6c0-1 .7-1.8 1.6-2Z'/%3E%3Cpath d='M11.6 8.6c2-.2 3.9-.2 5.8.1'/%3E%3Cpath d='M11.6 12.2c1.5-.2 3-.2 4.4.1'/%3E%3C/svg%3E"
+    />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+      try {
+        var stored = localStorage.getItem('journal-theme');
+        document.documentElement.dataset.theme =
+          stored ||
+          (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      } catch (e) {
+        document.documentElement.dataset.theme = 'light';
+      }
+    </script>
+  </head>
+  <body>
+    <div class="admin-shell">
+      <aside class="admin-sidebar">
+        <a class="site-mark" href="/admin">
+          <Icon name="notebook" size={24} />
+          <span>{settings.display_name}</span>
+        </a>
+        <p class="admin-nav-label">Journal</p>
+        {
+          NAV.map((item) => (
+            <a
+              class={`admin-nav-link ${active === item.key ? 'active' : ''}`}
+              href={item.href}
+              aria-current={active === item.key ? 'page' : undefined}
+            >
+              <Icon name={item.icon} size={20} />
+              {item.label}
+              {item.count !== null && <span class="nav-count">{item.count}</span>}
+            </a>
+          ))
+        }
+        <p class="admin-nav-label">Site</p>
+        {
+          NAV2.map((item) => (
+            <a
+              class={`admin-nav-link ${active === item.key ? 'active' : ''}`}
+              href={item.href}
+              aria-current={active === item.key ? 'page' : undefined}
+            >
+              <Icon name={item.icon} size={20} />
+              {item.label}
+              {item.key === 'security' && shell.security?.totp_enabled && (
+                <span class="chip chip-done" style="margin-left:auto">2FA on</span>
+              )}
+            </a>
+          ))
+        }
+        <div class="admin-sidebar-foot">
+          <a class="admin-nav-link" href="/">
+            <Icon name="eye" size={20} />
+            View site
+          </a>
+          <button class="admin-nav-link" type="button" id="theme-toggle">
+            <Icon name="theme" size={20} />
+            <span id="theme-label">Dark theme</span>
+          </button>
+          <button class="admin-nav-link" type="button" data-logout>
+            <Icon name="logout" size={20} />
+            Log out
+          </button>
+          {shell.auth.admin && <p class="meta" style="margin:12px">{shell.auth.admin.email}</p>}
+        </div>
+      </aside>
+
+      <div>
+        <div class="admin-topbar">
+          <div class="admin-topbar-row">
+            <a class="site-mark" href="/admin">
+              <Icon name="notebook" size={22} />
+              <span>{settings.display_name}</span>
+            </a>
+            <span style="margin-left:auto;display:flex;gap:4px">
+              <button class="icon-button" type="button" id="theme-toggle-mobile" aria-label="Switch theme">
+                <Icon name="theme" size={21} />
+              </button>
+              <a class="icon-button" href="/" aria-label="View site">
+                <Icon name="eye" size={21} />
+              </a>
+              <button class="icon-button" type="button" data-logout aria-label="Log out">
+                <Icon name="logout" size={21} />
+              </button>
+            </span>
+          </div>
+          <nav class="admin-tabs" aria-label="Dashboard">
+            {
+              [...NAV, ...NAV2].map((item) => (
+                <a
+                  class={`admin-nav-link ${active === item.key ? 'active' : ''}`}
+                  href={item.href}
+                  aria-current={active === item.key ? 'page' : undefined}
+                >
+                  <Icon name={item.icon} size={18} />
+                  {item.label}
+                </a>
+              ))
+            }
+          </nav>
+        </div>
+
+        <main class="admin-main">
+          <header class="admin-head rise">
+            <h1>{title}</h1>
+            {lede && <p class="lede">{lede}</p>}
+          </header>
+
+          {
+            demoTotal > 0 && (
+              <div class="demo-bar" data-demo-bar>
+                <Icon name="pencil" size={20} />
+                <span>
+                  <span class="demo-bar-label">Demo data:</span>{' '}
+                  <span class="tnum">{demoTotal} entries</span> still showing on the site.
+                </span>
+                <span class="demo-bar-actions">
+                  <a class="btn btn-quiet" href="/">
+                    <Icon name="eye" size={17} /> View site
+                  </a>
+                  <button
+                    class="btn btn-primary"
+                    type="button"
+                    data-clear-all-demo
+                    data-demo-counts={JSON.stringify(demo)}
+                  >
+                    <Icon name="eraser" size={17} /> Clear all demo data
+                  </button>
+                </span>
+              </div>
+            )
+          }
+
+          <slot />
+        </main>
+      </div>
+    </div>
+
+    <div class="toast" role="status"></div>
+
+    <script>
+      import { api, confirmAction, toast } from '../scripts/api';
+
+      // Theme toggle, both sidebar and mobile buttons.
+      const syncThemeLabel = () => {
+        const dark = document.documentElement.dataset.theme === 'dark';
+        const label = document.getElementById('theme-label');
+        if (label) label.textContent = dark ? 'Light theme' : 'Dark theme';
+      };
+      syncThemeLabel();
+      for (const id of ['theme-toggle', 'theme-toggle-mobile']) {
+        document.getElementById(id)?.addEventListener('click', () => {
+          const next =
+            document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+          document.documentElement.dataset.theme = next;
+          try {
+            localStorage.setItem('journal-theme', next);
+          } catch {}
+          syncThemeLabel();
+        });
+      }
+
+      document.querySelectorAll('[data-logout]').forEach((button) => {
+        button.addEventListener('click', async () => {
+          try {
+            await api('/api/auth/logout', { method: 'POST', body: {} });
+          } catch {}
+          window.location.href = '/login';
+        });
+      });
+
+      // Clear all demo data, from the persistent demo bar.
+      const clearButton = document.querySelector<HTMLButtonElement>(
+        '[data-clear-all-demo]',
+      );
+      clearButton?.addEventListener('click', async () => {
+        const demo = JSON.parse(clearButton.dataset.demoCounts ?? '{}');
+        const done = await confirmAction({
+          title: 'Clear all demo data?',
+          body: 'Untouched demo entries and demo settings are removed. Everything you created or edited is kept. This cannot be undone.',
+          counts: [
+            { label: 'Life list', count: demo.life_items ?? 0 },
+            { label: 'Books', count: demo.books ?? 0 },
+            { label: 'Drawings', count: demo.drawings ?? 0 },
+            { label: 'Milestones', count: demo.milestones ?? 0 },
+          ],
+          confirmLabel: 'Clear demo data',
+          successMessage: 'Demo data cleared. The journal is yours.',
+          action: async () => {
+            await api('/api/admin/demo/clear', {
+              method: 'POST',
+              body: { confirm: 'CLEAR DEMO' },
+            });
+          },
+        });
+        if (done) {
+          toast('Demo data cleared. The journal is yours.');
+          window.setTimeout(() => window.location.reload(), 600);
+        }
+      });
+
+      // Stroke draw-in for empty states and markers.
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const drawables = document.querySelectorAll('.draw-in');
+      if (reduced || !('IntersectionObserver' in window)) {
+        drawables.forEach((el) => el.classList.add('inview'));
+      } else {
+        const observer = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              if (entry.isIntersecting) {
+                entry.target.classList.add('inview');
+                observer.unobserve(entry.target);
+              }
+            });
+          },
+          { threshold: 0.4 },
+        );
+        drawables.forEach((el) => observer.observe(el));
+      }
+    </script>
+  </body>
+</html>

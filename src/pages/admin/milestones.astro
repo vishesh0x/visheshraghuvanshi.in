@@ -1,0 +1,49 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import EditorShell from '../../components/EditorShell.astro';
+import { getAdminShell } from '../../lib/site';
+
+export const prerender = false;
+const shell = await getAdminShell(Astro.request);
+if (shell.redirect) return Astro.redirect(shell.redirect);
+---
+
+<AdminLayout
+  title="Milestones"
+  lede="Dates worth remembering. Category picks the little icon on the timeline."
+  active="milestones"
+  shell={shell}
+>
+  <EditorShell singular="milestone" plural="milestones" icon="path" />
+  <script>
+    import { initEditor } from '../../scripts/editor';
+
+    initEditor({
+      collection: 'milestones',
+      singular: 'milestone',
+      plural: 'milestones',
+      icon: 'path',
+      defaults: { title: '', note: '', date: '', category: '', image_key: null, image_alt: '' },
+      fields: [
+        { name: 'title', label: 'Milestone', type: 'text', placeholder: 'First sketchbook page' },
+        { name: 'date', label: 'Date', type: 'date', half: true },
+        {
+          name: 'category', label: 'Category', type: 'text', half: true,
+          placeholder: 'life, travel, home, book',
+          hint: 'Known categories get their own timeline icon: life, site, drawing, book, travel, home, work, family, health.',
+        },
+        { name: 'note', label: 'Note', type: 'textarea', rows: 3, placeholder: 'Why this date matters' },
+        { name: 'image_key', label: 'Photo', type: 'image', folder: 'milestones', hint: 'Optional. Shown as a taped print on the timeline and the milestone page.' },
+        {
+          name: 'image_alt', label: 'Photo alt text', type: 'text',
+          placeholder: 'Describe the photo for screen readers',
+        },
+      ],
+      titleOf: (item) => item.title,
+      subOf: (item) => `${item.date}${item.category ? ` · ${item.category}` : ''}`,
+      chipOf: (item) =>
+        item.category ? { label: item.category, className: '' } : null,
+      thumbOf: (item) => item.image_url,
+    });
+  </script>
+</AdminLayout>

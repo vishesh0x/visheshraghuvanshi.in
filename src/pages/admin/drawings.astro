@@ -1,0 +1,44 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import EditorShell from '../../components/EditorShell.astro';
+import { getAdminShell } from '../../lib/site';
+
+export const prerender = false;
+const shell = await getAdminShell(Astro.request);
+if (shell.redirect) return Astro.redirect(shell.redirect);
+---
+
+<AdminLayout
+  title="Drawings"
+  lede="The sketchbook. Upload a drawing, give it a caption in your own hand, date it."
+  active="drawings"
+  shell={shell}
+>
+  <EditorShell singular="sketch" plural="sketches" icon="pencil" />
+  <script>
+    import { initEditor } from '../../scripts/editor';
+
+    initEditor({
+      collection: 'drawings',
+      singular: 'sketch',
+      plural: 'sketches',
+      icon: 'pencil',
+      defaults: { title: '', note: '', image_key: null, image_alt: '', drawn_date: null },
+      fields: [
+        { name: 'image_key', label: 'Drawing', type: 'image', folder: 'drawings', hint: 'Stored in R2 and resized on the site.' },
+        { name: 'title', label: 'Caption', type: 'text', placeholder: 'Hands, again', hint: 'Shown under the print in handwriting.' },
+        {
+          name: 'image_alt', label: 'Alt text', type: 'text',
+          placeholder: 'Describe the drawing for screen readers',
+          hint: 'Falls back to the caption if left blank.',
+        },
+        { name: 'drawn_date', label: 'Drawn on', type: 'date', half: true },
+        { name: 'note', label: 'Note', type: 'textarea', rows: 3, placeholder: 'What you were practising, or what went wrong' },
+      ],
+      titleOf: (item) => item.title || 'Untitled sketch',
+      subOf: (item) => item.drawn_date ?? 'No date',
+      chipOf: () => null,
+      thumbOf: (item) => item.image_url,
+    });
+  </script>
+</AdminLayout>

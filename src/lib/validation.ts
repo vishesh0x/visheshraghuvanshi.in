@@ -1,0 +1,447 @@
+/**
+ * Request payload validation for the admin API.
+ *
+ * Each validator takes the raw JSON body and returns either clean
+ * data ready to store or a list of human readable errors. With
+ * `partial: true` (PATCH) missing fields are left alone; otherwise
+ * (POST and PUT) defaults fill the gaps.
+ */
+import type { BookStatus, Horizon, LadderStep, LifeStatus, SocialLink } from './types';
+
+export type Validation<T> =
+  | { ok: true; data: T }
+  | { ok: false; errors: string[] };
+
+type Body = Record<string, unknown>;
+
+function isBody(value: unknown): value is Body {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+class Checker {
+  errors: string[] = [];
+  constructor(
+    private body: Body,
+    private partial: boolean,
+  ) {}
+
+  has(field: string): boolean {
+    return field in this.body && this.body[field] !== undefined;
+  }
+
+  string(
+    field: string,
+    options: { required?: boolean; max?: number; fallback?: string } = {},
+  ): string | undefined {
+    const max = options.max ?? 500;
+    if (!this.has(field)) {
+      if (this.partial) return undefined;
+      if (options.required) this.errors.push(`${field} is required.`);
+      return options.fallback ?? '';
+    }
+    const value = this.body[field];
+    if (value === null && !options.required) return options.fallback ?? '';
+    if (typeof value !== 'string') {
+      this.errors.push(`${field} must be text.`);
+      return undefined;
+    }
+    const trimmed = value.trim();
+    if (options.required && trimmed.length === 0) {
+      this.errors.push(`${field} is required.`);
+    }
+    if (trimmed.length > max) {
+      this.errors.push(`${field} must be at most ${max} characters.`);
+    }
+    return trimmed;
+  }
+
+  /** Nullable YYYY-MM-DD date. Empty string and null both mean none. */
+  date(field: string, options: { required?: boolean } = {}): string | null | undefined {
+    if (!this.has(field)) {
+      if (this.partial) return undefined;
+      if (options.required) this.errors.push(`${field} is required.`);
+      return null;
+    }
+    const value = this.body[field];
+    if (value === null || value === '') {
+      if (options.required) this.errors.push(`${field} is required.`);
+      return null;
+    }
+    if (typeof value !== 'string' || !isValidDateString(value)) {
+      this.errors.push(`${field} must be a date like 2026-12-20.`);
+      return undefined;
+    }
+    return value;
+  }
+
+  enumValue<T extends string>(
+    field: string,
+    allowed: readonly T[],
+    fallback: T,
+  ): T | undefined {
+    if (!this.has(field)) return this.partial ? undefined : fallback;
+    const value = this.body[field];
+    if (typeof value !== 'string' || !(allowed as readonly string[]).includes(value)) {
+      this.errors.push(`${field} must be one of: ${allowed.join(', ')}.`);
+      return undefined;
+    }
+    return value as T;
+  }
+
+  integer(
+    field: string,
+    options: { min: number; max: number; fallback: number | null },
+  ): number | null | undefined {
+    if (!this.has(field)) return this.partial ? undefined : options.fallback;
+    const value = this.body[field];
+    if (value === null) {
+      if (options.fallback === null) return null;
+      this.errors.push(`${field} must be a number.`);
+      return undefined;
+    }
+    if (typeof value !== 'number' || !Number.isInteger(value)) {
+      this.errors.push(`${field} must be a whole number.`);
+      return undefined;
+    }
+    if (value < options.min || value > options.max) {
+      this.errors.push(
+        `${field} must be between ${options.min} and ${options.max}.`,
+      );
+      return undefined;
+    }
+    return value;
+  }
+
+  boolean(field: string, fallback = false): boolean | undefined {
+    if (!this.has(field)) return this.partial ? undefined : fallback;
+    const value = this.body[field];
+    if (typeof value === 'boolean') return value;
+    if (value === 0 || value === 1) return value === 1;
+    this.errors.push(`${field} must be true or false.`);
+    return undefined;
+  }
+
+  /** Nullable R2 object key, as returned by the upload endpoint. */
+  imageKey(field: string): string | null | undefined {
+    if (!this.has(field)) return this.partial ? undefined : null;
+    const value = this.body[field];
+    if (value === null || value === '') return null;
+    if (
+      typeof value !== 'string' ||
+      value.length > 300 ||
+      value.includes('..') ||
+      value.startsWith('/')
+    ) {
+      this.errors.push(`${field} must be an image key from the upload endpoint.`);
+      return undefined;
+    }
+    return value;
+  }
+}
+
+export function isValidDateString(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function finish<T>(checker: Checker, data: T): Validation<T> {
+  return checker.errors.length
+    ? { ok: false, errors: checker.errors }
+    : { ok: true, data };
+}
+
+function guardBody(input: unknown): Body | null {
+  return isBody(input) ? input : null;
+}
+
+const NOT_OBJECT: Validation<never> = {
+  ok: false,
+  errors: ['Request body must be a JSON object.'],
+};
+
+export interface LifeItemInput {
+  title?: string;
+  horizon?: Horizon;
+  status?: LifeStatus;
+  next_rung?: string;
+  ladder?: LadderStep[];
+  target_date?: string | null;
+  done_date?: string | null;
+  proof_note?: string;
+  plan_notes?: string;
+  cover_image_key?: string | null;
+  cover_image_alt?: string;
+  proof_image_key?: string | null;
+  proof_image_alt?: string;
+  sort_order?: number | null;
+}
+
+export function validateLifeItem(
+  input: unknown,
+  partial: boolean,
+): Validation<LifeItemInput> {
+  const body = guardBody(input);
+  if (!body) return NOT_OBJECT;
+  const c = new Checker(body, partial);
+  const data: LifeItemInput = {
+    title: c.string('title', { required: !partial, max: 200 }),
+    horizon: c.enumValue('horizon', ['this_year', 'next_years', 'lifetime'], 'lifetime'),
+    status: c.enumValue('status', ['dreaming', 'in_progress', 'done'], 'dreaming'),
+    next_rung: c.string('next_rung', { max: 300 }),
+    target_date: c.date('target_date'),
+    done_date: c.date('done_date'),
+    proof_note: c.string('proof_note', { max: 2000 }),
+    plan_notes: c.string('plan_notes', { max: 4000 }),
+    cover_image_key: c.imageKey('cover_image_key'),
+    cover_image_alt: c.string('cover_image_alt', { max: 300 }),
+    proof_image_key: c.imageKey('proof_image_key'),
+    proof_image_alt: c.string('proof_image_alt', { max: 300 }),
+    sort_order: c.integer('sort_order', { min: -100000, max: 100000, fallback: 0 }),
+  };
+  if (c.has('ladder')) {
+    data.ladder = validateLadder(body.ladder, c);
+  } else if (!partial) {
+    data.ladder = [];
+  }
+  // Marking something done without a date stamps today, so stats and
+  // the timeline stay truthful without extra dashboard work.
+  if (data.status === 'done' && data.done_date === null && !partial) {
+    data.done_date = new Date().toISOString().slice(0, 10);
+  }
+  return finish(c, stripUndefined(data));
+}
+
+function validateLadder(value: unknown, c: Checker): LadderStep[] | undefined {
+  if (!Array.isArray(value)) {
+    c.errors.push('ladder must be a list of steps.');
+    return undefined;
+  }
+  if (value.length > 50) {
+    c.errors.push('ladder can have at most 50 steps.');
+    return undefined;
+  }
+  const steps: LadderStep[] = [];
+  for (const entry of value) {
+    if (typeof entry === 'string') {
+      const label = entry.trim();
+      if (label) steps.push({ label: label.slice(0, 300), done: false });
+    } else if (isBody(entry) && typeof entry.label === 'string') {
+      const label = entry.label.trim();
+      if (label) {
+        steps.push({ label: label.slice(0, 300), done: entry.done === true });
+      }
+    } else {
+      c.errors.push('Each ladder step needs a label.');
+      return undefined;
+    }
+  }
+  return steps;
+}
+
+export interface BookInput {
+  title?: string;
+  author?: string;
+  status?: BookStatus;
+  progress_percent?: number | null;
+  rating?: number | null;
+  note?: string;
+  favourite?: boolean;
+  started_at?: string | null;
+  finished_at?: string | null;
+  cover_image_key?: string | null;
+  cover_image_alt?: string;
+  sort_order?: number | null;
+}
+
+export function validateBook(input: unknown, partial: boolean): Validation<BookInput> {
+  const body = guardBody(input);
+  if (!body) return NOT_OBJECT;
+  const c = new Checker(body, partial);
+  const data: BookInput = {
+    title: c.string('title', { required: !partial, max: 300 }),
+    author: c.string('author', { max: 200 }),
+    status: c.enumValue('status', ['reading', 'finished', 'want'], 'want'),
+    progress_percent: c.integer('progress_percent', { min: 0, max: 100, fallback: 0 }),
+    rating: c.integer('rating', { min: 1, max: 5, fallback: null }),
+    note: c.string('note', { max: 2000 }),
+    favourite: c.boolean('favourite'),
+    started_at: c.date('started_at'),
+    finished_at: c.date('finished_at'),
+    cover_image_key: c.imageKey('cover_image_key'),
+    cover_image_alt: c.string('cover_image_alt', { max: 300 }),
+    sort_order: c.integer('sort_order', { min: -100000, max: 100000, fallback: 0 }),
+  };
+  if (data.status === 'finished') {
+    if (data.progress_percent === 0 && !partial) data.progress_percent = 100;
+    if (data.finished_at === null && !partial) {
+      data.finished_at = new Date().toISOString().slice(0, 10);
+    }
+  }
+  return finish(c, stripUndefined(data));
+}
+
+export interface DrawingInput {
+  title?: string;
+  note?: string;
+  image_key?: string | null;
+  image_alt?: string;
+  drawn_date?: string | null;
+  sort_order?: number | null;
+}
+
+export function validateDrawing(
+  input: unknown,
+  partial: boolean,
+): Validation<DrawingInput> {
+  const body = guardBody(input);
+  if (!body) return NOT_OBJECT;
+  const c = new Checker(body, partial);
+  const data: DrawingInput = {
+    title: c.string('title', { max: 200 }),
+    note: c.string('note', { max: 2000 }),
+    image_key: c.imageKey('image_key'),
+    image_alt: c.string('image_alt', { max: 300 }),
+    drawn_date: c.date('drawn_date'),
+    sort_order: c.integer('sort_order', { min: -100000, max: 100000, fallback: 0 }),
+  };
+  return finish(c, stripUndefined(data));
+}
+
+export interface MilestoneInput {
+  title?: string;
+  note?: string;
+  date?: string | null;
+  category?: string;
+  image_key?: string | null;
+  image_alt?: string;
+  sort_order?: number | null;
+}
+
+export function validateMilestone(
+  input: unknown,
+  partial: boolean,
+): Validation<MilestoneInput> {
+  const body = guardBody(input);
+  if (!body) return NOT_OBJECT;
+  const c = new Checker(body, partial);
+  const data: MilestoneInput = {
+    title: c.string('title', { required: !partial, max: 200 }),
+    note: c.string('note', { max: 2000 }),
+    date: c.date('date', { required: !partial }),
+    category: c.string('category', { max: 80 }),
+    image_key: c.imageKey('image_key'),
+    image_alt: c.string('image_alt', { max: 300 }),
+    sort_order: c.integer('sort_order', { min: -100000, max: 100000, fallback: 0 }),
+  };
+  return finish(c, stripUndefined(data));
+}
+
+export const SETTING_FIELDS = [
+  'site_title',
+  'display_name',
+  'tagline',
+  'bio',
+  'footer_text',
+  'birthdate',
+  'now_reading',
+  'now_drawing',
+  'now_learning',
+  'now_obsession',
+  'avatar_image_key',
+  'avatar_image_alt',
+  'hero_image_key',
+  'hero_image_alt',
+  'now_image_key',
+  'now_image_alt',
+] as const;
+
+export type SettingsInput = Partial<
+  Record<(typeof SETTING_FIELDS)[number], string>
+> & { social_links?: SocialLink[] };
+
+const SETTING_MAX: Record<string, number> = {
+  site_title: 120,
+  display_name: 120,
+  tagline: 200,
+  bio: 2000,
+  footer_text: 500,
+  now_reading: 300,
+  now_drawing: 300,
+  now_learning: 300,
+  now_obsession: 300,
+  avatar_image_alt: 300,
+  hero_image_alt: 300,
+  now_image_alt: 300,
+};
+
+export function validateSettings(input: unknown): Validation<SettingsInput> {
+  const body = guardBody(input);
+  if (!body) return NOT_OBJECT;
+  const c = new Checker(body, true);
+  const data: SettingsInput = {};
+  for (const field of SETTING_FIELDS) {
+    if (!c.has(field)) continue;
+    if (field === 'birthdate') {
+      const value = c.date('birthdate');
+      if (value !== undefined) data.birthdate = value ?? '';
+    } else if (field.endsWith('_image_key')) {
+      const value = c.imageKey(field);
+      if (value !== undefined) data[field] = value ?? '';
+    } else {
+      const value = c.string(field, { max: SETTING_MAX[field] ?? 500 });
+      if (value !== undefined) data[field] = value;
+    }
+  }
+  if (c.has('social_links')) {
+    const links = validateSocialLinks(body.social_links, c);
+    if (links) data.social_links = links;
+  }
+  const unknown = Object.keys(body).filter(
+    (key) =>
+      !(SETTING_FIELDS as readonly string[]).includes(key) && key !== 'social_links',
+  );
+  if (unknown.length) {
+    c.errors.push(`Unknown settings: ${unknown.join(', ')}.`);
+  }
+  if (Object.keys(data).length === 0 && c.errors.length === 0) {
+    c.errors.push('No settings provided.');
+  }
+  return finish(c, data);
+}
+
+function validateSocialLinks(value: unknown, c: Checker): SocialLink[] | undefined {
+  if (!Array.isArray(value)) {
+    c.errors.push('social_links must be a list of {label, url}.');
+    return undefined;
+  }
+  if (value.length > 12) {
+    c.errors.push('social_links can have at most 12 entries.');
+    return undefined;
+  }
+  const links: SocialLink[] = [];
+  for (const entry of value) {
+    if (
+      !isBody(entry) ||
+      typeof entry.label !== 'string' ||
+      typeof entry.url !== 'string'
+    ) {
+      c.errors.push('Each social link needs a label and a url.');
+      return undefined;
+    }
+    const label = entry.label.trim().slice(0, 60);
+    const url = entry.url.trim();
+    if (!label || !/^(https?:\/\/|mailto:)/i.test(url) || url.length > 500) {
+      c.errors.push('Social link urls must start with https://, http:// or mailto:.');
+      return undefined;
+    }
+    links.push({ label, url });
+  }
+  return links;
+}
+
+function stripUndefined<T extends object>(data: T): T {
+  return Object.fromEntries(
+    Object.entries(data).filter(([, value]) => value !== undefined),
+  ) as T;
+}

@@ -1,0 +1,33 @@
+---
+import Icon from './Icon.astro';
+import DemoNote from './DemoNote.astro';
+
+/**
+ * Section title block: animated icon marker, Fraunces title with the
+ * hand drawn underline stroke, optional lede, optional demo note.
+ */
+interface Props {
+  icon: string;
+  title: string;
+  lede?: string;
+  demo?: boolean;
+  loggedIn?: boolean;
+}
+const { icon, title, lede, demo = false, loggedIn = false } = Astro.props;
+---
+
+<header class="section-head rise">
+  <div class="section-icon">
+    <Icon name={icon} size={40} class="draw-in" />
+  </div>
+  <h1>
+    <span class="underline-stroke draw">
+      {title}
+      <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+        <path pathLength="1" d="M1 5.5 C 25 2.5, 55 7, 99 3.5" />
+      </svg>
+    </span>
+  </h1>
+  {lede && <p class="lede">{lede}</p>}
+  <DemoNote show={demo} loggedIn={loggedIn} />
+</header>

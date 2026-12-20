@@ -1,0 +1,99 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import SectionHead from '../components/SectionHead.astro';
+import EmptyState from '../components/EmptyState.astro';
+import { formatDate, getAuthStatus, getSettings, img, imgSrcset, nowEntries } from '../lib/site';
+
+export const prerender = false;
+
+const [settings, auth] = await Promise.all([
+  getSettings(Astro.request),
+  getAuthStatus(Astro.request),
+]);
+const now = nowEntries(settings);
+const today = formatDate(new Date().toISOString().slice(0, 10));
+const nowImageKey = settings.now_image_key || settings.hero_image_key;
+const heroUrl = img(nowImageKey, 1200, Astro.request);
+const heroAlt = settings.now_image_key ? settings.now_image_alt : settings.hero_image_alt;
+const NOW_ICONS: Record<string, string> = {
+  now_reading: 'book',
+  now_drawing: 'pencil',
+  now_learning: 'sprout',
+  now_obsession: 'star',
+};
+const NOW_NOTES: Record<string, string> = {
+  now_reading: 'on the desk',
+  now_drawing: 'in the sketchbook',
+  now_learning: 'slowly, most days',
+  now_obsession: 'cannot help it',
+};
+---
+
+<Base title="Now" description={`What ${settings.display_name} is up to at the moment.`} settings={settings} auth={auth} active="now">
+  <div class="container">
+    <div class="reading">
+      <SectionHead
+        icon="sun"
+        title="Now"
+        lede="The current page of the journal. Reading, drawing, learning, and whatever has a hold at the moment."
+        demo={settings.demo_mode}
+        loggedIn={auth.authenticated}
+      />
+      <p class="dateline meta" style="display:flex;align-items:center;gap:10px;margin-bottom:32px">
+        <Icon name="stamp" size={22} />
+        <span style="letter-spacing:0.12em;text-transform:uppercase;font-weight:600">{today}</span>
+      </p>
+      {
+        now.length ? (
+          <div>
+            {now.map((entry, index) => (
+              <article
+                class="now-entry rise"
+                style={`--d:${index * 40}ms;border-top:1px solid var(--paper-edge)`}
+              >
+                <Icon name={NOW_ICONS[entry.key]} size={26} />
+                <div>
+                  <p class="now-label">
+                    {entry.label}
+                    <span class="hand" style="text-transform:none;letter-spacing:0;font-size:1.125rem;color:var(--ochre);margin-left:10px">
+                      {NOW_NOTES[entry.key]}
+                    </span>
+                  </p>
+                  <p class="now-text" style="font-size:1.375rem">{entry.text}</p>
+                </div>
+              </article>
+            ))}
+            {heroUrl && (
+              <figure class="hero-print now-print">
+                <span class="tape" aria-hidden="true" />
+                <img
+                  src={heroUrl}
+                  srcset={imgSrcset(nowImageKey, [480, 720, 960, 1200], Astro.request)}
+                  sizes="(max-width: 860px) 100vw, 680px"
+                  alt={heroAlt}
+                  loading="lazy"
+                />
+              </figure>
+            )}
+            {settings.bio && (
+              <section style="margin-top:56px" aria-labelledby="about-heading">
+                <h2 id="about-heading" style="margin-bottom:16px">About this journal</h2>
+                <p style="color:var(--ink-soft)">{settings.bio}</p>
+              </section>
+            )}
+          </div>
+        ) : (
+          <EmptyState
+            icon="page-blank"
+            title="Nothing written yet."
+            text="The first entry will land here."
+            aside="a blank page, for now"
+            actionHref={auth.authenticated ? '/admin/settings' : undefined}
+            actionLabel="Write the first entry"
+          />
+        )
+      }
+    </div>
+  </div>
+</Base>
