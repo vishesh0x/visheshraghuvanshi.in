@@ -10,6 +10,8 @@ import { env } from 'cloudflare:workers';
 import { app, type SiteStats } from '../server/app';
 import { imageUrl } from './images';
 import { DEFAULT_SETTINGS } from './settings';
+import { socialEmail } from './socials';
+import type { TurnstileStatus } from './turnstile';
 import type {
   Book,
   Drawing,
@@ -93,6 +95,30 @@ export async function getHome(request: Request): Promise<HomeData> {
 export async function getSettings(request: Request): Promise<SiteSettings> {
   const data = await apiGet<{ settings: SiteSettings }>('/settings', request);
   return data?.settings ?? { ...DEFAULT_SETTINGS };
+}
+
+export interface PublicConfig {
+  settings: SiteSettings;
+  turnstile: TurnstileStatus;
+}
+
+/** Settings plus the public Turnstile widget config, for form pages. */
+export async function getPublicConfig(request: Request): Promise<PublicConfig> {
+  const data = await apiGet<PublicConfig>('/settings', request);
+  return (
+    data ?? {
+      settings: { ...DEFAULT_SETTINGS },
+      turnstile: { state: 'off', enabled: false, site_key: null },
+    }
+  );
+}
+
+/**
+ * The owner contact email shown on contact and legal pages: the
+ * explicit Settings field first, then an email social link.
+ */
+export function ownerEmail(settings: SiteSettings): string {
+  return settings.contact_email.trim() || socialEmail(settings.social_links);
 }
 
 export async function getList<T>(path: string, request: Request): Promise<T[]> {
@@ -249,8 +275,26 @@ export interface DemoCounts {
   books: number;
   drawings: number;
   milestones: number;
+  contact_messages: number;
   demo_mode: boolean;
 }
+
+export interface InboxCounts {
+  unread: number;
+  read: number;
+  archived: number;
+  total: number;
+}
+
+const EMPTY_DEMO: DemoCounts = {
+  life_items: 0,
+  books: 0,
+  drawings: 0,
+  milestones: 0,
+  contact_messages: 0,
+  demo_mode: false,
+};
+const EMPTY_INBOX: InboxCounts = { unread: 0, read: 0, archived: 0, total: 0 };
 
 export interface SecurityState {
   totp_enabled: boolean;
@@ -265,6 +309,8 @@ export interface AdminShell {
   settings: SiteSettings;
   stats: SiteStats;
   demo: DemoCounts;
+  inbox: InboxCounts;
+  turnstile: TurnstileStatus;
   security: SecurityState | null;
   redirect: string | null;
 }
@@ -278,7 +324,9 @@ export async function getAdminShell(request: Request): Promise<AdminShell> {
       auth,
       settings,
       stats: { ...EMPTY_STATS },
-      demo: { life_items: 0, books: 0, drawings: 0, milestones: 0, demo_mode: false },
+      demo: { ...EMPTY_DEMO },
+      inbox: { ...EMPTY_INBOX },
+      turnstile: { state: 'off', enabled: false, site_key: null },
       security: null,
       redirect: '/setup',
     };
@@ -289,7 +337,9 @@ export async function getAdminShell(request: Request): Promise<AdminShell> {
       auth,
       settings,
       stats: { ...EMPTY_STATS },
-      demo: { life_items: 0, books: 0, drawings: 0, milestones: 0, demo_mode: false },
+      demo: { ...EMPTY_DEMO },
+      inbox: { ...EMPTY_INBOX },
+      turnstile: { state: 'off', enabled: false, site_key: null },
       security: null,
       redirect: auth.totp_pending ? '/login?step=code' : '/login',
     };
@@ -298,14 +348,20 @@ export async function getAdminShell(request: Request): Promise<AdminShell> {
     settings: SiteSettings;
     stats: SiteStats;
     demo: DemoCounts;
+    inbox: InboxCounts;
+    turnstile: TurnstileStatus;
     security: SecurityState | null;
   }>('/admin/overview', request);
   return {
     auth,
     settings: overview?.settings ?? { ...DEFAULT_SETTINGS },
     stats: overview?.stats ?? { ...EMPTY_STATS },
-    demo: overview?.demo ?? {
-      life_items: 0, books: 0, drawings: 0, milestones: 0, demo_mode: false,
+    demo: overview?.demo ?? { ...EMPTY_DEMO },
+    inbox: overview?.inbox ?? { ...EMPTY_INBOX },
+    turnstile: overview?.turnstile ?? {
+      state: 'off',
+      enabled: false,
+      site_key: null,
     },
     security: overview?.security ?? null,
     redirect: null,

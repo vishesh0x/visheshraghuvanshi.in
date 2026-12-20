@@ -4,6 +4,7 @@
  * dashboard, served to the frontend through GET /api/settings.
  * Nothing here is hardcoded into pages.
  */
+import { DEFAULT_PRIVACY_TEXT, DEFAULT_TERMS_TEXT } from './legal';
 import { nowIso } from './schema';
 import type { SiteSettings, SocialLink } from './types';
 import type { SettingsInput } from './validation';
@@ -21,6 +22,13 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   now_learning: '',
   now_obsession: '',
   social_links: [],
+  contact_email: '',
+  contact_intro:
+    'Questions, corrections, book recommendations, or a kind word about a drawing. ' +
+    'Write below and it lands in my dashboard inbox. I read everything, even when a reply takes a while.',
+  contact_form_enabled: true,
+  privacy_text: DEFAULT_PRIVACY_TEXT,
+  terms_text: DEFAULT_TERMS_TEXT,
   avatar_image_key: '',
   avatar_image_alt: '',
   hero_image_key: '',
@@ -47,11 +55,24 @@ export const DEMO_SETTINGS: SiteSettings = {
   now_drawing: 'Hands. Always hands. (Sample entry.)',
   now_learning: 'How to keep a plant alive for a whole year',
   now_obsession: 'Old maps of places that no longer exist',
+  // Clearly sample socials for a fictional person. Replace them in
+  // Settings; empty rows are hidden on the site.
   social_links: [
-    { label: 'GitHub', url: 'https://github.com/' },
-    { label: 'Instagram', url: 'https://instagram.com/' },
-    { label: 'Email', url: 'mailto:hello@example.com' },
+    { label: 'Sample Instagram', url: 'https://instagram.com/', kind: 'instagram' },
+    { label: 'Sample GitHub', url: 'https://github.com/', kind: 'github' },
+    { label: 'Sample X', url: 'https://x.com/', kind: 'x' },
+    { label: 'Sample LinkedIn', url: 'https://linkedin.com/', kind: 'linkedin' },
+    { label: 'Sample YouTube', url: 'https://youtube.com/', kind: 'youtube' },
+    { label: 'Sample email', url: 'mailto:hello@example.com', kind: 'email' },
+    { label: 'Sample website', url: 'https://example.com/', kind: 'website' },
   ],
+  contact_email: 'hello@example.com',
+  contact_intro:
+    'Sample contact intro. Replace this in Settings with your own words, ' +
+    'then send yourself a test message to see the dashboard inbox work.',
+  contact_form_enabled: true,
+  privacy_text: DEFAULT_PRIVACY_TEXT,
+  terms_text: DEFAULT_TERMS_TEXT,
   avatar_image_key: '',
   avatar_image_alt: '',
   hero_image_key: '',
@@ -72,6 +93,10 @@ const TEXT_KEYS = [
   'now_drawing',
   'now_learning',
   'now_obsession',
+  'contact_email',
+  'contact_intro',
+  'privacy_text',
+  'terms_text',
   'avatar_image_key',
   'avatar_image_alt',
   'hero_image_key',
@@ -95,6 +120,8 @@ export async function getSettings(db: D1Database): Promise<SiteSettings> {
   for (const row of results) {
     if (row.key === 'demo_mode') {
       demoMode = row.value === '1';
+    } else if (row.key === 'contact_form_enabled') {
+      settings.contact_form_enabled = row.value === '1';
     } else if (row.key === 'social_links') {
       settings.social_links = parseSocialLinks(row.value);
     } else if ((TEXT_KEYS as readonly string[]).includes(row.key)) {
@@ -147,6 +174,12 @@ export async function writeSettings(
     await upsertSetting(db, key, settings[key], isDemo);
   }
   await upsertSetting(db, 'social_links', JSON.stringify(settings.social_links), isDemo);
+  await upsertSetting(
+    db,
+    'contact_form_enabled',
+    settings.contact_form_enabled ? '1' : '0',
+    isDemo,
+  );
   await upsertSetting(db, 'demo_mode', settings.demo_mode ? '1' : '0', isDemo);
 }
 
@@ -161,7 +194,14 @@ export async function updateSettings(
 ): Promise<SiteSettings> {
   for (const [key, value] of Object.entries(input)) {
     if (value === undefined) continue;
-    const stored = key === 'social_links' ? JSON.stringify(value) : String(value);
+    const stored =
+      key === 'social_links'
+        ? JSON.stringify(value)
+        : typeof value === 'boolean'
+          ? value
+            ? '1'
+            : '0'
+          : String(value);
     await upsertSetting(db, key, stored, false);
   }
   return getSettings(db);

@@ -7,6 +7,7 @@ import '@fontsource/caveat/500.css';
 import '@fontsource/caveat/600.css';
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
+import SocialLinks from '../components/SocialLinks.astro';
 import type { AuthStatus } from '../lib/site';
 import type { SiteSettings } from '../lib/types';
 
@@ -31,6 +32,7 @@ const NAV = [
   { key: 'sketch', href: '/sketchbook', label: 'Sketchbook', icon: 'pencil' },
   { key: 'milestones', href: '/milestones', label: 'Milestones', icon: 'path' },
   { key: 'stats', href: '/dashboard', label: 'Stats', icon: 'chart' },
+  { key: 'contact', href: '/contact', label: 'Contact', icon: 'mail' },
 ];
 const BOTTOM_NAV = NAV.slice(0, 5);
 const underline =
@@ -74,7 +76,7 @@ const underline =
       }
     </script>
   </head>
-  <body class="has-bottom-bar">
+  <body class="has-bottom-bar" id="top">
     <header class="topbar">
       <div class="topbar-inner">
         <a class="site-mark" href="/" aria-label={`${settings.display_name}, home`}>
@@ -97,6 +99,14 @@ const underline =
           }
         </nav>
         <div class="topbar-actions" style="margin-left:auto">
+          <a
+            class="icon-button topbar-contact"
+            href="/contact"
+            aria-label="Contact"
+            aria-current={active === 'contact' ? 'page' : undefined}
+          >
+            <Icon name="mail" size={22} />
+          </a>
           <button
             class="icon-button"
             id="theme-toggle"
@@ -132,26 +142,51 @@ const underline =
     </main>
 
     <footer class="site-footer">
-      <div class="container footer-inner">
-        <span class="footer-name">{settings.display_name}</span>
-        <span class="meta tnum">{year}</span>
-        <nav class="footer-links" aria-label="Elsewhere">
-          {
-            settings.social_links.map((link) => (
-              <a href={link.url} rel="me noopener">
-                {link.label}
-                {!link.url.startsWith('mailto:') && (
-                  <Icon name="arrow-up-right" size={15} />
-                )}
+      <div class="container">
+        <p class="footer-kicker">End of this page of the journal</p>
+        <p class="footer-name">{settings.display_name}</p>
+        {
+          settings.footer_text && (
+            <p class="footer-signoff">{settings.footer_text}</p>
+          )
+        }
+        <div class="footer-grid">
+          <nav class="footer-col" aria-label="Journal">
+            <h2 class="footer-col-title">Journal</h2>
+            {NAV.map((item) => (
+              <a href={item.href}>
+                <Icon name={item.icon} size={18} />
+                {item.label}
               </a>
-            ))
-          }
-          <a href="https://visheshraghuvanshi.cv" rel="noopener">
-            visheshraghuvanshi.cv
-            <Icon name="arrow-up-right" size={15} />
-          </a>
-        </nav>
-        {settings.footer_text && <p class="footer-note">{settings.footer_text}</p>}
+            ))}
+          </nav>
+          <nav class="footer-col" aria-label="Elsewhere">
+            <h2 class="footer-col-title">Elsewhere</h2>
+            <SocialLinks links={settings.social_links} variant="footer" />
+          </nav>
+          <nav class="footer-col" aria-label="Fine print">
+            <h2 class="footer-col-title">Fine print</h2>
+            <a href="/contact">
+              <Icon name="mail" size={18} />
+              Contact
+            </a>
+            <a href="/privacy">
+              <Icon name="shield" size={18} />
+              Privacy
+            </a>
+            <a href="/terms">
+              <Icon name="doc" size={18} />
+              Terms
+            </a>
+          </nav>
+        </div>
+        <div class="footer-base">
+          <span>
+            {settings.display_name}, <span class="tnum">{year}</span>. A
+            personal journal, kept in the open.
+          </span>
+          <a class="footer-top" href="#top">Back to the top</a>
+        </div>
       </div>
     </footer>
 

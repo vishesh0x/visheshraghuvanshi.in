@@ -1,0 +1,45 @@
+---
+/**
+ * Social links with their hand drawn platform icons. Only links
+ * with a label and a URL render, so empty dashboard rows stay
+ * hidden. Footer variant is icon plus label; contact variant is a
+ * ruled list with the address written out.
+ */
+import Icon from './Icon.astro';
+import { socialDisplayUrl, socialIcon, visibleSocialLinks } from '../lib/socials';
+import type { SocialLink } from '../lib/types';
+
+interface Props {
+  links: SocialLink[];
+  variant?: 'footer' | 'contact';
+}
+const { links, variant = 'footer' } = Astro.props;
+const visible = visibleSocialLinks(links);
+---
+
+{
+  variant === 'footer' ? (
+    visible.map((link) => (
+      <a class="social-link" href={link.url} rel="me noopener">
+        <Icon name={socialIcon(link)} size={18} />
+        {link.label}
+      </a>
+    ))
+  ) : (
+    <ul class="social-list">
+      {visible.map((link, index) => (
+        <li class="rise" style={`--d:${index * 40}ms`}>
+          <a href={link.url} rel="me noopener">
+            <Icon name={socialIcon(link)} size={24} />
+            <span class="social-list-label">{link.label}</span>
+            <span class="leader" aria-hidden="true" />
+            <span class="social-list-url">{socialDisplayUrl(link)}</span>
+            {!link.url.startsWith('mailto:') && (
+              <Icon name="arrow-up-right" size={16} />
+            )}
+          </a>
+        </li>
+      ))}
+    </ul>
+  )
+}

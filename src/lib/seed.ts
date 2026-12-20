@@ -131,6 +131,7 @@ export interface DemoCounts {
   books: number;
   drawings: number;
   milestones: number;
+  contact_messages: number;
   demo_mode: boolean;
 }
 
@@ -147,6 +148,7 @@ export async function demoCounts(db: D1Database): Promise<DemoCounts> {
     books: await count('books'),
     drawings: await count('drawings'),
     milestones: await count('milestones'),
+    contact_messages: await count('contact_messages'),
     demo_mode: settings.demo_mode,
   };
 }
@@ -167,7 +169,12 @@ export async function seedDemo(
 ): Promise<SeedResult> {
   const existing = await demoCounts(db);
   const alreadySeeded =
-    existing.life_items + existing.books + existing.drawings + existing.milestones > 0;
+    existing.life_items +
+      existing.books +
+      existing.drawings +
+      existing.milestones +
+      existing.contact_messages >
+    0;
   if (alreadySeeded) return { seeded: false, counts: existing };
 
   const now = nowIso();
@@ -451,6 +458,29 @@ export async function seedDemo(
       .run();
   }
 
+  // One clearly dummy inbox message, so forkers can see how the
+  // contact inbox works before a real visitor writes. Clear-demo
+  // removes it with the rest of the sample data.
+  await db
+    .prepare(
+      `INSERT INTO contact_messages
+         (id, name, email, subject, message, status, is_demo, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, 'unread', 1, ?, ?)`,
+    )
+    .bind(
+      newId(),
+      'Sample Sender',
+      'sample-sender@example.com',
+      'Sample message: hello from the demo inbox',
+      'This is a dummy contact message, seeded so you can see the inbox before ' +
+        'anyone real writes to you. Open it, mark it read, archive it, try the ' +
+        'reply button, then clear demo data and it goes away with the rest of ' +
+        'the sample content. Real messages from the contact page land here too.',
+      now,
+      now,
+    )
+    .run();
+
   if (options.settings) {
     // Without R2 the demo Now image was never uploaded; do not point at it.
     await writeSettings(
@@ -488,7 +518,13 @@ export async function clearDemo(
     }
   }
 
-  for (const table of ['life_items', 'books', 'drawings', 'milestones']) {
+  for (const table of [
+    'life_items',
+    'books',
+    'drawings',
+    'milestones',
+    'contact_messages',
+  ]) {
     await db.prepare(`DELETE FROM ${table} WHERE is_demo = 1`).run();
   }
 
@@ -500,6 +536,9 @@ export async function clearDemo(
   const reset = { ...current, demo_mode: false };
   for (const row of demoSettings) {
     if (row.key === 'social_links') reset.social_links = DEFAULT_SETTINGS.social_links;
+    else if (row.key === 'contact_form_enabled') {
+      reset.contact_form_enabled = DEFAULT_SETTINGS.contact_form_enabled;
+    }
     else if (row.key in DEFAULT_SETTINGS && row.key !== 'demo_mode') {
       (reset as Record<string, unknown>)[row.key] =
         DEFAULT_SETTINGS[row.key as keyof typeof DEFAULT_SETTINGS];

@@ -189,4 +189,56 @@ export const ICON_PATHS: Record<string, string> = {
     p('M12 12.8c0-3.5-2.5-5.8-6.7-5.8 0 4.2 2.5 6.2 6.7 5.8Z', 'leaf leaf-left fill-soft') +
     p('M12 10.7c0-3.3 2.3-5.4 6.3-5.4 0 4-2.3 5.8-6.3 5.4Z', 'leaf leaf-right fill-soft') +
     p('M7.6 21.3h8.8', 'sprout-ground'),
+
+  /* Socials, contact and legal. Simple recognisable glyphs drawn
+     by hand in the same line style; no brand artwork is copied. */
+  instagram:
+    p('M5.2 3.8c4.5-.3 9.1-.3 13.6 0 1.1.8 1.7 2 1.7 3.6v9.2c0 1.6-.6 2.8-1.7 3.6-4.5.3-9.1.3-13.6 0-1.1-.8-1.7-2-1.7-3.6V7.4c0-1.6.6-2.8 1.7-3.6Z') +
+    c(12, 12, 3.9, 'insta-lens fill-soft') +
+    c(12, 12, 1, 'dot-fill insta-lens') +
+    c(17.3, 6.7, 1.05, 'insta-dot dot-fill'),
+  github:
+    p('M7.6 5.2L5.4 3.4c-.5 1.8-.4 3.5.3 5.1', 'cat-ear') +
+    p('M16.4 5.2l2.2-1.8c.5 1.8.4 3.5-.3 5.1', 'cat-ear') +
+    p('M12 4.6c4.3 0 7.4 3 7.4 7.1 0 3.3-2 5.6-4.7 6.5-.3.1-.5.3-.5.6v2.4', 'cat-head fill-soft') +
+    p('M12 4.6c-4.3 0-7.4 3-7.4 7.1 0 3.3 2 5.6 4.7 6.5.3.1.5.3.5.6v2.4', 'cat-head') +
+    c(9.2, 11.4, 0.95, 'dot-fill cat-eye') +
+    c(14.8, 11.4, 0.95, 'dot-fill cat-eye') +
+    p('M9.8 21.2c.7.5 1.5.7 2.2.7s1.5-.2 2.2-.7', 'cat-tail'),
+  'x-social':
+    `<g class="x-cross">${p('M5.4 4.2c4.4 5.2 8.8 10.4 13.2 15.6')}${p('M18.6 4.2C14.2 9.4 9.8 14.6 5.4 19.8')}${p('M5.4 4.2h3.1l9.7 15.6h-3.1', 'x-stroke')}</g>`,
+  linkedin:
+    p('M5.2 3.8c4.5-.3 9.1-.3 13.6 0 1.1.8 1.7 2 1.7 3.6v9.2c0 1.6-.6 2.8-1.7 3.6-4.5.3-9.1.3-13.6 0-1.1-.8-1.7-2-1.7-3.6V7.4c0-1.6.6-2.8 1.7-3.6Z') +
+    c(8.1, 8, 1.05, 'in-dot dot-fill') +
+    p('M8.1 11.2v6.2', 'in-stem') +
+    p('M12 17.4v-6.2m0 2.6c.6-1.5 1.8-2.3 3.2-2.3 1.9 0 2.9 1.3 2.9 3.6v2.3', 'in-arch'),
+  youtube:
+    p('M4.6 6.2c4.9-.4 9.9-.4 14.8 0 1.4 1.6 2 3.5 2 5.8s-.6 4.2-2 5.8c-4.9.4-9.9.4-14.8 0-1.4-1.6-2-3.5-2-5.8s.6-4.2 2-5.8Z', 'yt-screen fill-soft') +
+    p('M10.2 9.1l5.4 2.9-5.4 2.9Z', 'yt-play'),
+  globe:
+    c(12, 12, 8.7, 'globe-ball') +
+    p('M3.3 12h17.4', 'globe-line') +
+    p('M12 3.3c2.4 2.5 3.6 5.4 3.6 8.7s-1.2 6.2-3.6 8.7c-2.4-2.5-3.6-5.4-3.6-8.7S9.6 5.8 12 3.3Z', 'globe-meridian'),
+  inbox:
+    p('M4.2 13.8l2.4-8.6c.2-.7.8-1.2 1.6-1.2h7.6c.8 0 1.4.5 1.6 1.2l2.4 8.6', 'inbox-back') +
+    p('M3.6 13.8h5.2l1.5 2.4h3.4l1.5-2.4h5.2v5.4c0 .9-.7 1.6-1.6 1.6H5.2c-.9 0-1.6-.7-1.6-1.6Z', 'inbox-tray fill-soft') +
+    p('M8.6 8.8c2.3-.2 4.5-.2 6.8 0', 'inbox-letter'),
+  'mail-open':
+    p('M3.8 10.4c5.4-.3 11-.3 16.4 0v7.2c-5.4.3-11 .3-16.4 0Z') +
+    p('M6.4 10.2l5.6-5.4 5.6 5.4', 'mail-open-letter') +
+    p('M4.3 11.2l7.7 5.2 7.7-5.2', 'mail-flap'),
+  archive:
+    p('M3.8 4.6h16.4v4H3.8Z', 'archive-lid fill-soft') +
+    p('M5.4 8.6v10.2c0 .8.6 1.4 1.4 1.4h10.4c.8 0 1.4-.6 1.4-1.4V8.6', 'archive-box') +
+    p('M9.6 12.8h4.8', 'archive-handle'),
+  reply:
+    p('M9.2 5.4L4.6 10l4.6 4.6', 'reply-arrow') +
+    p('M5 10h8.6c3.4 0 5.8 2.2 5.8 5.4v3.8', 'reply-curve'),
+  shield:
+    p('M12 3.4l6.8 2.4v5.4c0 4.7-2.8 7.9-6.8 9.4-4-1.5-6.8-4.7-6.8-9.4V5.8Z', 'shield-shape fill-soft') +
+    p('M8.8 11.8l2.3 2.3 4.2-4.6', 'tick'),
+  doc:
+    p('M6.6 3.4h7.2l4 4v13.2H6.6Z') +
+    p('M13.8 3.4v4h4', 'doc-fold') +
+    p('M9.4 12h5.4M9.4 15.4h5.4', 'doc-lines'),
 };

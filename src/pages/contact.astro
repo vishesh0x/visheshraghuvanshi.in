@@ -1,0 +1,254 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import SectionHead from '../components/SectionHead.astro';
+import SocialLinks from '../components/SocialLinks.astro';
+import { getAuthStatus, getPublicConfig, ownerEmail } from '../lib/site';
+import { visibleSocialLinks } from '../lib/socials';
+
+export const prerender = false;
+
+const [{ settings, turnstile }, auth] = await Promise.all([
+  getPublicConfig(Astro.request),
+  getAuthStatus(Astro.request),
+]);
+const socials = visibleSocialLinks(settings.social_links);
+const email = ownerEmail(settings);
+const formEnabled = settings.contact_form_enabled;
+const startedAt = Date.now();
+---
+
+<Base
+  title="Contact"
+  description={`Write to ${settings.display_name}, or find them elsewhere on the internet.`}
+  settings={settings}
+  auth={auth}
+  active="contact"
+>
+  <div class="container">
+    <div class="contact-head">
+      <SectionHead
+        icon="mail"
+        title="Contact"
+        lede={settings.contact_intro}
+        demo={settings.demo_mode}
+        loggedIn={auth.authenticated}
+      />
+    </div>
+    <div class="contact-grid">
+
+      {
+        formEnabled ? (
+          <section aria-labelledby="write-heading">
+            <h2 id="write-heading" class="contact-subhead">
+              <Icon name="pencil" size={22} /> Write a message
+            </h2>
+            <div class="form-message" data-contact-message role="alert" />
+            <form data-contact-form novalidate>
+              <div class="field-row">
+                <div class="field">
+                  <label for="contact-name">Your name</label>
+                  <input
+                    id="contact-name"
+                    name="name"
+                    type="text"
+                    autocomplete="name"
+                    maxlength="100"
+                    required
+                  />
+                </div>
+                <div class="field">
+                  <label for="contact-email">Your email</label>
+                  <input
+                    id="contact-email"
+                    name="email"
+                    type="email"
+                    autocomplete="email"
+                    maxlength="254"
+                    required
+                  />
+                  <p class="hint">Only used to reply to you.</p>
+                </div>
+              </div>
+              <div class="field">
+                <label for="contact-subject">Subject (optional)</label>
+                <input
+                  id="contact-subject"
+                  name="subject"
+                  type="text"
+                  maxlength="160"
+                />
+              </div>
+              <div class="field">
+                <label for="contact-message">Message</label>
+                <textarea
+                  id="contact-message"
+                  name="message"
+                  rows="7"
+                  maxlength="5000"
+                  required
+                />
+              </div>
+              {/* Honeypot: people never see or fill this; bots do. */}
+              <div class="honeypot" aria-hidden="true">
+                <label>
+                  Website
+                  <input
+                    name="website"
+                    type="text"
+                    tabindex="-1"
+                    autocomplete="off"
+                  />
+                </label>
+              </div>
+              {turnstile.enabled && turnstile.site_key && (
+                <div class="field">
+                  <span class="field-label">Spam check</span>
+                  <div
+                    class="turnstile-mount"
+                    data-turnstile
+                    data-site-key={turnstile.site_key}
+                  />
+                </div>
+              )}
+              <div class="form-actions">
+                <button class="btn btn-primary" type="submit" data-contact-send>
+                  <Icon name="plane" size={18} /> Send message
+                </button>
+                <span class="draft-note">
+                  Lands in the dashboard inbox. No mailing list, no tracking.
+                </span>
+              </div>
+              <p class="contact-privacy">
+                <Icon name="shield" size={17} />
+                <span>
+                  Your name, email and message are stored so they can be read
+                  and answered, and for nothing else. The details are in the{' '}
+                  <a href="/privacy">privacy policy</a>, including how to ask
+                  for your message to be deleted.
+                </span>
+              </p>
+            </form>
+            <div class="contact-success" data-contact-success hidden>
+              <Icon name="check-circle" size={52} class="draw-in" />
+              <h2>Message sent.</h2>
+              <p>
+                Thank you for writing. It is in the inbox now, and genuine
+                messages get read even when a reply takes a while.
+              </p>
+              <button class="btn btn-quiet" type="button" data-contact-again>
+                <Icon name="pencil" size={17} /> Write another
+              </button>
+            </div>
+          </section>
+        ) : (
+          <section aria-labelledby="form-off-heading">
+            <h2 id="form-off-heading" class="contact-subhead">
+              <Icon name="mail" size={22} /> The form is resting
+            </h2>
+            <p class="contact-off-note">
+              The contact form is switched off for now. The places below are
+              the way to reach {settings.display_name} in the meantime.
+            </p>
+            {email && (
+              <p class="contact-off-note">
+                Email:{' '}
+                <a href={`mailto:${email}`}>{email}</a>
+              </p>
+            )}
+          </section>
+        )
+      }
+
+      {
+        socials.length > 0 && (
+          <section class="contact-socials" aria-labelledby="elsewhere-heading">
+            <h2 id="elsewhere-heading" class="contact-subhead">
+              <Icon name="globe" size={22} /> Elsewhere
+            </h2>
+            <SocialLinks links={settings.social_links} variant="contact" />
+          </section>
+        )
+      }
+    </div>
+  </div>
+
+  <script define:vars={{ startedAt }}>
+    window.__contactStartedAt = startedAt;
+  </script>
+  <script>
+    import {
+      api,
+      applyValidationErrors,
+      clearFieldErrors,
+      clearFormMessage,
+      setSaving,
+      showFormError,
+    } from '../scripts/api';
+    import { mountTurnstile, type TurnstileMount } from '../scripts/turnstile';
+
+    const form = document.querySelector<HTMLFormElement>('[data-contact-form]');
+    if (form) {
+      const message = document.querySelector<HTMLElement>(
+        '[data-contact-message]',
+      )!;
+      const sendButton = document.querySelector<HTMLButtonElement>(
+        '[data-contact-send]',
+      )!;
+      const success = document.querySelector<HTMLElement>(
+        '[data-contact-success]',
+      )!;
+      const mountEl = document.querySelector<HTMLElement>('[data-turnstile]');
+      const captcha: TurnstileMount | null =
+        mountEl && mountEl.dataset.siteKey
+          ? mountTurnstile(mountEl, mountEl.dataset.siteKey)
+          : null;
+      let startedAt = (window as any).__contactStartedAt as number;
+
+      document
+        .querySelector('[data-contact-again]')
+        ?.addEventListener('click', () => {
+          success.hidden = true;
+          form.hidden = false;
+          form.reset();
+          startedAt = Date.now();
+          captcha?.reset();
+          form.querySelector<HTMLInputElement>('[name="name"]')?.focus();
+        });
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        clearFieldErrors(form);
+        clearFormMessage(message);
+        const value = (name: string) =>
+          form.querySelector<HTMLInputElement | HTMLTextAreaElement>(
+            `[name="${name}"]`,
+          )?.value ?? '';
+        setSaving(sendButton, true);
+        try {
+          await api('/api/contact', {
+            method: 'POST',
+            body: {
+              name: value('name'),
+              email: value('email'),
+              subject: value('subject'),
+              message: value('message'),
+              website: value('website'),
+              form_started_at: startedAt,
+              turnstile_token: captcha ? captcha.token() : undefined,
+            },
+          });
+          setSaving(sendButton, false);
+          form.hidden = true;
+          success.hidden = false;
+          success.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        } catch (error) {
+          setSaving(sendButton, false);
+          applyValidationErrors(form, error);
+          showFormError(message, error);
+          captcha?.reset();
+        }
+      });
+    }
+  </script>
+</Base>

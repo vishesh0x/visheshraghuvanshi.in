@@ -1,12 +1,12 @@
 ---
 import AuthShell from '../layouts/AuthShell.astro';
 import Icon from '../components/Icon.astro';
-import { getAuthStatus, getSettings } from '../lib/site';
+import { getAuthStatus, getPublicConfig } from '../lib/site';
 
 export const prerender = false;
 
-const [settings, auth] = await Promise.all([
-  getSettings(Astro.request),
+const [{ settings, turnstile }, auth] = await Promise.all([
+  getPublicConfig(Astro.request),
   getAuthStatus(Astro.request),
 ]);
 if (auth.setup_required) return Astro.redirect('/setup');
@@ -32,6 +32,18 @@ const startAtCode = auth.totp_pending;
       <label for="password">Password</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required />
     </div>
+    {
+      turnstile.enabled && turnstile.site_key && (
+        <div class="field">
+          <span class="field-label">Spam check</span>
+          <div
+            class="turnstile-mount"
+            data-turnstile
+            data-site-key={turnstile.site_key}
+          />
+        </div>
+      )
+    }
     <button class="btn btn-primary" type="submit" data-login-button>
       <Icon name="key" size={18} /> Log in
     </button>
@@ -96,12 +108,18 @@ const startAtCode = auth.totp_pending;
       showFormError,
       showFormSuccess,
     } from '../scripts/api';
+    import { mountTurnstile, type TurnstileMount } from '../scripts/turnstile';
 
     const message = document.querySelector<HTMLElement>('[data-login-message]')!;
     const passwordStep = document.querySelector<HTMLFormElement>('[data-password-step]')!;
     const codeStep = document.querySelector<HTMLFormElement>('[data-code-step]')!;
     const loginButton = document.querySelector<HTMLButtonElement>('[data-login-button]')!;
     const codeButton = document.querySelector<HTMLButtonElement>('[data-code-button]')!;
+    const mountEl = document.querySelector<HTMLElement>('[data-turnstile]');
+    const captcha: TurnstileMount | null =
+      mountEl && mountEl.dataset.siteKey
+        ? mountTurnstile(mountEl, mountEl.dataset.siteKey)
+        : null;
 
     function showCodeStep() {
       passwordStep.hidden = true;
@@ -124,6 +142,7 @@ const startAtCode = auth.totp_pending;
           body: {
             email: passwordStep.querySelector<HTMLInputElement>('[name="email"]')!.value,
             password: passwordStep.querySelector<HTMLInputElement>('[name="password"]')!.value,
+            turnstile_token: captcha ? captcha.token() : undefined,
           },
         });
         if (result.totp_required) {
@@ -136,6 +155,7 @@ const startAtCode = auth.totp_pending;
       } catch (error) {
         setSaving(loginButton, false);
         showFormError(message, error);
+        captcha?.reset();
       }
     });
 

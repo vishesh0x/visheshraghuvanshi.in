@@ -17,7 +17,8 @@ interface Props {
 }
 const { title, lede, active, shell } = Astro.props;
 const { settings, stats, demo } = shell;
-const demoTotal = demo.life_items + demo.books + demo.drawings + demo.milestones;
+const demoTotal =
+  demo.life_items + demo.books + demo.drawings + demo.milestones + demo.contact_messages;
 
 const NAV = [
   { key: 'overview', href: '/admin', label: 'Overview', icon: 'compass', count: null },
@@ -27,6 +28,7 @@ const NAV = [
   { key: 'milestones', href: '/admin/milestones', label: 'Milestones', icon: 'path', count: stats.milestones_count },
 ];
 const NAV2 = [
+  { key: 'inbox', href: '/admin/inbox', label: 'Inbox', icon: 'inbox' },
   { key: 'settings', href: '/admin/settings', label: 'Settings', icon: 'sliders' },
   { key: 'security', href: '/admin/security', label: 'Security', icon: 'key' },
 ];
@@ -86,6 +88,16 @@ const NAV2 = [
             >
               <Icon name={item.icon} size={20} />
               {item.label}
+              {item.key === 'inbox' && (
+                <span
+                  class="nav-badge"
+                  data-inbox-badge
+                  hidden={shell.inbox.unread === 0}
+                  aria-label={`${shell.inbox.unread} unread messages`}
+                >
+                  {shell.inbox.unread}
+                </span>
+              )}
               {item.key === 'security' && shell.security?.totp_enabled && (
                 <span class="chip chip-done" style="margin-left:auto">2FA on</span>
               )}
@@ -138,6 +150,11 @@ const NAV2 = [
                 >
                   <Icon name={item.icon} size={18} />
                   {item.label}
+                  {item.key === 'inbox' && (
+                    <span class="nav-badge" data-inbox-badge hidden={shell.inbox.unread === 0}>
+                      {shell.inbox.unread}
+                    </span>
+                  )}
                 </a>
               ))
             }
@@ -227,6 +244,7 @@ const NAV2 = [
             { label: 'Books', count: demo.books ?? 0 },
             { label: 'Drawings', count: demo.drawings ?? 0 },
             { label: 'Milestones', count: demo.milestones ?? 0 },
+            { label: 'Inbox messages', count: demo.contact_messages ?? 0 },
           ],
           confirmLabel: 'Clear demo data',
           successMessage: 'Demo data cleared. The journal is yours.',

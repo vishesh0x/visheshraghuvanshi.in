@@ -1,0 +1,55 @@
+---
+import Base from '../layouts/Base.astro';
+import Icon from '../components/Icon.astro';
+import SectionHead from '../components/SectionHead.astro';
+import LegalText from '../components/LegalText.astro';
+import { getAuthStatus, getSettings, ownerEmail } from '../lib/site';
+
+export const prerender = false;
+
+const [settings, auth] = await Promise.all([
+  getSettings(Astro.request),
+  getAuthStatus(Astro.request),
+]);
+const email = ownerEmail(settings);
+---
+
+<Base
+  title="Privacy"
+  description={`How ${settings.display_name}'s journal handles personal data: contact messages, essential cookies only, no analytics or tracking.`}
+  settings={settings}
+  auth={auth}
+  active="privacy"
+>
+  <div class="container">
+    <div class="reading">
+      <SectionHead
+        icon="shield"
+        title="Privacy"
+        lede="What this site collects, why, and what you can ask to have done about it. Short version: contact messages in an inbox, essential cookies only, no analytics, no tracking."
+      />
+      <p class="legal-starter-note">
+        <Icon name="pencil" size={17} />
+        <span>
+          Starter text, editable by the owner in dashboard Settings. It is
+          written to match how this site actually behaves, but it is not
+          legal advice and the owner should review it.
+        </span>
+      </p>
+      <LegalText text={settings.privacy_text} settings={settings} />
+      <p class="legal-contact-line">
+        <Icon name="mail" size={18} />
+        <span>
+          Data questions and requests:{' '}
+          {email ? <a href={`mailto:${email}`}>{email}</a> : 'use the contact page'}
+          {email && (
+            <>
+              {' '}or the <a href="/contact">contact page</a>
+            </>
+          )}
+          . See also the <a href="/terms">terms</a>.
+        </span>
+      </p>
+    </div>
+  </div>
+</Base>

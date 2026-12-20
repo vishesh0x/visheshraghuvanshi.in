@@ -127,6 +127,30 @@ export const SCHEMA_STATEMENTS: string[] = [
      user_agent TEXT NOT NULL DEFAULT '',
      ip TEXT NOT NULL DEFAULT ''
    )`,
+  // Messages from the public contact form, read in /admin/inbox.
+  // is_demo marks the one sample message seeded for forkers, which
+  // clear-demo removes like every other demo row.
+  `CREATE TABLE IF NOT EXISTS contact_messages (
+     id TEXT PRIMARY KEY,
+     name TEXT NOT NULL,
+     email TEXT NOT NULL,
+     subject TEXT NOT NULL DEFAULT '',
+     message TEXT NOT NULL,
+     status TEXT NOT NULL DEFAULT 'unread'
+       CHECK (status IN ('unread', 'read', 'archived')),
+     is_demo INTEGER NOT NULL DEFAULT 0,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   )`,
+  // Contact form attempts for rate limiting. Only a SHA-256 hash of
+  // the IP address is stored, and old rows are pruned on write.
+  `CREATE TABLE IF NOT EXISTS contact_attempts (
+     id TEXT PRIMARY KEY,
+     ip_hash TEXT NOT NULL DEFAULT '',
+     email TEXT NOT NULL DEFAULT '',
+     accepted INTEGER NOT NULL DEFAULT 0,
+     created_at TEXT NOT NULL
+   )`,
   `CREATE TABLE IF NOT EXISTS login_attempts (
      id TEXT PRIMARY KEY,
      email TEXT NOT NULL,
@@ -144,6 +168,10 @@ export const SCHEMA_STATEMENTS: string[] = [
      ON login_attempts (email, ip, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_recovery_codes_admin
      ON recovery_codes (admin_id, used_at)`,
+  `CREATE INDEX IF NOT EXISTS idx_contact_messages_status
+     ON contact_messages (status, created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_contact_attempts_lookup
+     ON contact_attempts (ip_hash, created_at DESC)`
 ];
 
 /** Columns added after first release, applied to older databases. */

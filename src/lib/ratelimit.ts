@@ -78,3 +78,62 @@ export async function recordLoginAttempt(
     .bind(cutoff)
     .run();
 }
+
+// ------------------------------------------------------------------
+// Contact form rate limiting, same D1 pattern as login. Every
+// attempt counts, accepted or turned away as spam, so a bot cannot
+// probe the honeypot and captcha for free. Only a hash of the IP
+// address is stored.
+// ------------------------------------------------------------------
+
+export const CONTACT_MAX_ATTEMPTS = 5;
+export const CONTACT_WINDOW_MS = 60 * 60 * 1000;
+
+export async function checkContactRateLimit(
+  db: D1Database,
+  ipHash: string,
+  nowMs: number = Date.now(),
+): Promise<RateLimitDecision> {
+  const since = new Date(nowMs - CONTACT_WINDOW_MS).toISOString();
+  const { results } = await db
+    .prepare(
+      `SELECT created_at FROM contact_attempts
+       WHERE ip_hash = ? AND created_at >= ?
+       ORDER BY created_at DESC LIMIT 50`,
+    )
+    .bind(ipHash, since)
+    .all<{ created_at: string }>();
+  return evaluateLoginRateLimit(
+    results.map((row) => Date.parse(row.created_at)),
+    nowMs,
+    CONTACT_MAX_ATTEMPTS,
+    CONTACT_WINDOW_MS,
+  );
+}
+
+export async function recordContactAttempt(
+  db: D1Database,
+  ipHash: string,
+  email: string,
+  accepted: boolean,
+): Promise<void> {
+  await db
+    .prepare(
+      `INSERT INTO contact_attempts (id, ip_hash, email, accepted, created_at)
+       VALUES (?, ?, ?, ?, ?)`,
+    )
+    .bind(
+      crypto.randomUUID(),
+      ipHash,
+      email,
+      accepted ? 1 : 0,
+      new Date().toISOString(),
+    )
+    .run();
+  // Keep the table small: drop attempts older than two days.
+  const cutoff = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString();
+  await db
+    .prepare(`DELETE FROM contact_attempts WHERE created_at < ?`)
+    .bind(cutoff)
+    .run();
+}

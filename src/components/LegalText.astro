@@ -1,0 +1,66 @@
+---
+/**
+ * Renders the editable legal text from Settings. Deliberately tiny
+ * formatting, all escaped: blank lines split paragraphs, "## "
+ * lines are headings, "- " lines are list items. Placeholders
+ * {{display_name}}, {{site_title}} and {{contact_email}} are
+ * filled from Settings, so the owner contact stays current
+ * without editing the legal text itself.
+ */
+import { ownerEmail } from '../lib/site';
+import type { SiteSettings } from '../lib/types';
+
+interface Props {
+  text: string;
+  settings: SiteSettings;
+}
+const { text, settings } = Astro.props;
+
+const email = ownerEmail(settings);
+const filled = text
+  .replaceAll('{{display_name}}', settings.display_name)
+  .replaceAll('{{site_title}}', settings.site_title)
+  .replaceAll(
+    '{{contact_email}}',
+    email || 'the contact page on this site',
+  );
+
+type Block =
+  | { kind: 'heading'; text: string }
+  | { kind: 'paragraph'; text: string }
+  | { kind: 'list'; items: string[] };
+
+const blocks: Block[] = [];
+for (const chunk of filled.split(/\n\s*\n/)) {
+  const lines = chunk
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean);
+  if (!lines.length) continue;
+  if (lines.length === 1 && lines[0].startsWith('## ')) {
+    blocks.push({ kind: 'heading', text: lines[0].slice(3) });
+  } else if (lines.every((line) => line.startsWith('- '))) {
+    blocks.push({ kind: 'list', items: lines.map((line) => line.slice(2)) });
+  } else {
+    blocks.push({ kind: 'paragraph', text: lines.join(' ') });
+  }
+}
+---
+
+<div class="legal-text">
+  {
+    blocks.map((block) =>
+      block.kind === 'heading' ? (
+        <h2>{block.text}</h2>
+      ) : block.kind === 'list' ? (
+        <ul>
+          {block.items.map((item) => (
+            <li>{item}</li>
+          ))}
+        </ul>
+      ) : (
+        <p>{block.text}</p>
+      ),
+    )
+  }
+</div>

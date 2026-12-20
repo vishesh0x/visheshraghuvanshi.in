@@ -7,8 +7,9 @@ export const prerender = false;
 
 const shell = await getAdminShell(Astro.request);
 if (shell.redirect) return Astro.redirect(shell.redirect);
-const { settings, stats, demo, security } = shell;
-const demoTotal = demo.life_items + demo.books + demo.drawings + demo.milestones;
+const { settings, stats, demo, security, inbox } = shell;
+const demoTotal =
+  demo.life_items + demo.books + demo.drawings + demo.milestones + demo.contact_messages;
 const today = formatDate(new Date().toISOString().slice(0, 10));
 
 const rows = [
@@ -16,7 +17,12 @@ const rows = [
   { href: '/admin/books', icon: 'book', title: 'Books', desc: `${stats.books_finished_this_year} finished this year`, count: `${stats.books_total} on the shelf` },
   { href: '/admin/drawings', icon: 'pencil', title: 'Drawings', desc: 'Taped up in the sketchbook', count: `${stats.drawings_count} sketches` },
   { href: '/admin/milestones', icon: 'path', title: 'Milestones', desc: 'Dates worth remembering', count: `${stats.milestones_count} marked` },
-  { href: '/admin/settings', icon: 'sliders', title: 'Settings', desc: 'Name, tagline, Now entries, links, images', count: 'site words' },
+  {
+    href: '/admin/inbox', icon: 'inbox', title: 'Inbox',
+    desc: inbox.unread > 0 ? `${inbox.unread} unread, waiting for a reply` : 'Messages from the contact page',
+    count: inbox.unread > 0 ? `${inbox.unread} unread` : `${inbox.total} messages`,
+  },
+  { href: '/admin/settings', icon: 'sliders', title: 'Settings', desc: 'Name, tagline, Now entries, socials, contact, legal text', count: 'site words' },
   {
     href: '/admin/security', icon: 'key', title: 'Security',
     desc: security?.totp_enabled

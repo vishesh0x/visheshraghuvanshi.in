@@ -13,9 +13,13 @@ main = "@astrojs/cloudflare/entrypoints/server"
 # needed (adding it is harmless but redundant).
 compatibility_date = "2026-12-01"
 
-# Static assets built by Astro, served by the same Worker.
+# Static assets built by Astro, served by the same Worker. The
+# adapter writes client assets to dist/client and the server entry
+# to dist/server/entry.mjs, and `astro build` leaves a redirect at
+# .wrangler/deploy/config.json so `wrangler deploy` uses the
+# generated config. Always build before deploying.
 [assets]
-directory = "./dist"
+directory = "./dist/client"
 binding = "ASSETS"
 
 [observability]
@@ -32,26 +36,36 @@ enabled = true
 # (Cloudflare dashboard > Images > Transformations). Set to "off" to
 # always serve originals from R2, for example on workers.dev.
 IMAGE_TRANSFORMS = "on"
+# Optional. Public Cloudflare Turnstile site key for the contact
+# form and login spam check. Uncomment and paste your site key,
+# then set the matching secret: wrangler secret put
+# TURNSTILE_SECRET_KEY. Both keys set turns the check on; neither
+# set leaves honeypot plus rate limiting in charge; only one set
+# pauses the forms. See README "Spam protection with Turnstile".
+# TURNSTILE_SITE_KEY = "0x4AAAAAAA..." 
 # Optional secret, set with `wrangler secret put TOTP_SECRET_KEY`
 # (never as a var here): when present before two-factor enrolment,
 # the TOTP secret stored in D1 is encrypted with a key derived from
 # it. Set it once and keep it. See README "Two-factor authentication".
 
 # D1 database (all content, settings, admin, sessions).
-# Create it with:  wrangler d1 create visheshraghuvanshi-in
-# then paste the printed database_id below. Alternatively delete the
-# database_id line and Wrangler auto-provisions the database on the
-# first `wrangler deploy`. The app also creates its tables on first
-# run, so a fresh empty database works without running migrations.
+# No database_id on purpose: Wrangler auto-provisions the database
+# on the first `wrangler deploy`, including in Cloudflare Workers
+# Builds (GitHub import). A placeholder id would break that deploy.
+# In dashboard deploys the created id is shown in the dashboard
+# under the Worker bindings; it is not written back to this repo.
+# The app also creates its tables on first run, so a fresh empty
+# database works without running migrations.
 [[d1_databases]]
 binding = "DB"
 database_name = "visheshraghuvanshi-in"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
 migrations_dir = "migrations"
 
 # R2 bucket (uploaded images: drawings, book covers, proof photos).
-# Create it with:  wrangler r2 bucket create visheshraghuvanshi-in-media
-# R2 buckets are referenced by name, so there is no id to paste.
+# No bucket_name on purpose: auto-provisioning only triggers when
+# the name is omitted, so the first deploy creates the bucket and
+# binds it as MEDIA. Naming a bucket that does not exist yet makes
+# the deploy fail. Check the created bucket name in the dashboard
+# under the Worker bindings after the first deploy.
 [[r2_buckets]]
 binding = "MEDIA"
-bucket_name = "visheshraghuvanshi-in-media"

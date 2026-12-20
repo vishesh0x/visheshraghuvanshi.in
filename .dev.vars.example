@@ -15,3 +15,14 @@ SETUP_TOKEN=<redacted>
 # (recovery codes still work). Without it, the TOTP secret is stored
 # in D1 as plain base32. There is no email recovery either way.
 # TOTP_SECRET_KEY=<redacted>
+
+# Optional. Cloudflare Turnstile spam check for the contact form and
+# login. Set BOTH keys to turn it on; leave both unset and the
+# honeypot plus rate limiting protect the forms. Setting only one
+# pauses the forms rather than leaving them unprotected. In
+# production TURNSTILE_SITE_KEY is a Worker var (wrangler.toml or
+# dashboard) and TURNSTILE_SECRET_KEY is a secret:
+#   wrangler secret put TURNSTILE_SECRET_KEY
+# Cloudflare's always-pass test keys for local trying-out:
+# TURNSTILE_SITE_KEY=1x00000000000000000000AA
+# TURNSTILE_SECRET_KEY=1x0000000000000000000000000000000AA

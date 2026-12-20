@@ -37,6 +37,7 @@ import {
   isValidEmail,
   normaliseEmail,
   passwordProblem,
+  sha256Hex,
   timingSafeEqual,
 } from '../lib/crypto';
 import {
@@ -48,7 +49,12 @@ import {
   sniffImageProblem,
   type UploadFolder,
 } from '../lib/images';
-import { checkLoginRateLimit, recordLoginAttempt } from '../lib/ratelimit';
+import {
+  checkContactRateLimit,
+  checkLoginRateLimit,
+  recordContactAttempt,
+  recordLoginAttempt,
+} from '../lib/ratelimit';
 import { ensureSchema, newId, nowIso } from '../lib/schema';
 import {
   formatSecret,
@@ -60,17 +66,23 @@ import {
   verifyTotp,
 } from '../lib/totp';
 import { clearDemo, demoCounts, seedDemo } from '../lib/seed';
+import { turnstileStatus, verifyTurnstile } from '../lib/turnstile';
 import { getSettings, updateSettings } from '../lib/settings';
 import type {
   AppEnv,
   Book,
+  ContactMessage,
   Drawing,
   LadderStep,
   LifeItem,
   Milestone,
 } from '../lib/types';
 import {
+  CONTACT_MAX_LINKS,
+  countLinks,
   validateBook,
+  validateContact,
+  validateContactStatus,
   validateDrawing,
   validateLifeItem,
   validateMilestone,
@@ -244,6 +256,41 @@ const mapMilestone = (row: Row): Milestone => ({
   updated_at: String(row.updated_at),
 });
 
+const mapContactMessage = (row: Row): ContactMessage => ({
+  id: String(row.id),
+  name: String(row.name ?? ''),
+  email: String(row.email ?? ''),
+  subject: String(row.subject ?? ''),
+  message: String(row.message ?? ''),
+  status: row.status as ContactMessage['status'],
+  is_demo: row.is_demo === 1,
+  created_at: String(row.created_at),
+  updated_at: String(row.updated_at),
+});
+
+export interface InboxCounts {
+  unread: number;
+  read: number;
+  archived: number;
+  total: number;
+}
+
+async function inboxCounts(db: D1Database): Promise<InboxCounts> {
+  const { results } = await db
+    .prepare(
+      `SELECT status, COUNT(*) AS n FROM contact_messages GROUP BY status`,
+    )
+    .all<{ status: string; n: number }>();
+  const counts: InboxCounts = { unread: 0, read: 0, archived: 0, total: 0 };
+  for (const row of results) {
+    if (row.status === 'unread' || row.status === 'read' || row.status === 'archived') {
+      counts[row.status] = row.n;
+    }
+    counts.total += row.n;
+  }
+  return counts;
+}
+
 async function listRows(
   c: ApiContext,
   sql: string,
@@ -271,7 +318,13 @@ async function getRow(
 
 app.get('/health', (c) => c.json({ ok: true, service: 'personal-site-api' }));
 
-app.get('/settings', async (c) => c.json({ settings: await getSettings(c.env.DB) }));
+app.get('/settings', async (c) =>
+  c.json({
+    settings: await getSettings(c.env.DB),
+    // Public widget config only; the secret never leaves the Worker.
+    turnstile: turnstileStatus(c.env),
+  }),
+);
 
 app.get('/life-items', async (c) => {
   const horizon = c.req.query('horizon');
@@ -413,6 +466,107 @@ app.get('/home', async (c) => {
   });
 });
 
+
+// ------------------------------------------------------------------
+// Contact form. Public, so it is defended in layers: the owner can
+// switch it off, validation, a honeypot field, link and timing
+// spam checks, D1 rate limiting by hashed IP, and Cloudflare
+// Turnstile when the owner has configured keys. Messages land in
+// the dashboard inbox; no email is sent anywhere.
+// ------------------------------------------------------------------
+
+app.post('/contact', async (c) => {
+  const settings = await getSettings(c.env.DB);
+  if (!settings.contact_form_enabled) {
+    return fail(
+      c,
+      403,
+      'contact_disabled',
+      'The contact form is switched off. Use the social links or email on the contact page instead.',
+    );
+  }
+  const body = (await readJson(c)) as Record<string, unknown> | null;
+  const ip = clientIp(c);
+  const ipHash = await sha256Hex(ip || 'unknown');
+  const emailForLimit =
+    typeof body?.email === 'string' ? normaliseEmail(body.email) : '';
+
+  const limit = await checkContactRateLimit(c.env.DB, ipHash);
+  if (limit.locked) {
+    c.header('retry-after', String(limit.retryAfterSeconds));
+    return fail(
+      c,
+      429,
+      'rate_limited',
+      'Too many messages from this connection. Please wait a while and try again.',
+    );
+  }
+
+  const result = validateContact(body);
+  if (!result.ok) {
+    return fail(c, 400, 'validation', 'Some fields are invalid.', result.errors);
+  }
+  const { name, email, subject, message } = result.data;
+
+  // Spam checks answer with one generic message, so a bot learns
+  // nothing about which check caught it. Every turned away attempt
+  // still counts toward the rate limit.
+  const honeypot = typeof body?.website === 'string' ? body.website.trim() : '';
+  const startedAt =
+    typeof body?.form_started_at === 'number' ? body.form_started_at : null;
+  const elapsedMs = startedAt === null ? null : Date.now() - startedAt;
+  const spammy =
+    honeypot.length > 0 ||
+    countLinks(`${subject} ${message}`) > CONTACT_MAX_LINKS ||
+    (elapsedMs !== null && (elapsedMs < 2000 || elapsedMs > 2 * 60 * 60 * 1000));
+  if (spammy) {
+    await recordContactAttempt(c.env.DB, ipHash, emailForLimit, false);
+    return fail(
+      c,
+      400,
+      'spam_check',
+      'That message could not be sent. Check it over and try again.',
+    );
+  }
+
+  const captcha = await verifyTurnstile(c.env, body?.turnstile_token, ip);
+  if (!captcha.ok) {
+    await recordContactAttempt(c.env.DB, ipHash, emailForLimit, false);
+    if (captcha.reason === 'incomplete') {
+      return fail(
+        c,
+        503,
+        'captcha_misconfigured',
+        'The spam check is half configured on this site, so the form is paused. Please use the social links or email instead.',
+      );
+    }
+    return fail(
+      c,
+      403,
+      'captcha_failed',
+      'The spam check did not pass. Please complete it and try again.',
+    );
+  }
+
+  const id = newId();
+  const now = nowIso();
+  await c.env.DB.prepare(
+    `INSERT INTO contact_messages
+       (id, name, email, subject, message, status, is_demo, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, 'unread', 0, ?, ?)`,
+  )
+    .bind(id, name, email, subject, message, now, now)
+    .run();
+  await recordContactAttempt(c.env.DB, ipHash, email, true);
+  return c.json(
+    {
+      ok: true,
+      message: 'Message sent. It is in the inbox now; thank you for writing.',
+    },
+    201,
+  );
+});
+
 // ------------------------------------------------------------------
 // Auth
 // ------------------------------------------------------------------
@@ -501,6 +655,27 @@ app.post('/auth/login', async (c) => {
       429,
       'rate_limited',
       'Too many failed login attempts. Try again later.',
+    );
+  }
+
+  // Turnstile, when configured, is verified before the password is
+  // checked. A failed captcha is not counted as a failed login, so
+  // bots cannot lock the owner out by failing captchas.
+  const captcha = await verifyTurnstile(c.env, body?.turnstile_token, ip);
+  if (!captcha.ok) {
+    if (captcha.reason === 'incomplete') {
+      return fail(
+        c,
+        503,
+        'captcha_misconfigured',
+        'The spam check is half configured on this site, so login is paused. Fix the Turnstile keys on the Worker.',
+      );
+    }
+    return fail(
+      c,
+      403,
+      'captcha_failed',
+      'The spam check did not pass. Please complete it and try again.',
     );
   }
 
@@ -832,19 +1007,88 @@ app.post('/admin/totp/disable', async (c) => {
 });
 
 app.get('/admin/overview', async (c) => {
-  const [settings, stats, demo, admin] = await Promise.all([
+  const [settings, stats, demo, admin, inbox] = await Promise.all([
     getSettings(c.env.DB),
     computeStats(c),
     demoCounts(c.env.DB),
     getAdmin(c.env.DB),
+    inboxCounts(c.env.DB),
   ]);
   return c.json({
     admin: { email: c.get('session').admin.email },
     settings,
     stats,
     demo,
+    inbox,
+    turnstile: turnstileStatus(c.env),
     security: admin ? await securityState(c, admin) : null,
   });
+});
+
+// ------------------------------------------------------------------
+// Inbox: contact form messages. Auth required by the /admin/*
+// middleware above. Replying is a mailto link in the dashboard;
+// nothing is emailed from the Worker.
+// ------------------------------------------------------------------
+
+app.get('/admin/inbox', async (c) => {
+  const status = c.req.query('status');
+  const where =
+    status === 'unread' || status === 'read' || status === 'archived'
+      ? 'WHERE status = ?'
+      : status === 'all'
+        ? ''
+        : "WHERE status != 'archived'";
+  const binds =
+    status === 'unread' || status === 'read' || status === 'archived'
+      ? [status]
+      : [];
+  const rows = await listRows(
+    c,
+    `SELECT * FROM contact_messages ${where}
+     ORDER BY created_at DESC LIMIT 200`,
+    binds,
+  );
+  return c.json({
+    items: rows.map(mapContactMessage),
+    counts: await inboxCounts(c.env.DB),
+  });
+});
+
+app.get('/admin/inbox/:id', async (c) => {
+  const row = await getRow(c, 'contact_messages', c.req.param('id'));
+  if (!row) return fail(c, 404, 'not_found', 'No such message.');
+  return c.json({ item: mapContactMessage(row) });
+});
+
+app.patch('/admin/inbox/:id', async (c) => {
+  const id = c.req.param('id');
+  const existing = await getRow(c, 'contact_messages', id);
+  if (!existing) return fail(c, 404, 'not_found', 'No such message.');
+  const result = validateContactStatus(await readJson(c));
+  if (!result.ok) {
+    return fail(c, 400, 'validation', 'Some fields are invalid.', result.errors);
+  }
+  await c.env.DB.prepare(
+    `UPDATE contact_messages SET status = ?, updated_at = ? WHERE id = ?`,
+  )
+    .bind(result.data.status, nowIso(), id)
+    .run();
+  const row = await getRow(c, 'contact_messages', id);
+  return c.json({
+    item: mapContactMessage(row!),
+    counts: await inboxCounts(c.env.DB),
+  });
+});
+
+app.delete('/admin/inbox/:id', async (c) => {
+  const id = c.req.param('id');
+  const existing = await getRow(c, 'contact_messages', id);
+  if (!existing) return fail(c, 404, 'not_found', 'No such message.');
+  await c.env.DB.prepare(`DELETE FROM contact_messages WHERE id = ?`)
+    .bind(id)
+    .run();
+  return c.json({ ok: true, counts: await inboxCounts(c.env.DB) });
 });
 
 app.put('/admin/settings', async (c) => {

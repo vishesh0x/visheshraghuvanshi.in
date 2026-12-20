@@ -2,6 +2,7 @@
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import Icon from '../../components/Icon.astro';
 import { getAdminShell, img } from '../../lib/site';
+import { SOCIAL_PLATFORMS, inferSocialKind } from '../../lib/socials';
 
 export const prerender = false;
 const shell = await getAdminShell(Astro.request);
@@ -10,6 +11,21 @@ const s = shell.settings;
 const avatarUrl = img(s.avatar_image_key, 320, Astro.request);
 const heroUrl = img(s.hero_image_key, 720, Astro.request);
 const nowUrl = img(s.now_image_key, 720, Astro.request);
+const turnstile = shell.turnstile;
+// Known platforms get a fixed row each; anything else the owner
+// saved becomes a custom row below. First link per platform wins
+// the fixed row, duplicates fall through to custom so nothing is
+// silently dropped on save.
+const platformUrls: Record<string, string> = {};
+const customLinks: { label: string; url: string }[] = [];
+for (const link of s.social_links) {
+  const kind = inferSocialKind(link);
+  if (kind !== 'custom' && !(kind in platformUrls)) {
+    platformUrls[kind] = link.url;
+  } else {
+    customLinks.push({ label: link.label, url: link.url });
+  }
+}
 ---
 
 <AdminLayout
@@ -151,11 +167,124 @@ const nowUrl = img(s.now_image_key, 720, Astro.request);
 
     <section class="settings-group" aria-labelledby="links-heading">
       <h2 id="links-heading"><Icon name="link" size={22} /> Social links</h2>
-      <p class="group-sub">Footer links. Label plus a full URL starting with https://, http:// or mailto:.</p>
+      <p class="group-sub">
+        Shown with icons in the footer and on the contact page. Fill in the
+        ones you use; empty rows stay hidden. URLs start with https://,
+        http:// or mailto:.
+      </p>
+      {
+        SOCIAL_PLATFORMS.map((platform) => (
+          <div class="social-platform-row">
+            <span class="social-platform-name">
+              <Icon name={platform.icon} size={21} />
+              {platform.label}
+            </span>
+            <input
+              type="text"
+              inputmode="url"
+              data-platform-url={platform.kind}
+              data-platform-label={platform.label}
+              value={platformUrls[platform.kind] ?? ''}
+              placeholder={platform.placeholder}
+              aria-label={`${platform.label} URL`}
+            />
+          </div>
+        ))
+      }
+      <p class="hint" style="font-family:var(--font-ui);font-size:0.8125rem;color:var(--ink-faint);margin:4px 0 20px">
+        Website is the place for a portfolio or .cv page. Email takes a
+        mailto: link, like mailto:you@example.com.
+      </p>
+      <span class="field-label">Custom links</span>
       <div data-social-rows></div>
       <button class="btn btn-quiet" type="button" data-social-add>
-        <Icon name="plus" size={17} /> Add a link
+        <Icon name="plus" size={17} /> Add a custom link
       </button>
+    </section>
+
+    <section class="settings-group" aria-labelledby="contact-heading">
+      <h2 id="contact-heading"><Icon name="mail" size={22} /> Contact page</h2>
+      <p class="group-sub">
+        Messages from the form land in the dashboard
+        <a href="/admin/inbox">Inbox</a>. No email is sent anywhere.
+      </p>
+      <div class="field">
+        <label for="contact_intro">Contact intro</label>
+        <textarea id="contact_intro" name="contact_intro" rows="3">{s.contact_intro}</textarea>
+        <p class="hint">The opening words on the contact page.</p>
+      </div>
+      <div class="field">
+        <label for="contact_email">Owner contact email</label>
+        <input id="contact_email" name="contact_email" type="email" value={s.contact_email} placeholder="you@example.com" />
+        <p class="hint">
+          Shown on the contact page when the form is off, and as the contact
+          for privacy and data requests on the legal pages. Leave empty to
+          point people at the contact form instead. An email social link
+          above is used when this is empty.
+        </p>
+      </div>
+      <div class="field">
+        <label class="checkbox-field">
+          <input id="contact_form_enabled" name="contact_form_enabled" type="checkbox" checked={s.contact_form_enabled} />
+          <svg class="box-draw" viewBox="0 0 28 28" aria-hidden="true"><path class="box" d="M5.4 3.8c5.8-.5 11.4-.4 17.2.2.5 5.6.4 11.2-.2 16.8-5.8.5-11.4.4-17.2-.2-.5-5.6-.4-11.2.2-16.8Z" /><path class="tick" pathLength="1" d="M8 14.6l4.4 4.4L20.4 9" /></svg>
+          <span>Contact form enabled</span>
+        </label>
+        <p class="hint">
+          Off means the contact page shows your socials and email instead of
+          the form, and the API refuses submissions.
+        </p>
+      </div>
+      <div class={`turnstile-status turnstile-${turnstile.state}`} role="status">
+        <Icon name="shield" size={21} />
+        <div>
+          {
+            turnstile.state === 'on' ? (
+              <p>
+                <strong>Turnstile spam check is on.</strong> The contact form
+                and login both require a verified Cloudflare Turnstile token.
+              </p>
+            ) : turnstile.state === 'incomplete' ? (
+              <p>
+                <strong>Turnstile is half configured.</strong> Only one of
+                TURNSTILE_SITE_KEY and TURNSTILE_SECRET_KEY is set, so the
+                contact form and login are paused rather than unprotected.
+                Set both keys, or remove both. See the README, "Spam
+                protection with Turnstile".
+              </p>
+            ) : (
+              <p>
+                <strong>Turnstile spam check is off.</strong> The contact form
+                is protected by a honeypot and rate limiting. To add
+                Cloudflare Turnstile, set TURNSTILE_SITE_KEY (Worker var) and
+                TURNSTILE_SECRET_KEY (Worker secret); the README section
+                "Spam protection with Turnstile" has the exact steps. Keys
+                live on the Worker, never in this dashboard.
+              </p>
+            )
+          }
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-group" aria-labelledby="legal-heading">
+      <h2 id="legal-heading"><Icon name="shield" size={22} /> Legal pages</h2>
+      <p class="group-sub">
+        The words on <a href="/privacy">/privacy</a> and
+        <a href="/terms">/terms</a>. The seeded text is a plain starter that
+        matches how this site behaves; it is not legal advice, so read it
+        and make it yours. Blank lines split paragraphs, lines starting
+        with ## are headings, lines starting with - are list items.
+        Placeholders {'{{display_name}}'}, {'{{site_title}}'} and
+        {'{{contact_email}}'} are filled from Settings when the page renders.
+      </p>
+      <div class="field">
+        <label for="privacy_text">Privacy policy text</label>
+        <textarea id="privacy_text" name="privacy_text" rows="14">{s.privacy_text}</textarea>
+      </div>
+      <div class="field">
+        <label for="terms_text">Terms text</label>
+        <textarea id="terms_text" name="terms_text" rows="12">{s.terms_text}</textarea>
+      </div>
     </section>
 
     <div class="form-actions">
@@ -168,8 +297,9 @@ const nowUrl = img(s.now_image_key, 720, Astro.request);
     </div>
   </form>
 
-  <script define:vars={{ initial: s }}>
+  <script define:vars={{ initial: s, customLinks }}>
     window.__initialSettings = initial;
+    window.__customLinks = customLinks;
   </script>
   <script>
     import {
@@ -209,7 +339,7 @@ const nowUrl = img(s.now_image_key, 720, Astro.request);
       row.querySelector('[data-social-remove]')?.addEventListener('click', () => row.remove());
       rowsEl.appendChild(row);
     }
-    for (const link of initial.social_links ?? []) addSocialRow(link.label, link.url);
+    for (const link of (window as any).__customLinks ?? []) addSocialRow(link.label, link.url);
     document
       .querySelector('[data-social-add]')
       ?.addEventListener('click', () => addSocialRow());
@@ -275,12 +405,23 @@ const nowUrl = img(s.now_image_key, 720, Astro.request);
       const value = (name: string) =>
         form.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${name}"]`)
           ?.value ?? '';
-      const socialLinks = Array.from(rowsEl.querySelectorAll('.social-row'))
+      const platformLinks = Array.from(
+        form.querySelectorAll<HTMLInputElement>('[data-platform-url]'),
+      )
+        .map((input) => ({
+          label: input.dataset.platformLabel!,
+          url: input.value.trim(),
+          kind: input.dataset.platformUrl!,
+        }))
+        .filter((link) => link.url);
+      const customSocialLinks = Array.from(rowsEl.querySelectorAll('.social-row'))
         .map((row) => ({
           label: row.querySelector<HTMLInputElement>('[data-social-label]')!.value.trim(),
           url: row.querySelector<HTMLInputElement>('[data-social-url]')!.value.trim(),
+          kind: 'custom',
         }))
         .filter((link) => link.label || link.url);
+      const socialLinks = [...platformLinks, ...customSocialLinks];
       setSaving(saveButton, true);
       try {
         const result = await api('/api/admin/settings', {
@@ -302,6 +443,13 @@ const nowUrl = img(s.now_image_key, 720, Astro.request);
             hero_image_alt: value('hero_image_alt'),
             now_image_key: imageKeys.now_image_key,
             now_image_alt: value('now_image_alt'),
+            contact_intro: value('contact_intro'),
+            contact_email: value('contact_email'),
+            contact_form_enabled:
+              form.querySelector<HTMLInputElement>('[name="contact_form_enabled"]')
+                ?.checked ?? true,
+            privacy_text: value('privacy_text'),
+            terms_text: value('terms_text'),
             social_links: socialLinks,
           },
         });

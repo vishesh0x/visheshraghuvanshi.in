@@ -1,0 +1,298 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import { getAdminShell } from '../../lib/site';
+
+export const prerender = false;
+const shell = await getAdminShell(Astro.request);
+if (shell.redirect) return Astro.redirect(shell.redirect);
+---
+
+<AdminLayout
+  title="Inbox"
+  lede="Messages from the contact page. Opening one marks it read. Reply opens your own mail app; nothing is emailed from the site."
+  active="inbox"
+  shell={shell}
+>
+  <div class="form-message" data-inbox-message role="alert"></div>
+  <div class="editor-toolbar">
+    <div class="filter-tabs" role="tablist" aria-label="Message filter" data-inbox-tabs>
+      <button class="filter-tab" type="button" role="tab" data-filter="inbox" aria-selected="true">
+        Inbox <span class="tab-count" data-count="inbox"></span>
+      </button>
+      <button class="filter-tab" type="button" role="tab" data-filter="unread" aria-selected="false">
+        Unread <span class="tab-count" data-count="unread"></span>
+      </button>
+      <button class="filter-tab" type="button" role="tab" data-filter="archived" aria-selected="false">
+        Archived <span class="tab-count" data-count="archived"></span>
+      </button>
+      <button class="filter-tab" type="button" role="tab" data-filter="all" aria-selected="false">
+        All <span class="tab-count" data-count="all"></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="inbox-grid">
+    <div data-inbox-list>
+      <p class="loading-note">Loading messages</p>
+    </div>
+    <article class="inbox-detail" data-inbox-detail hidden></article>
+  </div>
+
+  <script>
+    import {
+      api,
+      confirmAction,
+      escapeHtml,
+      showFormError,
+      toast,
+    } from '../../scripts/api';
+    import { icon } from '../../scripts/icons';
+
+    interface Message {
+      id: string;
+      name: string;
+      email: string;
+      subject: string;
+      message: string;
+      status: 'unread' | 'read' | 'archived';
+      is_demo: boolean;
+      created_at: string;
+    }
+    interface Counts {
+      unread: number;
+      read: number;
+      archived: number;
+      total: number;
+    }
+
+    const listEl = document.querySelector<HTMLElement>('[data-inbox-list]')!;
+    const detailEl = document.querySelector<HTMLElement>('[data-inbox-detail]')!;
+    const messageEl = document.querySelector<HTMLElement>('[data-inbox-message]')!;
+    const tabs = Array.from(
+      document.querySelectorAll<HTMLButtonElement>('[data-filter]'),
+    );
+
+    let filter = 'inbox';
+    let items: Message[] = [];
+    let selectedId: string | null = null;
+
+    const when = (iso: string) =>
+      new Date(iso).toLocaleString([], {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      });
+    const snippet = (text: string) =>
+      text.replace(/\s+/g, ' ').slice(0, 110);
+
+    function paintCounts(counts: Counts) {
+      const set = (key: string, value: number) => {
+        const el = document.querySelector(`[data-count="${key}"]`);
+        if (el) el.textContent = value ? `(${value})` : '';
+      };
+      set('inbox', counts.unread + counts.read);
+      set('unread', counts.unread);
+      set('archived', counts.archived);
+      set('all', counts.total);
+      // Keep the sidebar badge honest without a page reload.
+      document.querySelectorAll('[data-inbox-badge]').forEach((badge) => {
+        badge.textContent = String(counts.unread);
+        (badge as HTMLElement).hidden = counts.unread === 0;
+      });
+    }
+
+    function statusChip(item: Message): string {
+      if (item.is_demo) return '<span class="chip chip-demo">Demo</span>';
+      if (item.status === 'unread') return '<span class="chip chip-progress">Unread</span>';
+      if (item.status === 'archived') return '<span class="chip">Archived</span>';
+      return '<span class="chip chip-done">Read</span>';
+    }
+
+    function paintList() {
+      if (!items.length) {
+        const words: Record<string, [string, string]> = {
+          inbox: ['The inbox is empty.', 'Messages from the contact page will land here.'],
+          unread: ['Nothing unread.', 'Every message has been opened.'],
+          archived: ['Nothing archived.', 'Archived messages wait here, out of the way.'],
+          all: ['No messages yet.', 'The first note from a visitor will show up here.'],
+        };
+        const [title, text] = words[filter] ?? words.inbox;
+        listEl.innerHTML = `<div class="empty-state">${icon('inbox', 72)}<h2>${title}</h2><p>${text}</p><p class="hand">quiet, for now</p></div>`;
+        return;
+      }
+      listEl.innerHTML = `<ul class="inbox-list">${items
+        .map(
+          (item) => `<li>
+            <button type="button" class="inbox-row ${item.status === 'unread' ? 'unread' : ''} ${item.id === selectedId ? 'selected' : ''}" data-open="${item.id}">
+              <span class="inbox-row-icon">${icon(item.status === 'unread' ? 'mail' : item.status === 'archived' ? 'archive' : 'mail-open', 21)}</span>
+              <span class="inbox-row-main">
+                <span class="inbox-row-top">
+                  <span class="inbox-row-name">${escapeHtml(item.name)}</span>
+                  ${statusChip(item)}
+                  <span class="meta">${escapeHtml(when(item.created_at))}</span>
+                </span>
+                <span class="inbox-row-subject">${escapeHtml(item.subject || '(no subject)')}</span>
+                <span class="inbox-row-snippet">${escapeHtml(snippet(item.message))}</span>
+              </span>
+            </button>
+          </li>`,
+        )
+        .join('')}</ul>`;
+      listEl.querySelectorAll<HTMLButtonElement>('[data-open]').forEach((row) => {
+        row.addEventListener('click', () => openMessage(row.dataset.open!));
+      });
+    }
+
+    function paintDetail(item: Message) {
+      const replySubject = item.subject
+        ? item.subject.toLowerCase().startsWith('re:')
+          ? item.subject
+          : `Re: ${item.subject}`
+        : 'Re: your message';
+      const mailto = `mailto:${encodeURIComponent(item.email)}?subject=${encodeURIComponent(replySubject)}`;
+      detailEl.hidden = false;
+      detailEl.innerHTML = `
+        <div class="inbox-detail-head">
+          <h2>${escapeHtml(item.subject || '(no subject)')}</h2>
+          ${statusChip(item)}
+        </div>
+        <p class="inbox-detail-meta">
+          ${icon('mail', 17)}
+          <span><strong>${escapeHtml(item.name)}</strong>
+          &lt;<a href="mailto:${escapeHtml(item.email)}">${escapeHtml(item.email)}</a>&gt;</span>
+          <span class="meta">${escapeHtml(when(item.created_at))}</span>
+        </p>
+        <div class="inbox-detail-body">${escapeHtml(item.message)
+          .split(/\n{2,}/)
+          .map((para) => `<p>${para.replace(/\n/g, '<br />')}</p>`)
+          .join('')}</div>
+        <div class="form-actions inbox-actions">
+          <a class="btn btn-primary" href="${mailto}">${icon('reply', 18)} Reply by email</a>
+          ${
+            item.status === 'unread'
+              ? `<button class="btn btn-quiet" type="button" data-act="read">${icon('mail-open', 18)} Mark read</button>`
+              : item.status === 'read'
+                ? `<button class="btn btn-quiet" type="button" data-act="unread">${icon('mail', 18)} Mark unread</button>`
+                : ''
+          }
+          ${
+            item.status === 'archived'
+              ? `<button class="btn btn-quiet" type="button" data-act="read">${icon('inbox', 18)} Move to inbox</button>`
+              : `<button class="btn btn-quiet" type="button" data-act="archived">${icon('archive', 18)} Archive</button>`
+          }
+          <span class="spacer"></span>
+          <button class="btn btn-text" type="button" data-act="delete">${icon('trash', 18)} Delete</button>
+        </div>`;
+      detailEl
+        .querySelectorAll<HTMLButtonElement>('[data-act]')
+        .forEach((button) => {
+          button.addEventListener('click', () =>
+            act(item, button.dataset.act!),
+          );
+        });
+    }
+
+    async function load() {
+      try {
+        const query = filter === 'inbox' ? '' : `?status=${filter}`;
+        const data = await api(`/api/admin/inbox${query}`);
+        items = data.items;
+        paintCounts(data.counts);
+        paintList();
+        const selected = items.find((item) => item.id === selectedId);
+        if (selected) paintDetail(selected);
+        else if (selectedId) {
+          selectedId = null;
+          detailEl.hidden = true;
+        }
+      } catch (error) {
+        showFormError(messageEl, error);
+      }
+    }
+
+    async function setStatus(item: Message, status: Message['status']) {
+      const data = await api(`/api/admin/inbox/${item.id}`, {
+        method: 'PATCH',
+        body: { status },
+      });
+      paintCounts(data.counts);
+      const index = items.findIndex((entry) => entry.id === item.id);
+      if (index >= 0) items[index] = data.item;
+      return data.item as Message;
+    }
+
+    async function openMessage(id: string) {
+      selectedId = id;
+      let item = items.find((entry) => entry.id === id);
+      if (!item) return;
+      paintList();
+      paintDetail(item);
+      if (window.innerWidth <= 860) {
+        detailEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      if (item.status === 'unread') {
+        try {
+          item = await setStatus(item, 'read');
+          paintList();
+          paintDetail(item);
+        } catch (error) {
+          showFormError(messageEl, error);
+        }
+      }
+    }
+
+    async function act(item: Message, action: string) {
+      try {
+        if (action === 'delete') {
+          const done = await confirmAction({
+            title: 'Delete this message?',
+            body: `The message from ${item.name} is removed from the inbox for good. This cannot be undone.`,
+            confirmLabel: 'Delete message',
+            successMessage: 'Message deleted.',
+            action: async () => {
+              const data = await api(`/api/admin/inbox/${item.id}`, {
+                method: 'DELETE',
+              });
+              paintCounts(data.counts);
+            },
+          });
+          if (done) {
+            selectedId = null;
+            detailEl.hidden = true;
+            toast('Message deleted.');
+            await load();
+          }
+          return;
+        }
+        const updated = await setStatus(item, action as Message['status']);
+        toast(
+          action === 'archived'
+            ? 'Message archived.'
+            : action === 'unread'
+              ? 'Marked unread.'
+              : 'Marked read.',
+        );
+        paintDetail(updated);
+        await load();
+      } catch (error) {
+        showFormError(messageEl, error);
+      }
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener('click', () => {
+        filter = tab.dataset.filter!;
+        tabs.forEach((other) =>
+          other.setAttribute('aria-selected', String(other === tab)),
+        );
+        selectedId = null;
+        detailEl.hidden = true;
+        void load();
+      });
+    });
+
+    void load();
+  </script>
+</AdminLayout>

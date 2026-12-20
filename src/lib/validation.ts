@@ -6,7 +6,16 @@
  * `partial: true` (PATCH) missing fields are left alone; otherwise
  * (POST and PUT) defaults fill the gaps.
  */
-import type { BookStatus, Horizon, LadderStep, LifeStatus, SocialLink } from './types';
+import { isValidEmail, normaliseEmail } from './crypto';
+import { SOCIAL_KINDS, inferSocialKind } from './socials';
+import type {
+  BookStatus,
+  ContactStatus,
+  Horizon,
+  LadderStep,
+  LifeStatus,
+  SocialLink,
+} from './types';
 
 export type Validation<T> =
   | { ok: true; data: T }
@@ -348,6 +357,10 @@ export const SETTING_FIELDS = [
   'now_drawing',
   'now_learning',
   'now_obsession',
+  'contact_email',
+  'contact_intro',
+  'privacy_text',
+  'terms_text',
   'avatar_image_key',
   'avatar_image_alt',
   'hero_image_key',
@@ -358,7 +371,7 @@ export const SETTING_FIELDS = [
 
 export type SettingsInput = Partial<
   Record<(typeof SETTING_FIELDS)[number], string>
-> & { social_links?: SocialLink[] };
+> & { social_links?: SocialLink[]; contact_form_enabled?: boolean };
 
 const SETTING_MAX: Record<string, number> = {
   site_title: 120,
@@ -370,6 +383,10 @@ const SETTING_MAX: Record<string, number> = {
   now_drawing: 300,
   now_learning: 300,
   now_obsession: 300,
+  contact_email: 254,
+  contact_intro: 1000,
+  privacy_text: 30000,
+  terms_text: 30000,
   avatar_image_alt: 300,
   hero_image_alt: 300,
   now_image_alt: 300,
@@ -385,6 +402,15 @@ export function validateSettings(input: unknown): Validation<SettingsInput> {
     if (field === 'birthdate') {
       const value = c.date('birthdate');
       if (value !== undefined) data.birthdate = value ?? '';
+    } else if (field === 'contact_email') {
+      const value = c.string(field, { max: 254 });
+      if (value !== undefined) {
+        if (value && !isValidEmail(value)) {
+          c.errors.push('contact_email must be a valid email address, or empty.');
+        } else {
+          data[field] = value ? normaliseEmail(value) : '';
+        }
+      }
     } else if (field.endsWith('_image_key')) {
       const value = c.imageKey(field);
       if (value !== undefined) data[field] = value ?? '';
@@ -393,13 +419,19 @@ export function validateSettings(input: unknown): Validation<SettingsInput> {
       if (value !== undefined) data[field] = value;
     }
   }
+  if (c.has('contact_form_enabled')) {
+    const value = c.boolean('contact_form_enabled');
+    if (value !== undefined) data.contact_form_enabled = value;
+  }
   if (c.has('social_links')) {
     const links = validateSocialLinks(body.social_links, c);
     if (links) data.social_links = links;
   }
   const unknown = Object.keys(body).filter(
     (key) =>
-      !(SETTING_FIELDS as readonly string[]).includes(key) && key !== 'social_links',
+      !(SETTING_FIELDS as readonly string[]).includes(key) &&
+      key !== 'social_links' &&
+      key !== 'contact_form_enabled',
   );
   if (unknown.length) {
     c.errors.push(`Unknown settings: ${unknown.join(', ')}.`);
@@ -415,8 +447,8 @@ function validateSocialLinks(value: unknown, c: Checker): SocialLink[] | undefin
     c.errors.push('social_links must be a list of {label, url}.');
     return undefined;
   }
-  if (value.length > 12) {
-    c.errors.push('social_links can have at most 12 entries.');
+  if (value.length > 16) {
+    c.errors.push('social_links can have at most 16 entries.');
     return undefined;
   }
   const links: SocialLink[] = [];
@@ -431,13 +463,83 @@ function validateSocialLinks(value: unknown, c: Checker): SocialLink[] | undefin
     }
     const label = entry.label.trim().slice(0, 60);
     const url = entry.url.trim();
+    // Empty rows are how the owner hides a platform; drop them.
+    if (!label && !url) continue;
     if (!label || !/^(https?:\/\/|mailto:)/i.test(url) || url.length > 500) {
       c.errors.push('Social link urls must start with https://, http:// or mailto:.');
       return undefined;
     }
-    links.push({ label, url });
+    if (url.toLowerCase().startsWith('mailto:') && !isValidEmail(url.slice(7).split('?')[0])) {
+      c.errors.push('Email social links must be mailto: followed by a valid email address.');
+      return undefined;
+    }
+    const kind =
+      typeof entry.kind === 'string' &&
+      (SOCIAL_KINDS as string[]).includes(entry.kind)
+        ? (entry.kind as SocialLink['kind'])
+        : inferSocialKind({ label, url });
+    links.push({ label, url, kind });
   }
   return links;
+}
+
+export interface ContactInput {
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+}
+
+/** Most links a genuine short message to a journal should need. */
+export const CONTACT_MAX_LINKS = 3;
+
+export function countLinks(text: string): number {
+  return (text.match(/https?:\/\/|www\./gi) ?? []).length;
+}
+
+/**
+ * Public contact form payload. Field names lead every error so the
+ * page can pin errors under the right input. Spam shaped input
+ * (honeypot, timing, link stuffing) is checked in the API route,
+ * not here, so it can answer with one generic message.
+ */
+export function validateContact(input: unknown): Validation<ContactInput> {
+  const body = guardBody(input);
+  if (!body) return NOT_OBJECT;
+  const c = new Checker(body, false);
+  const name = c.string('name', { required: true, max: 100 }) ?? '';
+  const emailRaw = c.string('email', { required: true, max: 254 }) ?? '';
+  const subject = c.string('subject', { max: 160 }) ?? '';
+  const message = c.string('message', { required: true, max: 5000 }) ?? '';
+  if (name && name.length < 2) c.errors.push('name must be at least 2 characters.');
+  if (/https?:\/\/|www\./i.test(name)) c.errors.push('name must not contain a link.');
+  if (emailRaw && !isValidEmail(emailRaw)) {
+    c.errors.push('email must be a valid email address.');
+  }
+  if (message && message.length < 10) {
+    c.errors.push('message must be at least 10 characters. Say a little more.');
+  }
+  return finish(c, {
+    name,
+    email: emailRaw ? normaliseEmail(emailRaw) : '',
+    subject,
+    message,
+  });
+}
+
+export function validateContactStatus(
+  input: unknown,
+): Validation<{ status: ContactStatus }> {
+  const body = guardBody(input);
+  if (!body) return NOT_OBJECT;
+  const c = new Checker(body, false);
+  const status = c.enumValue(
+    'status',
+    ['unread', 'read', 'archived'] as const,
+    'read',
+  );
+  if (!c.has('status')) c.errors.push('status is required.');
+  return finish(c, { status: status ?? 'read' });
 }
 
 function stripUndefined<T extends object>(data: T): T {

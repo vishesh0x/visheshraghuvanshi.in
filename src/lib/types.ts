@@ -26,6 +26,16 @@ export interface AppEnv {
   TOTP_SECRET_KEY?: string;
   /** "on" enables /cdn-cgi/image/ URLs, anything else serves originals. */
   IMAGE_TRANSFORMS?: string;
+  /**
+   * Public Turnstile site key (a Worker var, safe to expose). When
+   * this and TURNSTILE_SECRET_KEY are both set, the contact form
+   * and login require a verified Turnstile token. When neither is
+   * set, honeypot plus rate limiting protect the forms instead.
+   * Setting only one is treated as misconfigured and fails closed.
+   */
+  TURNSTILE_SITE_KEY?: string;
+  /** Secret. Server side Turnstile verification key. Never exposed. */
+  TURNSTILE_SECRET_KEY?: string;
 }
 
 export type Horizon = 'this_year' | 'next_years' | 'lifetime';
@@ -37,9 +47,40 @@ export interface LadderStep {
   done: boolean;
 }
 
+export type SocialKind =
+  | 'instagram'
+  | 'github'
+  | 'x'
+  | 'linkedin'
+  | 'youtube'
+  | 'email'
+  | 'website'
+  | 'custom';
+
 export interface SocialLink {
   label: string;
   url: string;
+  /**
+   * Which platform this is, so the right icon shows. Optional for
+   * links saved before kinds existed; those are recognised from
+   * their label or URL (see src/lib/socials.ts).
+   */
+  kind?: SocialKind;
+}
+
+export type ContactStatus = 'unread' | 'read' | 'archived';
+
+/** A message from the public contact form, read in the dashboard inbox. */
+export interface ContactMessage {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  status: ContactStatus;
+  is_demo: boolean;
+  created_at: string;
+  updated_at: string;
 }
 
 /** Every piece of site copy lives here so a forker edits it in the dashboard. */
@@ -56,6 +97,16 @@ export interface SiteSettings {
   now_learning: string;
   now_obsession: string;
   social_links: SocialLink[];
+  /** Owner email shown on the contact and legal pages. Empty hides it. */
+  contact_email: string;
+  /** Intro line at the top of the contact page. */
+  contact_intro: string;
+  /** When false, /contact shows socials and email instead of the form. */
+  contact_form_enabled: boolean;
+  /** Editable legal text for /privacy. Starter text, not legal advice. */
+  privacy_text: string;
+  /** Editable legal text for /terms. Starter text, not legal advice. */
+  terms_text: string;
   avatar_image_key: string;
   avatar_image_alt: string;
   hero_image_key: string;
