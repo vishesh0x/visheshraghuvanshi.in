@@ -72,7 +72,9 @@ IMAGE_TRANSFORMS = "on"
 # Only 1 key stops the forms.
 #
 # The README Turnstile section gives the procedure.
-# TURNSTILE_SITE_KEY = "0x4AAAAAAA..." 
+# Fork owners must use their own site key.
+# Replace the value below with the new site key.
+TURNSTILE_SITE_KEY = "0x4AAAAAAG4u2nQaXPetwx5O"
 # TOTP_SECRET_KEY is a required secret for TOTP enrollment.
 # Set that secret with `wrangler secret put TOTP_SECRET_KEY`.
 # Never set that secret as a public variable.
