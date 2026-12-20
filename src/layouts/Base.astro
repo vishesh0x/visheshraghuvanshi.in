@@ -7,6 +7,7 @@ import Icon from '../components/Icon.astro';
 import Logo from '../components/Logo.astro';
 import SocialLinks from '../components/SocialLinks.astro';
 import { logoFaviconHref, logoOgImage } from '../lib/logo';
+import { visibleSocialLinks } from '../lib/socials';
 import type { AuthStatus } from '../lib/site';
 import type { SiteSettings } from '../lib/types';
 
@@ -236,10 +237,14 @@ const wordmarkLength = Math.max(wordmark.length, 4);
               <h2 class="footer-col-title">Site</h2>
               {NAV.map((item) => <a href={item.href}>{item.label}</a>)}
             </nav>
-            <nav class="footer-col" aria-label="Social links">
-              <h2 class="footer-col-title">Social links</h2>
-              <SocialLinks links={settings.social_links} variant="footer" />
-            </nav>
+            {
+              visibleSocialLinks(settings.social_links).length > 0 && (
+                <nav class="footer-col" aria-label="Social links">
+                  <h2 class="footer-col-title">Social links</h2>
+                  <SocialLinks links={settings.social_links} variant="footer" />
+                </nav>
+              )
+            }
             <nav class="footer-col" aria-label="Legal pages">
               <h2 class="footer-col-title">Legal pages</h2>
               <a href="/contact">Contact</a>
