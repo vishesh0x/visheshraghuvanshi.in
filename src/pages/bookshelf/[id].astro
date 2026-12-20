@@ -69,9 +69,7 @@ const description = book
               <header class="detail-head" style="padding-top:0">
                 <h1>
                   {book.is_demo && (
-                    <span class="demo-dot" title="Demo entry">
-                      <span class="sr-only">Demo entry.</span>
-                    </span>
+                    <span class="chip chip-demo">Demo</span>
                   )}
                   {book.title}
                 </h1>
@@ -90,15 +88,18 @@ const description = book
               {book.status === 'reading' && (
                 <>
                   <div class="progress-line" style="max-width:420px" role="img" aria-label={`${book.progress_percent} percent complete`}>
-                    <span style={`width:${book.progress_percent}%`} />
+                    <span style={`transform:scaleX(${book.progress_percent / 100})`} />
                   </div>
                   <p class="meta tnum">{book.progress_percent}% complete</p>
                 </>
               )}
               <p class="meta" style="margin-top:16px">
-                {book.started_at && `Started on ${formatDate(book.started_at)}`}
-                {book.started_at && book.finished_at && ' · '}
-                {book.finished_at && `Finished on ${formatDate(book.finished_at)}`}
+                {book.started_at && (
+                  <span>Started on {formatDate(book.started_at)}</span>
+                )}{' '}
+                {book.finished_at && (
+                  <span>Finished on {formatDate(book.finished_at)}</span>
+                )}
               </p>
               {book.note && (
                 <section class="detail-section" aria-labelledby="book-note-heading">

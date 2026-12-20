@@ -50,11 +50,11 @@ const restName = nameParts.slice(1).join(' ');
 
 const heroSuffix = (settings.hero_suffix ?? '').trim();
 const contents = [
-  { href: '/now', icon: 'sun', title: 'Now', desc: 'Current reading, drawing, and learning.', count: `${now.length}`, countLabel: 'entries', note: settings.aside_now },
-  { href: '/life-list', icon: 'flag', title: 'Life list', desc: 'Goals for life.', count: `${stats.dreams_done} of ${stats.dreams_total}`, countLabel: 'goals done', note: settings.aside_life },
-  { href: '/bookshelf', icon: 'book', title: 'Bookshelf', desc: 'Read books and books to read.', count: `${stats.books_finished_this_year}`, countLabel: 'books read this year', note: settings.aside_books },
-  { href: '/sketchbook', icon: 'pencil', title: 'Sketchbook', desc: 'Drawings with dates.', count: `${stats.drawings_count}`, countLabel: 'drawings', note: settings.aside_sketch },
-  { href: '/milestones', icon: 'path', title: 'Milestones', desc: 'Important events.', count: `${stats.milestones_count}`, countLabel: 'events', note: settings.aside_milestones },
+  { href: '/now', icon: 'sun', title: 'Now', desc: 'Current reading, drawing, and learning.', count: `${now.length}`, countLabel: now.length === 1 ? 'entry' : 'entries', note: settings.aside_now },
+  { href: '/life-list', icon: 'flag', title: 'Life list', desc: 'Goals for life.', count: `${stats.dreams_done} of ${stats.dreams_total}`, countLabel: stats.dreams_total === 1 ? 'goal done' : 'goals done', note: settings.aside_life },
+  { href: '/bookshelf', icon: 'book', title: 'Bookshelf', desc: 'Read books and books to read.', count: `${stats.books_finished_this_year}`, countLabel: stats.books_finished_this_year === 1 ? 'book read this year' : 'books read this year', note: settings.aside_books },
+  { href: '/sketchbook', icon: 'pencil', title: 'Sketchbook', desc: 'Drawings with dates.', count: `${stats.drawings_count}`, countLabel: stats.drawings_count === 1 ? 'drawing' : 'drawings', note: settings.aside_sketch },
+  { href: '/milestones', icon: 'path', title: 'Milestones', desc: 'Important events.', count: `${stats.milestones_count}`, countLabel: stats.milestones_count === 1 ? 'event' : 'events', note: settings.aside_milestones },
   { href: '/dashboard', icon: 'chart', title: 'Stats', desc: 'Counts and dates.', count: '1', countLabel: 'page of counts', note: settings.aside_stats },
 ];
 ---
@@ -121,10 +121,10 @@ const contents = [
         </aside>
       </div>
 
-      <div class="contents-wrap">
-        <div class="contents-head">
-          <span class="mono">Contents</span>
-          <span class="mono">
+      <div class="contents-wrap seam-wide">
+        <div class="contents-head shead">
+          <h2>Contents</h2>
+          <span class="shead-aside">
             {demoAnywhere ? 'Sample entries. Edit the entries in the dashboard.' : '6 sections.'}
           </span>
         </div>
@@ -133,7 +133,6 @@ const contents = [
             contents.map((row, index) => (
               <li class="rise" style={`--d:${index * 40}ms`}>
                 <a href={row.href}>
-                  <span class="contents-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
                   <span class="contents-title">
                     {row.title}
                     {row.note && <em class="contents-note" aria-hidden="true">{row.note}</em>}
@@ -143,7 +142,6 @@ const contents = [
                     <br />
                     <b>{row.count}</b> {row.countLabel}
                   </span>
-                  <span class="contents-arrow" aria-hidden="true">→</span>
                 </a>
               </li>
             ))
@@ -161,17 +159,17 @@ const contents = [
 
     {
       (nextDream || readingBook || latestSketch || latestMilestone) && (
-        <section class="home-section" aria-labelledby="lately-heading">
+        <section class="home-section seam-band" aria-labelledby="lately-heading">
           <div class="shead">
             <h2 id="lately-heading">Recent items</h2>
             <span class="shead-aside">Recent updates.</span>
           </div>
           <div class="highlights">
             {nextDream && (
-              <article class="highlight rise">
+              <article class="highlight recent-item rise">
                 <p class="highlight-kind"><Icon name="flag" size={18} /> Life list</p>
                 <h3>
-                  {nextDream.is_demo && <span class="demo-dot" title="Sample entry"><span class="sr-only">Sample entry.</span></span>}
+                  {nextDream.is_demo && <span class="chip chip-demo">Demo</span>}
                   <a href={`/life-list/${nextDream.id}`}>{nextDream.title}</a>
                 </h3>
                 {nextDream.next_rung && (
@@ -180,22 +178,22 @@ const contents = [
               </article>
             )}
             {readingBook && (
-              <article class="highlight rise" style="--d:40ms">
+              <article class="highlight recent-item rise" style="--d:40ms">
                 <p class="highlight-kind"><Icon name="book" size={18} /> Reading now</p>
                 <h3>
-                  {readingBook.is_demo && <span class="demo-dot" title="Sample entry"><span class="sr-only">Sample entry.</span></span>}
+                  {readingBook.is_demo && <span class="chip chip-demo">Demo</span>}
                   <a href={`/bookshelf/${readingBook.id}`}>{readingBook.title}</a>
                 </h3>
                 {readingBook.author && <p>by {readingBook.author}</p>}
                 <div class="progress-line" role="img" aria-label={`${readingBook.progress_percent} percent complete`}>
-                  <span style={`width:${readingBook.progress_percent}%`} />
+                  <span style={`transform:scaleX(${readingBook.progress_percent / 100})`} />
                 </div>
                 <p class="meta tnum">{readingBook.progress_percent}% complete</p>
                 <Stars rating={readingBook.rating} />
               </article>
             )}
             {latestSketch && (
-              <article class="highlight rise" style="--d:80ms">
+              <article class="highlight recent-item recent-item-wide rise" style="--d:80ms">
                 <p class="highlight-kind"><Icon name="pencil" size={18} /> Latest drawing</p>
                 {sketchUrl && (
                   <a href="/sketchbook">
@@ -203,17 +201,17 @@ const contents = [
                   </a>
                 )}
                 <h3>
-                  {latestSketch.is_demo && <span class="demo-dot" title="Sample entry"><span class="sr-only">Sample entry.</span></span>}
+                  {latestSketch.is_demo && <span class="chip chip-demo">Demo</span>}
                   <a href="/sketchbook">{latestSketch.title || 'Drawing with no title'}</a>
                 </h3>
                 {latestSketch.drawn_date && <p class="meta">{formatDateShort(latestSketch.drawn_date)}</p>}
               </article>
             )}
             {latestMilestone && (
-              <article class="highlight rise" style="--d:120ms">
+              <article class="highlight recent-item rise" style="--d:120ms">
                 <p class="highlight-kind"><Icon name="path" size={18} /> Latest milestone</p>
                 <h3>
-                  {latestMilestone.is_demo && <span class="demo-dot" title="Sample entry"><span class="sr-only">Sample entry.</span></span>}
+                  {latestMilestone.is_demo && <span class="chip chip-demo">Demo</span>}
                   <a href={`/milestones/${latestMilestone.id}`}>{latestMilestone.title}</a>
                 </h3>
                 <p class="meta">{formatDateShort(latestMilestone.date)}</p>

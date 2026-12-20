@@ -40,7 +40,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
         },
       ],
       titleOf: (item) => item.title,
-      subOf: (item) => `${item.date}${item.category ? ` · ${item.category}` : ''}`,
+      subOf: (item) => [item.date, item.category].filter(Boolean),
       chipOf: (item) =>
         item.category ? { label: item.category, className: '' } : null,
       thumbOf: (item) => item.image_url,

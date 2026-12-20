@@ -2,7 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import SectionHead from '../components/SectionHead.astro';
-import { getAuthStatus, getHome, hasDemo, lifeInWeeks } from '../lib/site';
+import { countLabel, getAuthStatus, getHome, hasDemo, lifeInWeeks } from '../lib/site';
 
 export const prerender = false;
 
@@ -21,12 +21,12 @@ const demoAnywhere =
 const rows = [
   {
     href: '/bookshelf', icon: 'book', title: 'Books finished this year',
-    desc: `${stats.books_finished_total} books are finished in total. ${stats.books_reading} books are in progress.`,
+    desc: `${countLabel(stats.books_finished_total, 'book', 'books')} ${stats.books_finished_total === 1 ? 'is' : 'are'} finished in total. ${countLabel(stats.books_reading, 'book', 'books')} ${stats.books_reading === 1 ? 'is' : 'are'} in progress.`,
     count: String(stats.books_finished_this_year),
   },
   {
     href: '/life-list', icon: 'flag', title: 'Dreams complete',
-    desc: `${stats.dreams_in_progress} dreams are in progress.`,
+    desc: `${countLabel(stats.dreams_in_progress, 'dream', 'dreams')} ${stats.dreams_in_progress === 1 ? 'is' : 'are'} in progress.`,
     count: `${stats.dreams_done} of ${stats.dreams_total}`,
   },
   {
@@ -47,7 +47,6 @@ const rows = [
     <SectionHead
       icon="chart"
       title="Stats"
-      chapter="06"
       aside={settings.aside_stats}
       lede={`This page shows counts for ${year} and for all years.`}
       demo={demoAnywhere}
@@ -64,27 +63,30 @@ const rows = [
               <span class="contents-desc">{row.desc}</span>
               <span class="leader" aria-hidden="true" />
               <span class="contents-count" style="font-size:1.25rem">{row.count}</span>
-              <Icon name="arrow-right" size={19} />
             </a>
           </li>
         ))
       }
     </ol>
 
+
+    <div class="with-margin-facts">
+      <div>
     {
       stats.dreams_total > 0 && (
         <section aria-labelledby="dreams-heading" style="margin-bottom:64px">
           <h2 id="dreams-heading" style="margin-bottom:12px">The life list</h2>
-          <p style="color:var(--ink-soft)">
-            <strong class="tnum">{stats.dreams_done} of {stats.dreams_total}</strong> dreams are complete.
+          <p style="color:var(--ink2)">
+            <strong class="tnum">{stats.dreams_done} of {stats.dreams_total}</strong>{' '}
+            {stats.dreams_total === 1 ? 'dream is' : 'dreams are'} complete.
           </p>
           <div
             class="progress-line"
             style="max-width:640px"
             role="img"
-            aria-label={`${stats.dreams_done} of ${stats.dreams_total} dreams complete`}
+            aria-label={`${stats.dreams_done} of ${countLabel(stats.dreams_total, 'dream', 'dreams')} complete`}
           >
-            <span style={`width:${Math.round((stats.dreams_done / stats.dreams_total) * 100)}%`} />
+            <span style={`transform:scaleX(${stats.dreams_total ? stats.dreams_done / stats.dreams_total : 0})`} />
           </div>
         </section>
       )
@@ -97,28 +99,40 @@ const rows = [
             <Icon name="calendar" size={24} />
             Life in weeks
           </h2>
-          <p style="color:var(--ink-soft);margin-top:12px;max-width:62ch">
+          <p style="color:var(--ink2);margin-top:12px;max-width:62ch">
             Each dot is 1 week. The grid shows 90 years. About{' '}
-            <strong class="tnum">{weeks.livedWeeks.toLocaleString('en')}</strong> weeks
-            are complete. The age is {weeks.ageYears} years. The other weeks are
+            <strong class="tnum">{weeks.livedWeeks.toLocaleString('en')}</strong>{' '}
+            {weeks.livedWeeks === 1 ? 'week is' : 'weeks are'} complete. The age
+            is {countLabel(weeks.ageYears, 'year', 'years')}. The other weeks are
             in the future.
           </p>
           <div
             class="weeks-grid"
             role="img"
-            aria-label={`${weeks.livedWeeks} of ${weeks.totalWeeks} weeks complete`}
+            aria-label={`${weeks.livedWeeks} of ${countLabel(weeks.totalWeeks, 'week', 'weeks')} complete`}
           >
             {Array.from({ length: weeks.totalWeeks }, (_, i) => (
               <span class={i < weeks.livedWeeks - 1 ? 'lived' : i === weeks.livedWeeks - 1 ? 'current' : ''} />
             ))}
           </div>
           <p class="weeks-legend">
-            <span class="meta"><span class="dot" style="background:var(--verm)" /> Completed weeks</span>
-            <span class="meta"><span class="dot" style="background:var(--mari)" /> This week</span>
-            <span class="meta"><span class="dot" style="background:var(--paper-sunken);border:1px solid var(--paper-edge)" /> Future weeks</span>
+            <span class="meta"><span class="dot" style="background:var(--accent)" /> Completed weeks</span>
+            <span class="meta"><span class="dot" style="background:var(--sample)" /> This week</span>
+            <span class="meta"><span class="dot" style="background:var(--paper2);border:1px solid var(--line)" /> Future weeks</span>
           </p>
         </section>
       )
     }
+      </div>
+    <aside class="margin-facts" aria-label="Counts">
+      <p class="margin-facts-title">Counts</p>
+      <ul>
+        <li>{countLabel(stats.books_finished_this_year, 'book', 'books')} finished this year</li>
+        <li>{countLabel(stats.dreams_done, 'dream', 'dreams')} complete</li>
+        <li>{countLabel(stats.drawings_count, 'drawing', 'drawings')} in the sketchbook</li>
+        <li>{countLabel(stats.milestones_count, 'milestone', 'milestones')} on the timeline</li>
+      </ul>
+    </aside>
+    </div>
   </div>
 </Base>

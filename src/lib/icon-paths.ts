@@ -8,7 +8,7 @@
  *   round. The color is currentColor.
  * - Each icon has 1 bold geometric shape. An icon has no double
  *   outline. A detail has a size of 2 units or more. A counter is large.
- * - Each icon has 1 vermilion part. The dot-fill part and the
+ * - Each icon has 1 accent part. The dot-fill part and the
  *   fill-soft part get color from global.css. The other parts use ink.
  * - Global.css animates named parts on hover, focus, active state,
  *   and entry. Examples are rays, flag-cloth, page, squiggle, trail,

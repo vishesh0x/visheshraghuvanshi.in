@@ -217,13 +217,46 @@ export const BOOK_STATUS_LABELS: Record<Book['status'], string> = {
   want: 'Want to read',
 };
 
-/** Solid colors for generated book covers. */
-const CLOTH = ['#2440D8', '#D64515', '#171512', '#6B4E71', '#F2B705', '#E86A92'];
+/**
+ * Give a count with the correct noun form. Example:
+ * countLabel(1, 'book', 'books') gives "1 book".
+ * countLabel(2, 'book', 'books') gives "2 books".
+ * If the plural form is absent, the function adds "s".
+ */
+export function countLabel(
+  count: number,
+  singular: string,
+  plural?: string,
+): string {
+  return `${count} ${count === 1 ? singular : (plural ?? `${singular}s`)}`;
+}
+
+/**
+ * Solid colours for generated book covers.
+ *
+ * The colours come from the site palette. Five covers use a
+ * tint. One cover uses the strong accent colour. Each pair
+ * gives a background colour and a text colour with good
+ * contrast. The values match the light theme tokens in
+ * global.css: --paper2, --sample-soft, --done-soft,
+ * --accent-soft, --ink, --accent, and --paper. The cover
+ * colour is data for 1 book, so the template writes the
+ * literal value in the style. A token change needs a change
+ * in this list too.
+ */
+export const CLOTH_COLOURS: readonly { background: string; text: string }[] = [
+  { background: '#EBE6DB', text: '#1B1915' },
+  { background: '#F3E8CC', text: '#1B1915' },
+  { background: '#E0EAE2', text: '#1B1915' },
+  { background: '#F1E2D8', text: '#1B1915' },
+  { background: '#D9D2C0', text: '#1B1915' },
+  { background: '#B8471F', text: '#F4F1EA' },
+];
 
 export function clothColour(title: string): string {
   let hash = 0;
   for (const ch of title) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
-  return CLOTH[hash % CLOTH.length];
+  return CLOTH_COLOURS[hash % CLOTH_COLOURS.length].background;
 }
 
 export interface NowEntry {
@@ -368,9 +401,8 @@ export async function getAdminShell(request: Request): Promise<AdminShell> {
   };
 }
 
-/** Get a readable text color for a generated cover color. */
+/** Get a readable text colour for a generated cover colour. */
 export function clothTextColour(background: string): string {
-  return background === '#F2B705' || background === '#E86A92'
-    ? '#171512'
-    : '#FFF6EC';
+  const pair = CLOTH_COLOURS.find((cloth) => cloth.background === background);
+  return pair ? pair.text : '#1B1915';
 }

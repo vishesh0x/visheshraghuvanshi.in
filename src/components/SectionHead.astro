@@ -6,20 +6,17 @@ import DemoNote from './DemoNote.astro';
  * The head section for a page. The section has a large title,
  * a margin note with the section icon, and a short text.
  * Settings can edit the margin note.
- * The chapter prop stays for old callers. The page does not show it.
  */
 interface Props {
   icon: string;
   title: string;
   lede?: string;
-  /** A chapter number. Example: "02". Legal pages have no chapter number. */
-  chapter?: string;
   /** An italic note from Settings. */
   aside?: string;
   demo?: boolean;
   loggedIn?: boolean;
 }
-const { icon, title, lede, chapter, aside, demo = false, loggedIn = false } =
+const { icon, title, lede, aside, demo = false, loggedIn = false } =
   Astro.props;
 ---
 

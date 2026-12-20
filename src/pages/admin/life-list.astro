@@ -97,7 +97,11 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
       ],
       titleOf: (item) => item.title,
       subOf: (item) =>
-        `${HORIZONS[item.horizon] ?? item.horizon} · ${STATUSES[item.status] ?? item.status}${item.next_rung ? ` · Next: ${item.next_rung}` : ''}`,
+        [
+          HORIZONS[item.horizon] ?? item.horizon,
+          STATUSES[item.status] ?? item.status,
+          item.next_rung ? `Next: ${item.next_rung}` : '',
+        ].filter(Boolean),
       chipOf: (item) =>
         item.status === 'done'
           ? { label: 'Done', className: 'chip-done' }

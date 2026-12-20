@@ -50,7 +50,7 @@ const startAtCode = auth.totp_pending;
   </form>
 
   <form data-code-step novalidate hidden={!startAtCode}>
-    <p style="color:var(--ink-soft);margin-bottom:20px">
+    <p style="color:var(--ink2);margin-bottom:20px">
       The system accepted the password. Enter the 6-digit code from your
       authenticator app. Enter a recovery code if you do not have the phone.
     </p>
@@ -76,11 +76,11 @@ const startAtCode = auth.totp_pending;
     </p>
   </form>
 
-  <details style="margin-top:28px;border-top:1px solid var(--paper-edge);padding-top:20px">
-    <summary style="font-family:var(--font-ui);font-weight:560;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px">
+  <details style="margin-top:28px;border-top:1px solid var(--line);padding-top:20px">
+    <summary style="font-family:var(--font-text);font-weight:560;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px">
       <Icon name="alert" size={18} /> No access?
     </summary>
-    <div style="color:var(--ink-soft);font-size:1rem;margin-top:8px">
+    <div style="color:var(--ink2);font-size:1rem;margin-top:8px">
       <p style="margin-bottom:12px">
         The site does not send password reset email. Use a recovery code
         in place of the 6-digit code if you lose the phone. Each recovery
@@ -174,7 +174,7 @@ const startAtCode = auth.totp_pending;
         if (result.recovery_code_used) {
           showFormSuccess(
             message,
-            `You used a recovery code. ${result.recovery_codes_remaining} recovery codes remain. Create new codes on the Security page.`,
+            `You used a recovery code. ${result.recovery_codes_remaining} recovery ${result.recovery_codes_remaining === 1 ? 'code remains' : 'codes remain'}. Create new codes on the Security page.`,
           );
           window.setTimeout(() => {
             window.location.href = '/admin';

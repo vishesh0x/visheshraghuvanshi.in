@@ -43,7 +43,6 @@ const rows = milestones.map((milestone) => {
     <SectionHead
       icon="path"
       title="Milestones"
-      chapter="05"
       aside={settings.aside_milestones}
       lede="This page shows important dates. The newest date is first."
       demo={hasDemo(milestones)}
@@ -74,7 +73,7 @@ const rows = milestones.map((milestone) => {
                   <p class="milestone-meta">
                     <span class="meta">
                       {milestone.is_demo && (
-                        <span class="demo-dot" title="Demo entry"><span class="sr-only">Demo entry.</span></span>
+                        <span class="chip chip-demo">Demo</span>
                       )}
                       {formatDate(milestone.date)}
                     </span>

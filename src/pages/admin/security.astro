@@ -1,7 +1,7 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import Icon from '../../components/Icon.astro';
-import { getAdminShell } from '../../lib/site';
+import { countLabel, getAdminShell } from '../../lib/site';
 
 export const prerender = false;
 const shell = await getAdminShell(Astro.request);
@@ -20,7 +20,7 @@ const security = shell.security;
     <p class="group-sub" data-totp-status>
       {
         security?.totp_enabled
-          ? `Two-factor authentication is active. Enter a 6-digit code after the password. ${security.recovery_codes_remaining} recovery codes remain.`
+          ? `Two-factor authentication is active. Enter a 6-digit code after the password. ${countLabel(security.recovery_codes_remaining, 'recovery code', 'recovery codes')} ${security.recovery_codes_remaining === 1 ? 'remains' : 'remain'}.`
           : 'Two-factor authentication is inactive. Enter only the password to log in. Enable two-factor authentication to add a 6-digit code.'
       }
     </p>
@@ -40,7 +40,7 @@ const security = shell.security;
 
       <div data-enrol-step hidden style="margin-top:32px">
         <h3 style="margin-bottom:12px">Scan the QR code or enter the secret</h3>
-        <p style="color:var(--ink-soft);max-width:56ch;margin-bottom:20px">
+        <p style="color:var(--ink2);max-width:56ch;margin-bottom:20px">
           Add this account to your authenticator app. Enter the 6-digit
           code from the app. The system enables two-factor authentication
           after the system accepts the code.
@@ -48,7 +48,7 @@ const security = shell.security;
         <div style="display:flex;gap:32px;flex-wrap:wrap;align-items:flex-start">
           <div
             data-qr
-            style="background:var(--paper-raised);border:1px solid var(--paper-edge);border-radius:var(--r-panel);padding:16px;width:232px;height:232px"
+            style="background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);padding:16px;width:232px;height:232px"
             role="img"
             aria-label="QR code for the authenticator app"
           >
@@ -57,7 +57,7 @@ const security = shell.security;
             <p class="meta" style="margin-bottom:6px">Secret for manual entry</p>
             <p
               data-secret
-              style="font-family:var(--font-ui);font-weight:620;letter-spacing:0.08em;font-size:1.0625rem;word-break:break-all"
+              style="font-family:var(--font-text);font-weight:620;letter-spacing:0.08em;font-size:1.0625rem;word-break:break-all"
             >
             </p>
             <p style="margin:14px 0 24px;display:flex;gap:10px;flex-wrap:wrap">
@@ -102,7 +102,7 @@ const security = shell.security;
 
     <div data-recovery-panel hidden style="margin-top:32px">
       <h3 style="margin-bottom:12px">Recovery codes</h3>
-      <p style="color:var(--ink-soft);max-width:60ch;margin-bottom:20px">
+      <p style="color:var(--ink2);max-width:60ch;margin-bottom:20px">
         Each code works 1 time. Use a code in place of the authenticator
         code if you lose the phone. The system stores only a hash for each
         code. The system shows the codes 1 time only. Store the codes in a
@@ -110,7 +110,7 @@ const security = shell.security;
       </p>
       <ol
         data-recovery-codes
-        style="font-family:var(--font-ui);font-weight:600;letter-spacing:0.06em;line-height:2;columns:2;max-width:520px;padding-left:24px;margin:0 0 20px"
+        style="font-family:var(--font-text);font-weight:600;letter-spacing:0.06em;line-height:2;columns:2;max-width:520px;padding-left:24px;margin:0 0 20px"
       >
       </ol>
       <p style="display:flex;gap:10px;flex-wrap:wrap">
@@ -127,7 +127,7 @@ const security = shell.security;
       <div class="field-row" style="align-items:start">
         <form data-regenerate-form novalidate>
           <h3 style="margin-bottom:12px">Create new recovery codes</h3>
-          <p style="color:var(--ink-soft);font-size:1rem;margin-bottom:20px">
+          <p style="color:var(--ink2);font-size:1rem;margin-bottom:20px">
             The system replaces each current code. The old codes stop work immediately.
           </p>
           <div class="field">
@@ -145,7 +145,7 @@ const security = shell.security;
 
         <form data-disable-form novalidate>
           <h3 style="margin-bottom:12px">Disable two-factor authentication</h3>
-          <p style="color:var(--ink-soft);font-size:1rem;margin-bottom:20px">
+          <p style="color:var(--ink2);font-size:1rem;margin-bottom:20px">
             Enter the password and a current code. The system ends the other sessions.
           </p>
           <div class="field">
@@ -232,7 +232,7 @@ const security = shell.security;
       offEl.hidden = security.totp_enabled;
       onEl.hidden = !security.totp_enabled;
       statusEl.textContent = security.totp_enabled
-        ? `Two-factor authentication is active. Enter a 6-digit code after the password. ${security.recovery_codes_remaining} recovery codes remain.`
+        ? `Two-factor authentication is active. Enter a 6-digit code after the password. ${security.recovery_codes_remaining} recovery ${security.recovery_codes_remaining === 1 ? 'code remains' : 'codes remain'}.`
         : 'Two-factor authentication is inactive. Enter only the password to log in. Enable two-factor authentication to add a 6-digit code.';
     }
 

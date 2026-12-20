@@ -59,18 +59,30 @@ function escapeXml(value: string): string {
     .replaceAll('"', '&quot;');
 }
 
+/**
+ * Colours for the standalone logo SVG.
+ *
+ * Exception to the token rule: a standalone SVG file cannot
+ * use CSS variables from global.css. The values match the
+ * light theme tokens --ink, --paper, and --accent. A token
+ * change needs a change in this list too.
+ */
+export const LOGO_COLOURS = {
+  ink: '#1B1915',
+  paper: '#F4F1EA',
+  accent: '#B8471F',
+} as const;
+
 /** The function gives a standalone SVG for the mark. The site uses the SVG as the favicon. */
 export function logoSvg(settings: LogoSettings): string {
-  const ink = '#1B1915';
-  const paper = '#F4F1EA';
-  const vermilion = '#B8471F';
+  const { ink, paper, accent } = LOGO_COLOURS;
   if (settings.logo_preset === 'asterisk') {
     return (
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
       `<rect width="64" height="64" rx="14" fill="${ink}"/>` +
       `<g stroke="${paper}" stroke-width="7" stroke-linecap="round">` +
       `<path d="M32 14v36"/><path d="M16.4 23l31.2 18"/><path d="M47.6 23L16.4 41"/></g>` +
-      `<circle cx="32" cy="32" r="4.5" fill="${vermilion}"/></svg>`
+      `<circle cx="32" cy="32" r="4.5" fill="${accent}"/></svg>`
     );
   }
   if (settings.logo_preset === 'wordmark') {
@@ -80,7 +92,7 @@ export function logoSvg(settings: LogoSettings): string {
       `<rect width="64" height="64" rx="14" fill="${paper}"/>` +
       `<text x="30" y="43" text-anchor="middle" font-family="Newsreader, Georgia, serif" ` +
       `font-size="32" font-weight="500" fill="${ink}">${text}</text>` +
-      `<circle cx="52" cy="41" r="4" fill="${vermilion}"/></svg>`
+      `<circle cx="52" cy="41" r="4" fill="${accent}"/></svg>`
     );
   }
   const text = escapeXml(logoMarkText(settings));

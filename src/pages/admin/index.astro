@@ -1,7 +1,7 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import Icon from '../../components/Icon.astro';
-import { formatDate, getAdminShell } from '../../lib/site';
+import { countLabel, formatDate, getAdminShell } from '../../lib/site';
 
 export const prerender = false;
 
@@ -13,20 +13,20 @@ const demoTotal =
 const today = formatDate(new Date().toISOString().slice(0, 10));
 
 const rows = [
-  { href: '/admin/life-list', icon: 'flag', title: 'Life list', desc: `${stats.dreams_done} done. ${stats.dreams_in_progress} in progress.`, count: `${stats.dreams_total} dreams` },
-  { href: '/admin/books', icon: 'book', title: 'Books', desc: `${stats.books_finished_this_year} books finished this year.`, count: `${stats.books_total} books` },
-  { href: '/admin/drawings', icon: 'pencil', title: 'Drawings', desc: 'Drawings in the sketchbook.', count: `${stats.drawings_count} drawings` },
-  { href: '/admin/milestones', icon: 'path', title: 'Milestones', desc: 'Important dates.', count: `${stats.milestones_count} milestones` },
+  { href: '/admin/life-list', icon: 'flag', title: 'Life list', desc: `${stats.dreams_done} done. ${stats.dreams_in_progress} in progress.`, count: countLabel(stats.dreams_total, 'dream', 'dreams') },
+  { href: '/admin/books', icon: 'book', title: 'Books', desc: `${countLabel(stats.books_finished_this_year, 'book', 'books')} finished this year.`, count: countLabel(stats.books_total, 'book', 'books') },
+  { href: '/admin/drawings', icon: 'pencil', title: 'Drawings', desc: 'Drawings in the sketchbook.', count: countLabel(stats.drawings_count, 'drawing', 'drawings') },
+  { href: '/admin/milestones', icon: 'path', title: 'Milestones', desc: 'Important dates.', count: countLabel(stats.milestones_count, 'milestone', 'milestones') },
   {
     href: '/admin/inbox', icon: 'inbox', title: 'Inbox',
-    desc: inbox.unread > 0 ? `${inbox.unread} messages need a reply.` : 'Messages from the contact page.',
-    count: inbox.unread > 0 ? `${inbox.unread} unread messages` : `${inbox.total} messages`,
+    desc: inbox.unread > 0 ? `${countLabel(inbox.unread, 'message', 'messages')} ${inbox.unread === 1 ? 'needs' : 'need'} a reply.` : 'Messages from the contact page.',
+    count: inbox.unread > 0 ? countLabel(inbox.unread, 'unread message', 'unread messages') : countLabel(inbox.total, 'message', 'messages'),
   },
   { href: '/admin/settings', icon: 'sliders', title: 'Settings', desc: 'Name, tagline, Now text, social links, contact text, and legal text.', count: 'Site text' },
   {
     href: '/admin/security', icon: 'key', title: 'Security',
     desc: security?.totp_enabled
-      ? `Two-factor authentication is active. ${security.recovery_codes_remaining} recovery codes remain.`
+      ? `Two-factor authentication is active. ${countLabel(security.recovery_codes_remaining, 'recovery code', 'recovery codes')} ${security.recovery_codes_remaining === 1 ? 'remains' : 'remain'}.`
       : 'Password and two-factor authentication.',
     count: security?.totp_enabled ? '2FA active' : '2FA inactive',
   },
@@ -71,7 +71,6 @@ const rows = [
               <span class="contents-desc">{row.desc}</span>
               <span class="leader" aria-hidden="true" />
               <span class="contents-count">{row.count}</span>
-              <Icon name="arrow-right" size={18} />
             </a>
           </li>
         ))
@@ -88,10 +87,10 @@ const rows = [
 
   <section class="admin-section" aria-labelledby="demo-heading">
     <h2 id="demo-heading"><Icon name="refresh" size={22} /> Demo data</h2>
-    <p style="color:var(--ink-soft);max-width:62ch;margin-bottom:20px">
+    <p style="color:var(--ink2);max-width:62ch;margin-bottom:20px">
       {
         demoTotal > 0
-          ? `${demoTotal} demo entries show on the site. Remove the demo entries when your content is ready. The system keeps your entries.`
+          ? `${countLabel(demoTotal, 'demo entry', 'demo entries')} ${demoTotal === 1 ? 'shows' : 'show'} on the site. Remove the demo entries when your content is ready. The system keeps your entries.`
           : 'No demo data shows on the site. Add the sample entries again from this page. The system keeps your content.'
       }
     </p>
@@ -171,16 +170,16 @@ const rows = [
           .sort((a, b) => b.updated.localeCompare(a.updated))
           .slice(0, 6);
         if (entries.length === 0) {
-          container.innerHTML = `<p style="color:var(--ink-soft)">No edits exist. The system shows new edits in this list.</p>`;
+          container.innerHTML = `<p style="color:var(--ink2)">No edits exist. The system shows new edits in this list.</p>`;
           return;
         }
         container.innerHTML = `<ul class="recent-list">${entries
           .map(
-            (entry) => `<li>${icon(entry.icon, 18)}<a class="recent-title" href="${entry.href}" style="color:var(--ink)">${escapeHtml(entry.title)}</a>${entry.demo ? '<span class="chip chip-demo">Demo</span>' : ''}<span class="meta">${escapeHtml(entry.kind)} · ${new Date(entry.updated).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}</span></li>`,
+            (entry) => `<li>${icon(entry.icon, 18)}<a class="recent-title" href="${entry.href}" style="color:var(--ink)">${escapeHtml(entry.title)}</a>${entry.demo ? '<span class="chip chip-demo">Demo</span>' : ''}<span class="meta"><span>${escapeHtml(entry.kind)}</span> <span>${new Date(entry.updated).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}</span></span></li>`,
           )
           .join('')}</ul>`;
       } catch {
-        container.innerHTML = `<p style="color:var(--ink-soft)">The system cannot load the recent edits. Reload the page.</p>`;
+        container.innerHTML = `<p style="color:var(--ink2)">The system cannot load the recent edits. Reload the page.</p>`;
       }
     })();
   </script>

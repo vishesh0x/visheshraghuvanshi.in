@@ -7,6 +7,7 @@ import Stars from '../components/Stars.astro';
 import BookCover from '../components/BookCover.astro';
 import {
   BOOK_STATUS_LABELS,
+  countLabel,
   formatDateShort,
   getAuthStatus,
   getList,
@@ -56,11 +57,10 @@ const shelves = [
     <SectionHead
       icon="book"
       title="Bookshelf"
-      chapter="03"
       aside={settings.aside_books}
       lede={
         books.length
-          ? `${finished.length} books are finished${finishedThisYear ? `, and ${finishedThisYear} books are from this year` : ''}. ${favourites.length} books are favourites.`
+          ? `${countLabel(finished.length, 'book', 'books')} ${finished.length === 1 ? 'is' : 'are'} finished${finishedThisYear ? `, and ${countLabel(finishedThisYear, 'book', 'books')} ${finishedThisYear === 1 ? 'is' : 'are'} from this year` : ''}. ${countLabel(favourites.length, 'book', 'books')} ${favourites.length === 1 ? 'is a favourite' : 'are favourites'}.`
           : 'This page shows books in progress and finished books. It also shows books to read.'
       }
       demo={hasDemo(books)}
@@ -95,6 +95,9 @@ const shelves = [
             ))}
           </div>
 
+
+          <div class="with-margin-facts">
+            <div>
           {featured && (
             <section data-shelf="reading" aria-labelledby="reading-heading" style="margin-bottom:64px">
               <h2 id="reading-heading" style="display:flex;align-items:center;gap:12px;margin-bottom:28px">
@@ -108,21 +111,23 @@ const shelves = [
                 <div>
                   <h3 style="font-size:1.75rem">
                     {featured.is_demo && (
-                      <span class="demo-dot" title="Demo entry"><span class="sr-only">Demo entry.</span></span>
+                      <span class="chip chip-demo">Demo</span>
                     )}
                     <a href={`/bookshelf/${featured.id}`}>{featured.title}</a>
                   </h3>
                   {featured.author && (
-                    <p style="color:var(--ink-soft);font-style:italic;margin-top:6px">by {featured.author}</p>
+                    <p style="color:var(--ink2);font-style:italic;margin-top:6px">by {featured.author}</p>
                   )}
                   <div class="progress-line" style="max-width:420px" role="img" aria-label={`${featured.progress_percent} percent complete`}>
-                    <span style={`width:${featured.progress_percent}%`} />
+                    <span style={`transform:scaleX(${featured.progress_percent / 100})`} />
                   </div>
                   <p class="meta tnum">
-                    {featured.progress_percent}% complete
-                    {featured.started_at && ` · started on ${formatDateShort(featured.started_at)}`}
+                    <span>{featured.progress_percent}% complete</span>{' '}
+                    {featured.started_at && (
+                      <span>Started on {formatDateShort(featured.started_at)}</span>
+                    )}
                   </p>
-                  {featured.note && <p style="margin-top:16px;color:var(--ink-soft);max-width:56ch">{featured.note}</p>}
+                  {featured.note && <p style="margin-top:16px;color:var(--ink2);max-width:56ch">{featured.note}</p>}
                   <p style="margin-top:14px;display:flex;gap:16px;align-items:center">
                     <Stars rating={featured.rating} />
                     {featured.favourite && (
@@ -155,7 +160,7 @@ const shelves = [
                     <div class="shelf-board" aria-hidden="true" />
                     <h3>
                       {book.is_demo && (
-                        <span class="demo-dot" title="Demo entry"><span class="sr-only">Demo entry.</span></span>
+                        <span class="chip chip-demo">Demo</span>
                       )}
                       <a href={`/bookshelf/${book.id}`}>{book.title}</a>
                     </h3>
@@ -163,7 +168,7 @@ const shelves = [
                     {book.status === 'reading' && (
                       <>
                         <div class="progress-line" role="img" aria-label={`${book.progress_percent} percent complete`}>
-                          <span style={`width:${book.progress_percent}%`} />
+                          <span style={`transform:scaleX(${book.progress_percent / 100})`} />
                         </div>
                         <p class="meta tnum">{book.progress_percent}% complete</p>
                       </>
@@ -189,6 +194,17 @@ const shelves = [
             <span style="font-family:var(--font-display);font-size:1.375rem">No books match the filter.</span>
             <button class="btn btn-text" type="button" data-clear-filter>Show all books</button>
           </p>
+            </div>
+          <aside class="margin-facts" aria-label="Book counts">
+            <p class="margin-facts-title">Counts</p>
+            <ul>
+              <li>{countLabel(reading.length, 'book', 'books')} in progress</li>
+              <li>{countLabel(finished.length, 'book', 'books')} finished</li>
+              <li>{countLabel(favourites.length, 'favourite', 'favourites')}</li>
+              <li>{countLabel(want.length, 'book', 'books')} to read</li>
+            </ul>
+          </aside>
+          </div>
         </div>
       )
     }

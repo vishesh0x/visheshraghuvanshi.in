@@ -81,9 +81,7 @@ const description = item
                 </div>
                 <h1>
                   {item.is_demo && (
-                    <span class="demo-dot" title="Demo entry">
-                      <span class="sr-only">Demo entry.</span>
-                    </span>
+                    <span class="chip chip-demo">Demo</span>
                   )}
                   {item.title}
                 </h1>
@@ -122,7 +120,7 @@ const description = item
                       <li class={step.done ? 'rung-done' : stepIndex === nextRungIndex ? 'rung-next' : ''}>
                         {step.label}
                         {step.done && <span class="sr-only"> (done)</span>}
-                        {!step.done && stepIndex === nextRungIndex && <span class="meta"> · next</span>}
+                        {!step.done && stepIndex === nextRungIndex && <span class="chip">Next</span>}
                       </li>
                     ))}
                   </ol>

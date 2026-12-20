@@ -20,7 +20,6 @@ const [settings, auth, drawings] = await Promise.all([
     <SectionHead
       icon="pencil"
       title="Sketchbook"
-      chapter="04"
       aside={settings.aside_sketch}
       lede="Select a drawing to see a large image."
       demo={hasDemo(drawings)}
@@ -69,7 +68,7 @@ const [settings, auth, drawings] = await Promise.all([
                 <figcaption>
                   <span class="sketch-title">
                     {drawing.is_demo && (
-                      <span class="demo-dot" title="Demo entry"><span class="sr-only">Demo entry.</span></span>
+                      <span class="chip chip-demo">Demo</span>
                     )}
                     {drawing.title || 'Untitled sketch'}
                   </span>
@@ -89,7 +88,6 @@ const [settings, auth, drawings] = await Promise.all([
       <button class="icon-button lightbox-close" type="button" data-lightbox-close aria-label="Close the large image">
         <Icon name="x" size={22} />
       </button>
-      <img id="lightbox-img" src="" alt="" />
       <div class="lightbox-caption">
         <span class="sketch-title" id="lightbox-title"></span>
         <span class="meta" id="lightbox-date"></span>
@@ -103,7 +101,7 @@ const [settings, auth, drawings] = await Promise.all([
           </button>
         </span>
       </div>
-      <p id="lightbox-note" style="color:var(--ink-soft);margin-top:8px"></p>
+      <p id="lightbox-note" style="color:var(--ink2);margin-top:8px"></p>
     </div>
   </dialog>
 
@@ -112,7 +110,10 @@ const [settings, auth, drawings] = await Promise.all([
       var dialog = document.getElementById('lightbox');
       var items = Array.from(document.querySelectorAll('[data-sketch]'));
       if (!dialog || items.length === 0) return;
-      var img = document.getElementById('lightbox-img');
+      // The script creates the image element on open. An image
+      // element with an empty source is not valid markup.
+      var img = null;
+      var caption = dialog.querySelector('.lightbox-caption');
       var title = document.getElementById('lightbox-title');
       var date = document.getElementById('lightbox-date');
       var note = document.getElementById('lightbox-note');
@@ -123,7 +124,16 @@ const [settings, auth, drawings] = await Promise.all([
       function show(index) {
         current = (index + items.length) % items.length;
         var item = items[current];
-        img.src = item.dataset.large || '';
+        if (!img) {
+          img = document.createElement('img');
+          img.id = 'lightbox-img';
+          caption.parentNode.insertBefore(img, caption);
+        }
+        if (item.dataset.large) {
+          img.src = item.dataset.large;
+        } else {
+          img.removeAttribute('src');
+        }
         img.alt = item.dataset.title || 'Drawing';
         title.textContent = item.dataset.title || '';
         date.textContent = item.dataset.date || '';
@@ -155,7 +165,10 @@ const [settings, auth, drawings] = await Promise.all([
         if (event.target === dialog) dialog.close();
       });
       dialog.addEventListener('close', function () {
-        img.src = '';
+        if (img) {
+          img.remove();
+          img = null;
+        }
         if (lastFocus) lastFocus.focus();
       });
     })();

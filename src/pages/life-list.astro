@@ -4,6 +4,7 @@ import Icon from '../components/Icon.astro';
 import SectionHead from '../components/SectionHead.astro';
 import EmptyState from '../components/EmptyState.astro';
 import {
+  countLabel,
   HORIZON_LABELS,
   LIFE_STATUS_LABELS,
   formatDate,
@@ -26,6 +27,8 @@ const [settings, auth, items] = await Promise.all([
 ]);
 
 const doneCount = items.filter((item) => item.status === 'done').length;
+const inProgressCount = items.filter((item) => item.status === 'in_progress').length;
+const dreamingCount = items.filter((item) => item.status === 'dreaming').length;
 const progress = items.length ? Math.round((doneCount / items.length) * 100) : 0;
 
 const HORIZONS: { key: LifeItem['horizon']; note: string }[] = [
@@ -53,7 +56,6 @@ const underline =
     <SectionHead
       icon="flag"
       title="Life list"
-      chapter="02"
       aside={settings.aside_life}
       lede="This list is not a task list. It shows dreams for a lifetime. The dreams are in time groups. Each dream has small steps."
       demo={hasDemo(items)}
@@ -73,13 +75,17 @@ const underline =
       ) : (
         <div>
           <p class="life-summary">
-            <strong class="tnum">{doneCount} of {items.length}</strong> dreams are complete.
+            <strong class="tnum">{doneCount} of {items.length}</strong>{' '}
+            {items.length === 1 ? 'dream is' : 'dreams are'} complete.
             {doneCount === 0 && ' The first completed dream is a good start.'}
           </p>
-          <div class="progress-line" style="max-width:520px" role="img" aria-label={`${doneCount} of ${items.length} dreams done`}>
-            <span style={`width:${progress}%`} />
+          <div class="progress-line" style="max-width:520px" role="img" aria-label={`${doneCount} of ${countLabel(items.length, 'dream', 'dreams')} done`}>
+            <span style={`transform:scaleX(${progress / 100})`} />
           </div>
 
+
+          <div class="with-margin-facts">
+            <div>
           <div class="filter-tabs" role="tablist" aria-label="Filter dreams by status">
             {FILTERS.map((filter, index) => (
               <button
@@ -123,9 +129,7 @@ const underline =
                       <div>
                         <h3 class="life-title">
                           {item.is_demo && (
-                            <span class="demo-dot" title="Demo entry">
-                              <span class="sr-only">Demo entry.</span>
-                            </span>
+                            <span class="chip chip-demo">Demo</span>
                           )}
                           <a href={`/life-list/${item.id}`}>{item.title}</a>
                           {item.status === 'done' && (
@@ -173,7 +177,7 @@ const underline =
                                 {step.label}
                                 {step.done && <span class="sr-only"> (done)</span>}
                                 {!step.done && stepIndex === nextRungIndex && (
-                                  <span class="meta"> · next</span>
+                                  <span class="chip">Next</span>
                                 )}
                               </li>
                             ))}
@@ -201,6 +205,16 @@ const underline =
             <span style="font-family:var(--font-display);font-size:1.375rem">No dreams match the filter.</span>
             <button class="btn btn-text" type="button" data-clear-filter>Show all dreams</button>
           </p>
+            </div>
+          <aside class="margin-facts" aria-label="Dream counts">
+            <p class="margin-facts-title">Counts</p>
+            <ul>
+              <li>{countLabel(doneCount, 'dream', 'dreams')} complete</li>
+              <li>{countLabel(inProgressCount, 'dream', 'dreams')} in progress</li>
+              <li>{countLabel(dreamingCount, 'dream', 'dreams')} in the dreaming group</li>
+            </ul>
+          </aside>
+          </div>
         </div>
       )
     }

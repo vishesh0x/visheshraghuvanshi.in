@@ -29,55 +29,85 @@ function thisYearDaysAgo(days: number): string {
   return new Date(target).toISOString().slice(0, 10);
 }
 
+/**
+ * Colours for the sample images.
+ *
+ * The sample images are generated SVG assets. An asset file
+ * cannot use CSS variables. The values match the light theme
+ * tokens in global.css: --paper, --surface, --ink, --ink2,
+ * --accent, --done, --sample-soft, and --done-soft. A token
+ * change needs a change in this list too.
+ */
+export const SAMPLE_PALETTE = {
+  paper: '#F4F1EA',
+  surface: '#FAF8F3',
+  ink: '#1B1915',
+  ink2: '#4C473E',
+  accent: '#B8471F',
+  done: '#3B6B52',
+  sampleSoft: '#F3E8CC',
+  doneSoft: '#E0EAE2',
+} as const;
+
 function sampleSketchSvg(title: string, shapes: string, background: string): string {
   return [
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="${title}">`,
     `<rect width="800" height="600" fill="${background}"/>`,
     shapes,
-    `<text x="400" y="548" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="30" fill="#171512">${title}</text>`,
-    `<text x="400" y="582" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="19" fill="#57534A">Sample sketch. Replace the sketch in the dashboard.</text>`,
+    `<text x="400" y="548" text-anchor="middle" font-family="Hanken Grotesk, Arial, sans-serif" font-size="30" fill="${SAMPLE_PALETTE.ink}">${title}</text>`,
+    `<text x="400" y="582" text-anchor="middle" font-family="Hanken Grotesk, Arial, sans-serif" font-size="19" fill="${SAMPLE_PALETTE.ink2}">Sample sketch. Replace the sketch in the dashboard.</text>`,
     `</svg>`,
   ].join('');
 }
 
-const DEMO_SKETCHES = [
-  {
-    key: 'demo/sketch-mountains.svg',
-    title: 'Sample sketch: mountains',
-    note: 'Demo drawing. Upload your sketches in the dashboard.',
-    drawn_date: dateOffset(-12),
-    svg: sampleSketchSvg(
-      'Sample sketch: mountains',
-      '<path d="M60 460 L280 180 L420 360 L540 220 L740 460 Z" fill="none" stroke="#171512" stroke-width="7" stroke-linejoin="round"/>' +
-        '<circle cx="640" cy="130" r="52" fill="none" stroke="#E8501E" stroke-width="7"/>',
-      '#FAFAF7',
-    ),
-  },
-  {
-    key: 'demo/sketch-cup.svg',
-    title: 'Sample sketch: still life',
-    note: 'Demo drawing. The image shows a cup.',
-    drawn_date: dateOffset(-30),
-    svg: sampleSketchSvg(
-      'Sample sketch: still life',
-      '<path d="M300 220 h200 v120 a100 90 0 0 1 -200 0 Z" fill="none" stroke="#171512" stroke-width="7"/>' +
-        '<path d="M500 250 q90 20 0 90" fill="none" stroke="#171512" stroke-width="7"/>' +
-        '<path d="M260 470 h280" stroke="#171512" stroke-width="7" stroke-linecap="round"/>',
-      '#E4E7FB',
-    ),
-  },
-  {
-    key: 'demo/sketch-hands.svg',
-    title: 'Sample sketch: hands',
-    note: 'Demo drawing. The image shows hands.',
-    drawn_date: dateOffset(-55),
-    svg: sampleSketchSvg(
-      'Sample sketch: hands',
-      '<path d="M400 470 V250 M400 250 q-70 -90 -120 -60 q-40 25 10 90 M400 250 q0 -120 55 -120 q50 0 35 110 M400 250 q75 -80 120 -45 q38 30 -15 85" fill="none" stroke="#171512" stroke-width="7" stroke-linecap="round"/>',
-      '#FDF0C2',
-    ),
-  },
-];
+/**
+ * Sample sketches with dates.
+ *
+ * The function computes each date at call time. Do not move
+ * the dates to module level. Workers give module scope code
+ * an epoch clock. Module level dates show 1969.
+ */
+export function demoSketches() {
+  const ink = SAMPLE_PALETTE.ink;
+  return [
+    {
+      key: 'demo/sketch-mountains.svg',
+      title: 'Sample sketch: mountains',
+      note: 'Demo drawing. Upload your sketches in the dashboard.',
+      drawn_date: dateOffset(-12),
+      svg: sampleSketchSvg(
+        'Sample sketch: mountains',
+        `<path d="M60 460 L280 180 L420 360 L540 220 L740 460 Z" fill="none" stroke="${ink}" stroke-width="7" stroke-linejoin="round"/>` +
+          `<circle cx="640" cy="130" r="52" fill="none" stroke="${SAMPLE_PALETTE.accent}" stroke-width="7"/>`,
+        SAMPLE_PALETTE.surface,
+      ),
+    },
+    {
+      key: 'demo/sketch-cup.svg',
+      title: 'Sample sketch: still life',
+      note: 'Demo drawing. The image shows a cup.',
+      drawn_date: dateOffset(-30),
+      svg: sampleSketchSvg(
+        'Sample sketch: still life',
+        `<path d="M300 220 h200 v120 a100 90 0 0 1 -200 0 Z" fill="none" stroke="${ink}" stroke-width="7"/>` +
+          `<path d="M500 250 q90 20 0 90" fill="none" stroke="${ink}" stroke-width="7"/>` +
+          `<path d="M260 470 h280" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>`,
+        SAMPLE_PALETTE.doneSoft,
+      ),
+    },
+    {
+      key: 'demo/sketch-hands.svg',
+      title: 'Sample sketch: hands',
+      note: 'Demo drawing. The image shows hands.',
+      drawn_date: dateOffset(-55),
+      svg: sampleSketchSvg(
+        'Sample sketch: hands',
+        `<path d="M400 470 V250 M400 250 q-70 -90 -120 -60 q-40 25 10 90 M400 250 q0 -120 55 -120 q50 0 35 110 M400 250 q75 -80 120 -45 q38 30 -15 85" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>`,
+        SAMPLE_PALETTE.sampleSoft,
+      ),
+    },
+  ];
+}
 
 /**
  * Demo images for optional image fields. R2 stores the line
@@ -86,48 +116,52 @@ const DEMO_SKETCHES = [
  * with a copy of the code can see the image layout. The
  * remove-demo action deletes the images with the related rows.
  */
-const DEMO_IMAGES = {
-  lifeCover: {
-    key: 'demo/life-run-cover.svg',
-    svg: sampleSketchSvg(
-      'Sample image: a road at sunrise',
-      '<circle cx="400" cy="300" r="90" fill="none" stroke="#E8501E" stroke-width="7"/>' +
-        '<path d="M60 470 H740 M180 470 L360 340 M620 470 L440 340 M400 470 V400" fill="none" stroke="#171512" stroke-width="7" stroke-linecap="round"/>',
-      '#FDF0C2',
-    ),
-  },
-  proof: {
-    key: 'demo/life-tree-proof.svg',
-    svg: sampleSketchSvg(
-      'Sample proof image: a tree in summer',
-      '<path d="M400 470 V300 M400 360 q-90 -40 -120 -120 M400 330 q90 -50 110 -130" fill="none" stroke="#171512" stroke-width="7" stroke-linecap="round"/>' +
-        '<circle cx="270" cy="210" r="70" fill="none" stroke="#2440D8" stroke-width="7"/>' +
-        '<circle cx="520" cy="180" r="80" fill="none" stroke="#2440D8" stroke-width="7"/>' +
-        '<path d="M220 470 h360" stroke="#171512" stroke-width="7" stroke-linecap="round"/>',
-      '#E4E7FB',
-    ),
-  },
-  milestone: {
-    key: 'demo/milestone-door.svg',
-    svg: sampleSketchSvg(
-      'Sample image: a partly open door',
-      '<path d="M300 470 V140 h220 v330 M300 470 h260" fill="none" stroke="#171512" stroke-width="7" stroke-linejoin="round"/>' +
-        '<path d="M330 470 V180 l150 -25 v315" fill="none" stroke="#E8501E" stroke-width="7" stroke-linejoin="round"/>' +
-        '<circle cx="450" cy="330" r="10" fill="#E8501E"/>',
-      '#FAFAF7',
-    ),
-  },
-  now: {
-    key: 'demo/now-desk.svg',
-    svg: sampleSketchSvg(
-      'Sample image: a desk with a notebook and a cup',
-      '<path d="M140 420 h520 M220 420 v60 M580 420 v60" fill="none" stroke="#171512" stroke-width="7" stroke-linecap="round"/>' +
-        '<path d="M300 420 v-90 h170 v90 M385 330 v90" fill="none" stroke="#E8501E" stroke-width="7" stroke-linejoin="round"/>' +
-        '<path d="M540 420 v-55 h70 v55 M610 380 q45 8 0 38" fill="none" stroke="#171512" stroke-width="7"/>',
-      '#FAFAF7',
-    ),
-  },
-};
+export function demoImages() {
+  const ink = SAMPLE_PALETTE.ink;
+  const accent = SAMPLE_PALETTE.accent;
+  return {
+    lifeCover: {
+      key: 'demo/life-run-cover.svg',
+      svg: sampleSketchSvg(
+        'Sample image: a road at sunrise',
+        `<circle cx="400" cy="300" r="90" fill="none" stroke="${accent}" stroke-width="7"/>` +
+          `<path d="M60 470 H740 M180 470 L360 340 M620 470 L440 340 M400 470 V400" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>`,
+        SAMPLE_PALETTE.sampleSoft,
+      ),
+    },
+    proof: {
+      key: 'demo/life-tree-proof.svg',
+      svg: sampleSketchSvg(
+        'Sample proof image: a tree in summer',
+        `<path d="M400 470 V300 M400 360 q-90 -40 -120 -120 M400 330 q90 -50 110 -130" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>` +
+          `<circle cx="270" cy="210" r="70" fill="none" stroke="${SAMPLE_PALETTE.done}" stroke-width="7"/>` +
+          `<circle cx="520" cy="180" r="80" fill="none" stroke="${SAMPLE_PALETTE.done}" stroke-width="7"/>` +
+          `<path d="M220 470 h360" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>`,
+        SAMPLE_PALETTE.doneSoft,
+      ),
+    },
+    milestone: {
+      key: 'demo/milestone-door.svg',
+      svg: sampleSketchSvg(
+        'Sample image: a partly open door',
+        `<path d="M300 470 V140 h220 v330 M300 470 h260" fill="none" stroke="${ink}" stroke-width="7" stroke-linejoin="round"/>` +
+          `<path d="M330 470 V180 l150 -25 v315" fill="none" stroke="${accent}" stroke-width="7" stroke-linejoin="round"/>` +
+          `<circle cx="450" cy="330" r="10" fill="${accent}"/>`,
+        SAMPLE_PALETTE.surface,
+      ),
+    },
+    now: {
+      key: 'demo/now-desk.svg',
+      svg: sampleSketchSvg(
+        'Sample image: a desk with a notebook and a cup',
+        `<path d="M140 420 h520 M220 420 v60 M580 420 v60" fill="none" stroke="${ink}" stroke-width="7" stroke-linecap="round"/>` +
+          `<path d="M300 420 v-90 h170 v90 M385 330 v90" fill="none" stroke="${accent}" stroke-width="7" stroke-linejoin="round"/>` +
+          `<path d="M540 420 v-55 h70 v55 M610 380 q45 8 0 38" fill="none" stroke="${ink}" stroke-width="7"/>`,
+        SAMPLE_PALETTE.surface,
+      ),
+    },
+  };
+}
 
 export interface DemoCounts {
   life_items: number;
@@ -182,6 +216,8 @@ export async function seedDemo(
 
   const now = nowIso();
   const year = new Date().getUTCFullYear();
+  const sketches = demoSketches();
+  const images = demoImages();
 
   const lifeItems = [
     {
@@ -284,7 +320,7 @@ export async function seedDemo(
   ];
 
   if (bucket) {
-    for (const image of Object.values(DEMO_IMAGES)) {
+    for (const image of Object.values(images)) {
       await bucket.put(image.key, image.svg, {
         httpMetadata: { contentType: 'image/svg+xml' },
       });
@@ -292,8 +328,8 @@ export async function seedDemo(
   }
 
   for (const [index, item] of lifeItems.entries()) {
-    const cover = 'cover' in item && item.cover && bucket ? DEMO_IMAGES.lifeCover.key : null;
-    const proof = 'proof' in item && item.proof && bucket ? DEMO_IMAGES.proof.key : null;
+    const cover = 'cover' in item && item.cover && bucket ? images.lifeCover.key : null;
+    const proof = 'proof' in item && item.proof && bucket ? images.proof.key : null;
     await db
       .prepare(
         `INSERT INTO life_items
@@ -397,7 +433,7 @@ export async function seedDemo(
       .run();
   }
 
-  for (const [index, sketch] of DEMO_SKETCHES.entries()) {
+  for (const [index, sketch] of sketches.entries()) {
     let imageKey: string | null = null;
     if (bucket) {
       await bucket.put(sketch.key, sketch.svg, {
@@ -439,7 +475,7 @@ export async function seedDemo(
 
   for (const [index, milestone] of milestones.entries()) {
     const imageKey =
-      'image' in milestone && milestone.image && bucket ? DEMO_IMAGES.milestone.key : null;
+      'image' in milestone && milestone.image && bucket ? images.milestone.key : null;
     await db
       .prepare(
         `INSERT INTO milestones

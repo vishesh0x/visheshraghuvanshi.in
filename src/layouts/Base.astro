@@ -72,7 +72,8 @@ const wordmarkLength = Math.max(wordmark.length, 4);
       content={new URL(effectiveOgImage, Astro.url).href}
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" content="#F4F1EA" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F1EA" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12110E" />
     <link rel="icon" href={logoFaviconHref(settings)} />
     <script is:inline>
       // Set the theme before paint. A stored choice has priority.
@@ -88,6 +89,13 @@ const wordmarkLength = Math.max(wordmark.length, 4);
       } catch (e) {
         document.documentElement.dataset.theme = 'light';
       }
+      // The browser chrome colour follows the active theme.
+      // The values match the --paper token in each theme.
+      var themeColour =
+        document.documentElement.dataset.theme === 'dark' ? '#12110E' : '#F4F1EA';
+      document
+        .querySelectorAll('meta[name="theme-color"]')
+        .forEach(function (meta) { meta.setAttribute('content', themeColour); });
     </script>
   </head>
   <body id="top">
@@ -173,20 +181,16 @@ const wordmarkLength = Math.max(wordmark.length, 4);
       </div>
       <nav class="mobile-menu-nav" aria-label="Site sections">
         {
-          NAV.map((item, index) => (
+          NAV.map((item) => (
             <a
               class={`mobile-menu-link ${active === item.key ? 'active' : ''}`}
               href={item.href}
               aria-current={active === item.key ? 'page' : undefined}
             >
-              <span class="mobile-menu-no">
-                {String(index + 1).padStart(2, '0')}
-              </span>
               <span class="mobile-menu-title">{item.label}</span>
               {item.countKey && (
                 <span class="mobile-menu-count" data-menu-count={item.countKey} />
               )}
-              <span class="mobile-menu-arrow" aria-hidden="true">→</span>
             </a>
           ))
         }
@@ -194,9 +198,7 @@ const wordmarkLength = Math.max(wordmark.length, 4);
           class={`mobile-menu-link ${active === 'contact' ? 'active' : ''}`}
           href="/contact"
         >
-          <span class="mobile-menu-no">07</span>
           <span class="mobile-menu-title">Contact</span>
-          <span class="mobile-menu-arrow" aria-hidden="true">→</span>
         </a>
       </nav>
       <div class="mobile-menu-foot">
@@ -233,19 +235,19 @@ const wordmarkLength = Math.max(wordmark.length, 4);
           </div>
           <div class="footer-grid">
             <nav class="footer-col" aria-label="Site">
-              <h2 class="footer-col-title">Site</h2>
+              <p class="footer-head footer-col-title">Site</p>
               {NAV.map((item) => <a href={item.href}>{item.label}</a>)}
             </nav>
             {
               visibleSocialLinks(settings.social_links).length > 0 && (
                 <nav class="footer-col" aria-label="Social links">
-                  <h2 class="footer-col-title">Social links</h2>
+                  <p class="footer-head footer-col-title">Social links</p>
                   <SocialLinks links={settings.social_links} variant="footer" />
                 </nav>
               )
             }
             <nav class="footer-col" aria-label="Legal pages">
-              <h2 class="footer-col-title">Legal pages</h2>
+              <p class="footer-head footer-col-title">Legal pages</p>
               <a href="/contact">Contact</a>
               <a href="/privacy">Privacy</a>
               <a href="/terms">Terms</a>
@@ -265,15 +267,7 @@ const wordmarkLength = Math.max(wordmark.length, 4);
             © <span class="tnum">{year}</span> {settings.display_name}
           </span>
           <span>No trackers. No newsletter.</span>
-          {
-            showClock && (
-              <span class="footer-clock tnum">
-                {clockLocation},{' '}
-                <span data-clock data-time-zone={clockTimeZone}>--:--</span>
-              </span>
-            )
-          }
-          <a class="footer-top-link" href="#top">Back to the top ↑</a>
+          <a class="footer-top-link" href="#top">Back to the top</a>
         </div>
       </div>
     </footer>
@@ -312,6 +306,10 @@ const wordmarkLength = Math.max(wordmark.length, 4);
           try {
             localStorage.setItem('journal-theme', next);
           } catch (e) {}
+          var themeColour = next === 'dark' ? '#12110E' : '#F4F1EA';
+          document
+            .querySelectorAll('meta[name="theme-color"]')
+            .forEach(function (meta) { meta.setAttribute('content', themeColour); });
           syncLabel();
         });
 
@@ -334,10 +332,10 @@ const wordmarkLength = Math.max(wordmark.length, 4);
             .then(function (data) {
               if (!data || !data.stats) return;
               var s = data.stats;
-              setCount('life', s.dreams_done + ' of ' + s.dreams_total + ' goals done');
-              setCount('books', s.books_total + ' books');
-              setCount('sketch', s.drawings_count + ' drawings');
-              setCount('milestones', s.milestones_count + ' events');
+              setCount('life', s.dreams_done + ' of ' + s.dreams_total + (s.dreams_total === 1 ? ' goal done' : ' goals done'));
+              setCount('books', s.books_total + (s.books_total === 1 ? ' book' : ' books'));
+              setCount('sketch', s.drawings_count + (s.drawings_count === 1 ? ' drawing' : ' drawings'));
+              setCount('milestones', s.milestones_count + (s.milestones_count === 1 ? ' event' : ' events'));
             })
             .catch(function () {});
           fetch('/api/settings')
@@ -347,7 +345,7 @@ const wordmarkLength = Math.max(wordmark.length, 4);
               var s = data.settings;
               var n = ['now_reading', 'now_drawing', 'now_learning', 'now_obsession']
                 .filter(function (k) { return (s[k] || '').trim(); }).length;
-              setCount('now', n + ' entries');
+              setCount('now', n + (n === 1 ? ' entry' : ' entries'));
             })
             .catch(function () {});
         }

@@ -52,7 +52,8 @@ export interface EditorConfig {
   fields: FieldDef[];
   defaults: Record<string, unknown>;
   titleOf: (item: any) => string;
-  subOf: (item: any) => string;
+  /** Meta facts for a row. A list gives 1 span for each fact. */
+  subOf: (item: any) => string | string[];
   chipOf?: (item: any) => { label: string; className: string } | null;
   thumbOf?: (item: any) => string | null;
 }
@@ -398,7 +399,8 @@ export function initEditor(config: EditorConfig): void {
     return items.filter((item) => {
       if (filter === 'mine' && item.is_demo) return false;
       if (filter === 'demo' && !item.is_demo) return false;
-      if (query && !`${config.titleOf(item)} ${config.subOf(item)}`.toLowerCase().includes(query)) {
+      const subText = [config.subOf(item)].flat().join(' ');
+      if (query && !`${config.titleOf(item)} ${subText}`.toLowerCase().includes(query)) {
         return false;
       }
       return true;
@@ -430,7 +432,11 @@ export function initEditor(config: EditorConfig): void {
           ${thumb ? `<img class="item-thumb" src="${escapeHtml(thumb)}" alt="" loading="lazy" />` : ''}
           <span class="item-main">
             <span class="item-title">${escapeHtml(config.titleOf(item))}</span>
-            <span class="item-sub" style="display:block">${escapeHtml(config.subOf(item))}</span>
+            <span class="item-sub" style="display:block">${[config.subOf(item)]
+              .flat()
+              .filter(Boolean)
+              .map((part) => `<span class="item-sub-part">${escapeHtml(part)}</span>`)
+              .join(' ')}</span>
           </span>
           ${chip ? `<span class="chip ${escapeHtml(chip.className)}">${escapeHtml(chip.label)}</span>` : ''}
           ${item.is_demo ? '<span class="chip chip-demo">Demo</span>' : ''}

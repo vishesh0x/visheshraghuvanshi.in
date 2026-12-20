@@ -63,7 +63,12 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
       ],
       titleOf: (item) => item.title,
       subOf: (item) =>
-        `${item.author ? `${item.author} · ` : ''}${STATUSES[item.status] ?? item.status}${item.status === 'reading' ? ` · ${item.progress_percent}%` : ''}${item.rating ? ` · ${item.rating} of 5` : ''}`,
+        [
+          item.author,
+          STATUSES[item.status] ?? item.status,
+          item.status === 'reading' ? `${item.progress_percent}% complete` : '',
+          item.rating ? `${item.rating} of 5` : '',
+        ].filter(Boolean),
       chipOf: (item) =>
         item.favourite
           ? { label: 'Favourite', className: 'chip-progress' }

@@ -6,7 +6,7 @@ import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import Logo from '../components/Logo.astro';
 import { logoFaviconHref } from '../lib/logo';
-import type { AdminShell } from '../lib/site';
+import { countLabel, type AdminShell } from '../lib/site';
 
 interface Props {
   title: string;
@@ -39,6 +39,8 @@ const NAV2 = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F1EA" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12110E" />
     <title>{title} · Dashboard · {settings.site_title}</title>
     <link rel="icon" href={logoFaviconHref(settings)} />
     <script is:inline>
@@ -51,6 +53,11 @@ const NAV2 = [
       } catch (e) {
         document.documentElement.dataset.theme = 'light';
       }
+      var themeColour =
+        document.documentElement.dataset.theme === 'dark' ? '#12110E' : '#F4F1EA';
+      document
+        .querySelectorAll('meta[name="theme-color"]')
+        .forEach(function (meta) { meta.setAttribute('content', themeColour); });
     </script>
   </head>
   <body>
@@ -88,7 +95,7 @@ const NAV2 = [
                   class="nav-badge"
                   data-inbox-badge
                   hidden={shell.inbox.unread === 0}
-                  aria-label={`${shell.inbox.unread} unread messages in the inbox`}
+                  aria-label={`${countLabel(shell.inbox.unread, 'unread message', 'unread messages')} in the inbox`}
                 >
                   {shell.inbox.unread}
                 </span>
@@ -167,7 +174,7 @@ const NAV2 = [
                 <Icon name="pencil" size={20} />
                 <span>
                   <span class="demo-bar-label">Demo data:</span>{' '}
-                  <span class="tnum">{demoTotal} entries</span> show on the site.
+                  <span class="tnum">{countLabel(demoTotal, 'entry', 'entries')}</span> {demoTotal === 1 ? 'shows' : 'show'} on the site.
                 </span>
                 <span class="demo-bar-actions">
                   <a class="btn btn-quiet" href="/">
@@ -211,6 +218,10 @@ const NAV2 = [
           try {
             localStorage.setItem('journal-theme', next);
           } catch {}
+          const themeColour = next === 'dark' ? '#12110E' : '#F4F1EA';
+          document
+            .querySelectorAll('meta[name="theme-color"]')
+            .forEach((meta) => meta.setAttribute('content', themeColour));
           syncThemeLabel();
         });
       }
