@@ -64,71 +64,31 @@ const contents = [
     <section class="hero">
       <div class="hero-grid">
         <div>
-          <p class="chapter-row rise">
-            <span class="chapter-pill">Chapter 01</span>
-            {settings.location?.trim() && (
-              <span class="mono chapter-place">{settings.location.trim()}</span>
-            )}
-            <span class="chapter-rule"></span>
-            {settings.aside_home && <em class="chapter-aside">{settings.aside_home}</em>}
-          </p>
-          <h1 class="hero-name rise" style="--d:40ms">
+          <h1 class="hero-name rise">
             {firstName}
-            {restName && (
-              <span class="hero-name-rest">
-                {restName}
-                {heroSuffix && <em>, {heroSuffix}</em>}
-              </span>
-            )}
-            {!restName && heroSuffix && <em class="hero-name-note">, {heroSuffix}</em>}
+            {restName && <span class="hero-name-rest">{restName}</span>}
+            {heroSuffix && <em class="hero-name-note">{heroSuffix}</em>}
           </h1>
           {
-            (settings.tagline || settings.bio) && (
-              <p class="lede rise" style="--d:80ms">
-                {settings.tagline && <span class="lede-quote">“{settings.tagline}” </span>}
-                {settings.bio ||
-                  'This site has notes about goals, books, drawings, and events.'}
-              </p>
+            settings.tagline && (
+              <p class="hero-tagline rise" style="--d:60ms">{settings.tagline}</p>
             )
           }
-          <div class="facts rise" style="--d:120ms">
-            <div class="fact">
-              <small>Sections</small>
-              <span><b>6 sections</b> <i>Now, life list, books, drawings, milestones, and stats.</i></span>
-            </div>
-            <div class="fact">
-              <small>Updates</small>
-              <span><b>At any time</b> <i>Dates show each update.</i></span>
-            </div>
-            <div class="fact">
-              <small>Rule</small>
-              <span><b>Each item has a date.</b> <i>{settings.aside_life || 'Goals have dates.'}</i></span>
-            </div>
-          </div>
-          <div class="proof rise" style="--d:160ms">
-            <div>
-              <p class="proof-value">{stats.dreams_done}<sup>/{stats.dreams_total}</sup></p>
-              <p>goals done</p>
-            </div>
-            <div>
-              <p class="proof-value">{stats.drawings_count}</p>
-              <p>drawings</p>
-            </div>
-            <div>
-              <p class="proof-value">{stats.books_finished_this_year}<sup>/{stats.books_total}</sup></p>
-              <p>books read this year</p>
-            </div>
-          </div>
-          <div class="cover-byline rise" style="--d:200ms">
+          <p class="lede rise" style="--d:100ms">
+            {settings.bio ||
+              'This site has notes about goals, books, drawings, and events.'}
+          </p>
+          <div class="cover-byline rise" style="--d:140ms">
             {
               avatarUrl ? (
                 <img class="avatar" src={avatarUrl} alt={settings.avatar_image_alt || settings.display_name} />
               ) : null
             }
-            <span class="meta">
-              This is a personal site.
-              {settings.demo_mode && ' The entries are sample entries.'}
-            </span>
+            <p class="byline-text">
+              {settings.location?.trim() && <span>{settings.location.trim()}</span>}
+              {settings.aside_home && <em>{settings.aside_home}</em>}
+              {settings.demo_mode && <span>The entries are sample entries.</span>}
+            </p>
           </div>
         </div>
 
@@ -174,8 +134,10 @@ const contents = [
               <li class="rise" style={`--d:${index * 40}ms`}>
                 <a href={row.href}>
                   <span class="contents-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-                  <span class="contents-title">{row.title}</span>
-                  {row.note && <span class="contents-note" aria-hidden="true">{row.note} →</span>}
+                  <span class="contents-title">
+                    {row.title}
+                    {row.note && <em class="contents-note" aria-hidden="true">{row.note}</em>}
+                  </span>
                   <span class="contents-desc">
                     {row.desc}
                     <br />
@@ -201,7 +163,6 @@ const contents = [
       (nextDream || readingBook || latestSketch || latestMilestone) && (
         <section class="home-section" aria-labelledby="lately-heading">
           <div class="shead">
-            <span class="shead-no">07</span>
             <h2 id="lately-heading">Recent items</h2>
             <span class="shead-aside">Recent updates.</span>
           </div>
