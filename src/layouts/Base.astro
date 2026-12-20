@@ -99,7 +99,7 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
           href="/"
           aria-label={`${settings.display_name}, home`}
         >
-          <Logo settings={settings} suffix="personal site" />
+          <Logo settings={settings} />
         </a>
         <nav class="main-nav" aria-label="Site sections">
           {
@@ -118,7 +118,7 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
           {
             showClock && (
               <span class="clock" aria-hidden="true">
-                {clockLocation.toUpperCase()}{' '}
+                {clockLocation}{' '}
                 <b data-clock data-time-zone={clockTimeZone}>--:--</b>
               </span>
             )
@@ -131,9 +131,13 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
           >
             <Icon name="theme" size={20} />
           </button>
-          <a class="dashboard-link" href={dashboardHref}>
-            <span class="dashboard-label">{dashboardLabel}</span>
-          </a>
+          {
+            (auth.authenticated || auth.setup_required) && (
+              <a class="dashboard-link" href={dashboardHref}>
+                <span class="dashboard-label">{dashboardLabel}</span>
+              </a>
+            )
+          }
           <a
             class="say-hello"
             href="/contact"
@@ -148,7 +152,7 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
             aria-expanded="false"
             aria-controls="mobile-menu"
           >
-            Menu +
+            Menu
           </button>
         </div>
       </div>
@@ -165,7 +169,7 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
       <div class="mobile-menu-head">
         <span class="mono">Contents</span>
         <button class="menu-btn" id="menu-close" type="button">
-          Close ×
+          Close
         </button>
       </div>
       <nav class="mobile-menu-nav" aria-label="Site sections">
@@ -201,7 +205,7 @@ const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45
         {
           showClock && (
             <span class="clock">
-              {clockLocation.toUpperCase()}{' '}
+              {clockLocation}{' '}
               <b data-clock data-time-zone={clockTimeZone}>--:--</b>
             </span>
           )
