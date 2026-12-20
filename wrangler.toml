@@ -10,6 +10,11 @@
 name = "visheshraghuvanshi-in"
 main = "@astrojs/cloudflare/entrypoints/server"
 
+# The custom domain is the only public route.
+# The workers.dev route stays off.
+# Zone rules then cover each public request.
+workers_dev = false
+
 # The compatibility date is recent.
 # Node.js compatibility is automatic from 2026-08-04.
 # The nodejs_compat flag is therefore unnecessary.
@@ -33,8 +38,8 @@ enabled = true
 
 # This section contains public configuration.
 # Secrets do not belong in this section.
-# Secrets include SETUP_TOKEN.
-# Optional secrets include TOTP_SECRET_KEY.
+# Secrets include SETUP_TOKEN with 32 characters or more.
+# TOTP_SECRET_KEY needs 32 characters or more for enrollment.
 # Set secrets with `wrangler secret put`.
 # Or set secrets in the Cloudflare dashboard.
 #
@@ -68,7 +73,7 @@ IMAGE_TRANSFORMS = "on"
 #
 # The README Turnstile section gives the procedure.
 # TURNSTILE_SITE_KEY = "0x4AAAAAAA..." 
-# TOTP_SECRET_KEY is an optional secret.
+# TOTP_SECRET_KEY is a required secret for TOTP enrollment.
 # Set that secret with `wrangler secret put TOTP_SECRET_KEY`.
 # Never set that secret as a public variable.
 # Set the key before two-factor enrollment.

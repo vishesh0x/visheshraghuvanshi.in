@@ -70,6 +70,16 @@ const security = shell.security;
             </p>
             <form data-confirm-form novalidate>
               <div class="field">
+                <label for="confirm-password">Current password</label>
+                <input
+                  id="confirm-password"
+                  name="password"
+                  type="password"
+                  autocomplete="current-password"
+                  style="max-width:320px"
+                />
+              </div>
+              <div class="field">
                 <label for="confirm-code">6-digit code from the app</label>
                 <input
                   id="confirm-code"
@@ -302,11 +312,13 @@ const security = shell.security;
       const button = document.querySelector<HTMLButtonElement>('[data-confirm-button]')!;
       const code =
         confirmForm.querySelector<HTMLInputElement>('[name="code"]')!.value;
+      const password =
+        confirmForm.querySelector<HTMLInputElement>('[name="password"]')!.value;
       setSaving(button, true);
       try {
         const result = await api('/api/admin/totp/confirm', {
           method: 'POST',
-          body: { code },
+          body: { code, password },
         });
         markSaved(button, 'Two-factor authentication is active');
         enrolStep.hidden = true;

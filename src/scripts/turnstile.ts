@@ -12,6 +12,7 @@ interface TurnstileApi {
     element: HTMLElement,
     options: {
       sitekey: string;
+      action: string;
       theme: 'light' | 'dark';
       size: 'flexible';
       appearance: 'always';
@@ -62,6 +63,7 @@ export interface TurnstileMount {
 export function mountTurnstile(
   element: HTMLElement,
   siteKey: string,
+  action: string,
 ): TurnstileMount {
   let widgetId: string | null = null;
   let api: TurnstileApi | null = null;
@@ -82,6 +84,7 @@ export function mountTurnstile(
     element.innerHTML = '';
     widgetId = api.render(element, {
       sitekey: siteKey,
+      action,
       theme: theme(),
       size: 'flexible',
       appearance: 'always',

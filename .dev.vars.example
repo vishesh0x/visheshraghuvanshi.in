@@ -4,30 +4,30 @@
 # Use these commands in production:
 #   wrangler secret put SETUP_TOKEN
 #   wrangler secret put TOTP_SECRET_KEY
-# The second secret is optional.
+# The second secret is necessary for TOTP enrollment.
 
 # SETUP_TOKEN is necessary for first setup.
 # The setup page address is /setup.
-# Use a long random value.
+# Use a random value with 32 characters or more.
 # Delete the secret after successful setup.
-SETUP_TOKEN=<redacted>
+SETUP_TOKEN=replace-with-a-random-value-of-32-characters-or-more
 
-# TOTP_SECRET_KEY is optional.
+# TOTP_SECRET_KEY is necessary for TOTP enrollment.
 # Set the key before TOTP enrollment.
 # D1 then stores an AES-GCM encrypted TOTP secret.
 # A derived key encrypts that secret.
 # A leaked database alone does not reveal the secret.
-# Use a long random value.
+# Use a random value with 32 characters or more.
 #
 # Set the key only once.
 # Keep the key after enrollment.
 # A changed key stops authenticator code verification.
 # A removed key also stops authenticator code verification.
 # Recovery codes still work after that change.
-# Without the key, D1 stores plain base32 text.
+# Without the key, enrollment stops with an error.
 #
 # The site has no email recovery.
-# TOTP_SECRET_KEY=<redacted>
+# TOTP_SECRET_KEY=replace-with-a-random-value-of-32-characters-or-more
 
 # Turnstile protection is optional.
 # Turnstile protects the contact form.

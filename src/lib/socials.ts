@@ -104,9 +104,17 @@ export function socialIcon(link: SocialLink): string {
   return SOCIAL_PLATFORMS.find((platform) => platform.kind === kind)?.icon ?? 'link';
 }
 
-/** Return only links with a label and a URL. */
+/** The function reports a safe social link URL scheme. */
+export function isSafeSocialUrl(url: string): boolean {
+  const value = url.trim();
+  return value.length <= 500 && /^(https?:\/\/|mailto:)/i.test(value);
+}
+
+/** Return only links with a label and a safe URL. */
 export function visibleSocialLinks(links: SocialLink[]): SocialLink[] {
-  return links.filter((link) => link.label.trim() && link.url.trim());
+  return links.filter(
+    (link) => link.label.trim() && isSafeSocialUrl(link.url),
+  );
 }
 
 /** Get the email social link as an address, if the link exists. */

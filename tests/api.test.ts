@@ -39,7 +39,7 @@ async function setupSite(env: AppEnv) {
     env,
     '/auth/setup',
     post({
-      setupToken: 'test-setup-token',
+      setupToken: 'test-setup-token-with-32-characters-or-more',
       email: 'owner@example.com',
       password: 'a-long-enough-password',
     }),
@@ -61,7 +61,7 @@ describe('first-run setup and demo seed', () => {
     const short = await call(
       env,
       '/auth/setup',
-      post({ setupToken: 'test-setup-token', email: 'o@example.com', password: 'short' }),
+      post({ setupToken: 'test-setup-token-with-32-characters-or-more', email: 'o@example.com', password: 'short' }),
     );
     expect(short.status).toBe(400);
   });
@@ -77,7 +77,7 @@ describe('first-run setup and demo seed', () => {
       env,
       '/auth/setup',
       post({
-        setupToken: 'test-setup-token',
+        setupToken: 'test-setup-token-with-32-characters-or-more',
         email: 'other@example.com',
         password: 'another-long-password',
       }),

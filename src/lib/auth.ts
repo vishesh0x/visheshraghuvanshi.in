@@ -24,9 +24,29 @@ import {
 import { newId, nowIso } from './schema';
 import { generateRecoveryCodes, hashRecoveryCode } from './totp';
 
-export const SESSION_COOKIE = 'session';
+// The __Host- prefix needs Secure and Path=/ and no Domain.
+// HTTPS requests use the prefixed names.
+// Local HTTP development uses the plain names.
+export const SESSION_COOKIE = '__Host-session';
+export const LEGACY_SESSION_COOKIE = 'session';
 export const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
-export const PENDING_LOGIN_COOKIE = 'pending_login';
+export const SESSION_IDLE_MS = 7 * 24 * 60 * 60 * 1000;
+export const PENDING_LOGIN_COOKIE = '__Host-pending_login';
+export const LEGACY_PENDING_LOGIN_COOKIE = 'pending_login';
+
+/** The function gives the session cookie name for a request URL. */
+export function sessionCookieName(requestUrl: string): string {
+  return new URL(requestUrl).protocol === 'https:'
+    ? SESSION_COOKIE
+    : LEGACY_SESSION_COOKIE;
+}
+
+/** The function gives the pending login cookie name for a URL. */
+export function pendingLoginCookieName(requestUrl: string): string {
+  return new URL(requestUrl).protocol === 'https:'
+    ? PENDING_LOGIN_COOKIE
+    : LEGACY_PENDING_LOGIN_COOKIE;
+}
 export const PENDING_LOGIN_TTL_MS = 5 * 60 * 1000;
 export const PENDING_LOGIN_MAX_ATTEMPTS = 5;
 
@@ -40,6 +60,7 @@ export interface AdminUser extends PasswordRecord {
   totp_enabled_at: string | null;
   /** The last correct TOTP counter. The system rejects an old counter. */
   totp_last_counter: number | null;
+  totp_pending_expires_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -68,7 +89,7 @@ export async function createAdmin(
   db: D1Database,
   email: string,
   password: string,
-): Promise<AdminUser> {
+): Promise<AdminUser | null> {
   const record = await hashPassword(password);
   const admin: AdminUser = {
     id: newId(),
@@ -79,14 +100,19 @@ export async function createAdmin(
     totp_enabled: 0,
     totp_enabled_at: null,
     totp_last_counter: null,
+    totp_pending_expires_at: null,
     created_at: nowIso(),
     updated_at: nowIso(),
   };
-  await db
+  // 1 atomic statement creates the only admin row.
+  // A parallel setup request inserts no second row.
+  const result = await db
     .prepare(
       `INSERT INTO admin_users
-         (id, email, password_hash, password_salt, password_iterations, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+         (id, email, password_hash, password_salt, password_iterations,
+          password_kdf, created_at, updated_at)
+       SELECT ?, ?, ?, ?, ?, ?, ?, ?
+       WHERE NOT EXISTS (SELECT 1 FROM admin_users)`,
     )
     .bind(
       admin.id,
@@ -94,11 +120,12 @@ export async function createAdmin(
       admin.password_hash,
       admin.password_salt,
       admin.password_iterations,
+      admin.password_kdf ?? null,
       admin.created_at,
       admin.updated_at,
     )
     .run();
-  return admin;
+  return (result.meta?.changes ?? 0) > 0 ? admin : null;
 }
 
 export async function setAdminPassword(
@@ -110,13 +137,15 @@ export async function setAdminPassword(
   await db
     .prepare(
       `UPDATE admin_users
-       SET password_hash = ?, password_salt = ?, password_iterations = ?, updated_at = ?
+       SET password_hash = ?, password_salt = ?, password_iterations = ?,
+           password_kdf = ?, updated_at = ?
        WHERE id = ?`,
     )
     .bind(
       record.password_hash,
       record.password_salt,
       record.password_iterations,
+      record.password_kdf ?? null,
       nowIso(),
       adminId,
     )
@@ -167,16 +196,35 @@ export async function getSession(
   if (!token) return null;
   const row = await db
     .prepare(
-      `SELECT s.expires_at AS expires_at, a.id AS admin_id, a.email AS email
+      `SELECT s.expires_at AS expires_at, s.last_seen_at AS last_seen_at,
+              a.id AS admin_id, a.email AS email
        FROM sessions s JOIN admin_users a ON a.id = s.admin_id
        WHERE s.id = ?`,
     )
     .bind(await sha256Hex(token))
-    .first<{ expires_at: string; admin_id: string; email: string }>();
+    .first<{
+      expires_at: string;
+      last_seen_at: string;
+      admin_id: string;
+      email: string;
+    }>();
   if (!row) return null;
-  if (Date.parse(row.expires_at) <= Date.now()) {
+  const now = Date.now();
+  if (Date.parse(row.expires_at) <= now) {
     await destroySession(db, token);
     return null;
+  }
+  // An idle session ends after 7 days without use.
+  const lastSeen = Date.parse(row.last_seen_at);
+  if (Number.isFinite(lastSeen) && now - lastSeen > SESSION_IDLE_MS) {
+    await destroySession(db, token);
+    return null;
+  }
+  if (!Number.isFinite(lastSeen) || now - lastSeen > 60 * 60 * 1000) {
+    await db
+      .prepare(`UPDATE sessions SET last_seen_at = ? WHERE id = ?`)
+      .bind(nowIso(), await sha256Hex(token))
+      .run();
   }
   return {
     admin: { id: row.admin_id, email: row.email },
@@ -196,6 +244,17 @@ export async function destroyAllSessions(
   adminId: string,
 ): Promise<void> {
   await db.prepare(`DELETE FROM sessions WHERE admin_id = ?`).bind(adminId).run();
+}
+
+/** The function deletes each pending login for the admin. */
+export async function destroyAllPendingLogins(
+  db: D1Database,
+  adminId: string,
+): Promise<void> {
+  await db
+    .prepare(`DELETE FROM pending_logins WHERE admin_id = ?`)
+    .bind(adminId)
+    .run();
 }
 
 /**
@@ -280,20 +339,38 @@ export async function destroyPendingLogin(
     .run();
 }
 
+/**
+ * The function claims 1 code attempt before verification.
+ * 1 atomic update applies the limit condition.
+ * Parallel guesses therefore test 5 codes at most.
+ * The function returns the new total, or null at the limit.
+ */
+export async function claimPendingLoginAttempt(
+  db: D1Database,
+  pendingId: string,
+): Promise<number | null> {
+  const result = await db
+    .prepare(
+      `UPDATE pending_logins SET attempts = attempts + 1
+       WHERE id = ? AND attempts < ? AND expires_at > ?`,
+    )
+    .bind(pendingId, PENDING_LOGIN_MAX_ATTEMPTS, nowIso())
+    .run();
+  if ((result.meta?.changes ?? 0) === 0) return null;
+  const row = await db
+    .prepare(`SELECT attempts FROM pending_logins WHERE id = ?`)
+    .bind(pendingId)
+    .first<{ attempts: number }>();
+  return row?.attempts ?? null;
+}
+
 /** The function counts a failed code attempt. The function returns the new total. */
 export async function recordPendingLoginFailure(
   db: D1Database,
   pendingId: string,
 ): Promise<number> {
-  await db
-    .prepare(`UPDATE pending_logins SET attempts = attempts + 1 WHERE id = ?`)
-    .bind(pendingId)
-    .run();
-  const row = await db
-    .prepare(`SELECT attempts FROM pending_logins WHERE id = ?`)
-    .bind(pendingId)
-    .first<{ attempts: number }>();
-  return row?.attempts ?? PENDING_LOGIN_MAX_ATTEMPTS;
+  const attempts = await claimPendingLoginAttempt(db, pendingId);
+  return attempts ?? PENDING_LOGIN_MAX_ATTEMPTS;
 }
 
 export function pendingLoginCookieOptions(requestUrl: string) {

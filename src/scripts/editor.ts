@@ -115,7 +115,7 @@ export function initEditor(config: EditorConfig): void {
         return `<div class="field"><span class="field-label">${escapeHtml(field.label)}</span><div class="ladder-editor" data-ladder></div><button class="btn btn-quiet" type="button" data-ladder-add style="margin-top:10px">${icon('plus', 17)} Add a step</button>${hint}</div>`;
       case 'image':
         return `<div class="field upload-field" data-image-field="${field.name}"><span class="field-label">${escapeHtml(field.label)}</span>
-          <label class="drop" data-drop>${icon('upload', 28)}<span>Put an image in this area. Or select the area to choose an image.</span><span class="meta">Use a JPEG, PNG, WebP, GIF, AVIF, or SVG image. The maximum size is 10 MB.</span><input type="file" accept="image/*" data-file /></label>
+          <label class="drop" data-drop>${icon('upload', 28)}<span>Put an image in this area. Or select the area to choose an image.</span><span class="meta">Use a JPEG, PNG, WebP, GIF, AVIF, or SVG image. The maximum size is 10 MB. The system removes EXIF location data from JPEG, PNG, and WebP files.</span><input type="file" accept="image/*" data-file /></label>
           <div class="upload-preview" data-preview>
             <span class="print"><span class="tape" aria-hidden="true"></span><img alt="Preview of the uploaded image" data-preview-img /></span>
             <span class="upload-actions">

@@ -9,6 +9,7 @@ import { DEFAULT_PRIVACY_TEXT, DEFAULT_TERMS_TEXT } from './legal';
 import { nowIso } from './schema';
 import type { LogoPreset, SiteSettings, SocialLink } from './types';
 import { LOGO_PRESETS } from './logo';
+import { isSafeSocialUrl } from './socials';
 import type { SettingsInput } from './validation';
 
 /** The site uses these settings before setup. The site also uses the settings after sample data removal. */
@@ -186,12 +187,14 @@ function parseSocialLinks(value: string): SocialLink[] {
   try {
     const parsed: unknown = JSON.parse(value);
     if (!Array.isArray(parsed)) return [];
+    // The read path uses the same scheme allowlist as writes.
     return parsed.filter(
       (entry): entry is SocialLink =>
         typeof entry === 'object' &&
         entry !== null &&
         typeof (entry as SocialLink).label === 'string' &&
-        typeof (entry as SocialLink).url === 'string',
+        typeof (entry as SocialLink).url === 'string' &&
+        isSafeSocialUrl((entry as SocialLink).url),
     );
   } catch {
     return [];

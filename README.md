@@ -173,15 +173,17 @@ Set the setup token secret:
 npx wrangler secret put SETUP_TOKEN
 ```
 
-Use a long random value.
+Use a random value with 32 characters or more.
 The token protects the one-time setup page.
 The token stops another person from claiming the site.
 Delete the secret after setup.
 
-`SETUP_TOKEN` is the only required secret.
-Turnstile keys are optional.
+`SETUP_TOKEN` is the required setup secret.
+Turnstile keys are optional in code.
+Use Turnstile keys in production.
 The Turnstile section gives the exact steps.
-A TOTP encryption key is also optional.
+A TOTP encryption key is necessary for enrollment.
+The key needs 32 characters or more.
 Set that key with this command:
 
 ```sh
@@ -421,7 +423,7 @@ Enable image transformations for resized images.
 Open Images and then Transformations in Cloudflare.
 Enable transformations for your domain.
 The site serves original images before that step.
-The site also serves originals on workers.dev.
+The workers.dev route stays off in `wrangler.toml`.
 Original images still work correctly.
 
 Set `IMAGE_TRANSFORMS = "off"` in `wrangler.toml`.
@@ -462,7 +464,11 @@ The site also checks submission timing.
 D1 rate limits protect the form.
 
 The limit is 5 attempts per connection each hour.
+The same limit applies to each email address.
+A global limit allows 30 attempts each hour.
+Validation failures count toward the limit.
 Spam attempts also count toward the limit.
+The form start time has a server signature.
 The site stores only a hash of the IP address.
 
 Edit the contact introduction in Settings.
@@ -651,7 +657,9 @@ The system uses these rules:
 The server must read the TOTP secret.
 The server needs the secret for code verification.
 D1 stores the secret in the `admin_users` row.
-Set `TOTP_SECRET_KEY` before enrollment for encryption.
+Set `TOTP_SECRET_KEY` before enrollment.
+The key needs 32 characters or more.
+Enrollment fails without a correct key.
 The application derives a key from that secret.
 The application then uses AES-GCM encryption.
 
@@ -664,9 +672,9 @@ Recovery codes still work after that change.
 
 Use a recovery code to disable two-factor authentication.
 Then enroll again with the new key.
-Without the key, D1 stores plain base32 text.
-Cloudflare account access protects that value.
-Recovery codes remain hashed in both cases.
+Without the key, enrollment stops with an error.
+An old plain secret gets encryption after login.
+Recovery codes remain hashed in each case.
 
 ## Account recovery
 
@@ -779,6 +787,9 @@ tests/                       Vitest test suite
 ```
 
 Passwords use PBKDF2-HMAC-SHA256.
+The hash uses 600000 iterations in total.
+Workers allows 100000 iterations in 1 call.
+The code chains calls to reach the total.
 Each password has a separate salt.
 Session tokens exist only as SHA-256 hashes.
 Pending login tokens also exist only as hashes.
@@ -786,6 +797,10 @@ The session cookie uses httpOnly.
 The session cookie uses SameSite=Lax.
 
 The session cookie uses Secure on HTTPS.
+HTTPS uses the `__Host-session` cookie name.
+A session ends after 7 idle days.
+Security changes end other sessions.
+Security changes also end pending logins.
 Password attempts have rate limits.
 TOTP code attempts also have rate limits.
 Contact form attempts also have rate limits.
@@ -801,10 +816,44 @@ Setup closes after the first use.
 
 Upload checks use file magic bytes.
 The maximum upload size is 10 MB.
+The system removes EXIF location data.
+That rule covers JPEG, PNG, and WebP files.
 Uploaded SVG files use a sandbox policy.
+Security headers apply to pages and API responses.
+Admin responses use no-store cache control.
+Keep private files out of the media bucket.
+Only upload folders and demo images are public.
 The policy is a content security policy.
 The site has no email recovery.
 Use the account recovery procedure.
+
+## Owner security checklist
+
+Code controls cover the application rules.
+Cloudflare controls need owner action.
+Complete each step in the Cloudflare dashboard.
+
+1. Set `SETUP_TOKEN` with 32 characters or more.
+2. Finish setup soon after that step.
+3. Delete `SETUP_TOKEN` after setup.
+4. Set `TOTP_SECRET_KEY` with 32 characters or more.
+5. Set that key before TOTP enrollment.
+6. Set both Turnstile keys in production.
+7. Confirm Turnstile state in the dashboard.
+8. Add a WAF rate limit rule for `/api/contact`.
+9. Add a WAF rate limit rule for `/api/auth/login`.
+10. Add a rate limit rule for `/cdn-cgi/image/`.
+11. Allow image transforms for this zone only.
+12. Set a Cloudflare billing alert.
+13. Confirm HSTS in the Cloudflare zone.
+14. Confirm the workers.dev route is off.
+15. Keep private files out of the R2 media bucket.
+16. Use `npm ci` for lock file enforcement.
+17. Run `npm audit` with registry access.
+18. Run a git history secret scan on the real clone.
+
+The audit report is in `docs/SECURITY-AUDIT.md`.
+The report lists each finding and fix state.
 
 ## Upgrade note
 

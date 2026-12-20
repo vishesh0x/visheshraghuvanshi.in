@@ -90,8 +90,10 @@ export const SCHEMA_STATEMENTS: string[] = [
      password_hash TEXT NOT NULL,
      password_salt TEXT NOT NULL,
      password_iterations INTEGER NOT NULL,
+     password_kdf TEXT,
      totp_secret TEXT,
      totp_pending_secret TEXT,
+     totp_pending_expires_at TEXT,
      totp_enabled INTEGER NOT NULL DEFAULT 0,
      totp_enabled_at TEXT,
      totp_last_counter INTEGER,
@@ -173,7 +175,13 @@ export const SCHEMA_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_contact_messages_status
      ON contact_messages (status, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_contact_attempts_lookup
-     ON contact_attempts (ip_hash, created_at DESC)`
+     ON contact_attempts (ip_hash, created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_login_attempts_email
+     ON login_attempts (email, created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_contact_attempts_email
+     ON contact_attempts (email, created_at DESC)`,
+  `CREATE INDEX IF NOT EXISTS idx_contact_attempts_time
+     ON contact_attempts (created_at DESC)`
 ];
 
 /** The list has columns from a later release. The code adds the columns to an old database. */
@@ -187,6 +195,12 @@ const ADDED_COLUMNS: { table: string; column: string; definition: string }[] = [
   },
   { table: 'admin_users', column: 'totp_enabled_at', definition: 'TEXT' },
   { table: 'admin_users', column: 'totp_last_counter', definition: 'INTEGER' },
+  { table: 'admin_users', column: 'password_kdf', definition: 'TEXT' },
+  {
+    table: 'admin_users',
+    column: 'totp_pending_expires_at',
+    definition: 'TEXT',
+  },
   // Migration 0003 adds optional images, alt text, and plan notes.
   { table: 'life_items', column: 'plan_notes', definition: "TEXT NOT NULL DEFAULT ''" },
   { table: 'life_items', column: 'cover_image_key', definition: 'TEXT' },
@@ -231,6 +245,19 @@ export async function ensureSchema(db: D1Database): Promise<void> {
     run = (async () => {
       await db.batch(SCHEMA_STATEMENTS.map((sql) => db.prepare(sql)));
       await addMissingColumns(db);
+      // The expression index allows 1 admin row only.
+      // Old duplicate rows make the index fail.
+      // The atomic setup insert still blocks a new row then.
+      try {
+        await db
+          .prepare(
+            `CREATE UNIQUE INDEX IF NOT EXISTS idx_admin_users_singleton
+             ON admin_users ((1))`,
+          )
+          .run();
+      } catch {
+        console.error('[schema] Duplicate admin rows block the singleton index.');
+      }
       ensured.add(db);
     })();
     pending.set(db, run);

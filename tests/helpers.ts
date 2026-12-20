@@ -99,7 +99,8 @@ export function fakeEnv(overrides: Partial<AppEnv> = {}): AppEnv {
   return {
     DB: fakeD1(),
     MEDIA: fakeR2(),
-    SETUP_TOKEN: 'test-setup-token',
+    SETUP_TOKEN: 'test-setup-token-with-32-characters-or-more',
+    TOTP_SECRET_KEY: 'test-totp-key-with-32-characters-or-more',
     IMAGE_TRANSFORMS: 'on',
     ...overrides,
   };

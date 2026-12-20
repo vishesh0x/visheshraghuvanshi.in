@@ -3,8 +3,11 @@ import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import SectionHead from '../components/SectionHead.astro';
 import SocialLinks from '../components/SocialLinks.astro';
+import { env } from 'cloudflare:workers';
 import { getAuthStatus, getPublicConfig, ownerEmail } from '../lib/site';
 import { visibleSocialLinks } from '../lib/socials';
+import { makeFormStartToken } from '../lib/formtoken';
+import { ensureSchema } from '../lib/schema';
 
 export const prerender = false;
 
@@ -15,7 +18,13 @@ const [{ settings, turnstile }, auth] = await Promise.all([
 const socials = visibleSocialLinks(settings.social_links);
 const email = ownerEmail(settings);
 const formEnabled = settings.contact_form_enabled;
-const startedAt = Date.now();
+let formToken = '';
+try {
+  await ensureSchema(env.DB);
+  formToken = await makeFormStartToken(env.DB);
+} catch {
+  formToken = '';
+}
 ---
 
 <Base
@@ -175,9 +184,7 @@ const startedAt = Date.now();
     </div>
   </div>
 
-  <script define:vars={{ startedAt }}>
-    window.__contactStartedAt = startedAt;
-  </script>
+  <input type="hidden" data-form-token value={formToken} />
   <script>
     import {
       api,
@@ -203,9 +210,10 @@ const startedAt = Date.now();
       const mountEl = document.querySelector<HTMLElement>('[data-turnstile]');
       const captcha: TurnstileMount | null =
         mountEl && mountEl.dataset.siteKey
-          ? mountTurnstile(mountEl, mountEl.dataset.siteKey)
+          ? mountTurnstile(mountEl, mountEl.dataset.siteKey, 'contact')
           : null;
-      let startedAt = (window as any).__contactStartedAt as number;
+      const formToken =
+        document.querySelector<HTMLInputElement>('[data-form-token]')?.value ?? '';
 
       document
         .querySelector('[data-contact-again]')
@@ -213,7 +221,6 @@ const startedAt = Date.now();
           success.hidden = true;
           form.hidden = false;
           form.reset();
-          startedAt = Date.now();
           captcha?.reset();
           form.querySelector<HTMLInputElement>('[name="name"]')?.focus();
         });
@@ -236,7 +243,7 @@ const startedAt = Date.now();
               subject: value('subject'),
               message: value('message'),
               website: value('website'),
-              form_started_at: startedAt,
+              form_token: formToken,
               turnstile_token: captcha ? captcha.token() : undefined,
             },
           });

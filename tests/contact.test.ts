@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../src/server/app';
 import { fakeEnv } from './helpers';
 import type { AppEnv } from '../src/lib/types';
+import { makeFormStartToken } from '../src/lib/formtoken';
 
 const ORIGIN = 'https://example.com';
 
@@ -46,7 +47,7 @@ const VALID_MESSAGE = {
   subject: 'About the sketchbook',
   message: 'Hello, I enjoyed the drawings and wanted to say so properly.',
   website: '',
-  form_started_at: Date.now() - 30_000,
+  form_token: '',
 };
 
 async function setupSite(env: AppEnv) {
@@ -54,12 +55,16 @@ async function setupSite(env: AppEnv) {
     env,
     '/auth/setup',
     post({
-      setupToken: 'test-setup-token',
+      setupToken: 'test-setup-token-with-32-characters-or-more',
       email: 'owner@example.com',
       password: 'a-long-enough-password',
     }),
   );
   expect(result.status).toBe(201);
+  VALID_MESSAGE.form_token = await makeFormStartToken(
+    env.DB,
+    Date.now() - 30_000,
+  );
   return result.cookie!;
 }
 
@@ -136,7 +141,7 @@ describe('contact form submission', () => {
     const instant = await call(
       env,
       '/contact',
-      post({ ...VALID_MESSAGE, form_started_at: Date.now() }),
+      post({ ...VALID_MESSAGE, form_token: await makeFormStartToken(env.DB) }),
     );
     expect(instant.status).toBe(400);
     expect(instant.json.error.code).toBe('spam_check');
@@ -322,10 +327,10 @@ describe('settings for socials, contact and legal text', () => {
 });
 
 describe('Turnstile on contact and login', () => {
-  function mockSiteverify(success: boolean) {
+  function mockSiteverify(success: boolean, action = 'contact') {
     const fetchMock = vi.fn(async () => ({
       ok: true,
-      json: async () => ({ success }),
+      json: async () => ({ success, hostname: 'example.com', action }),
     }));
     vi.stubGlobal('fetch', fetchMock);
     return fetchMock;
@@ -407,7 +412,7 @@ describe('Turnstile on contact and login', () => {
   it('gates login too, without counting captcha failures as login failures', async () => {
     const env = fakeEnv({ ...ALWAYS_PASS });
     await setupSite(env);
-    mockSiteverify(false);
+    mockSiteverify(false, 'login');
     for (let i = 0; i < 6; i++) {
       const blocked = await call(
         env,
@@ -422,7 +427,7 @@ describe('Turnstile on contact and login', () => {
       expect(blocked.json.error.code).toBe('captcha_failed');
     }
     // The 6 captcha failures did not lock the account.
-    mockSiteverify(true);
+    mockSiteverify(true, 'login');
     const good = await call(
       env,
       '/auth/login',

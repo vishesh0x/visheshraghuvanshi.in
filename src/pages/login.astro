@@ -118,7 +118,7 @@ const startAtCode = auth.totp_pending;
     const mountEl = document.querySelector<HTMLElement>('[data-turnstile]');
     const captcha: TurnstileMount | null =
       mountEl && mountEl.dataset.siteKey
-        ? mountTurnstile(mountEl, mountEl.dataset.siteKey)
+        ? mountTurnstile(mountEl, mountEl.dataset.siteKey, 'login')
         : null;
 
     function showCodeStep() {

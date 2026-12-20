@@ -175,14 +175,16 @@ Send `POST /api/contact` with JSON data.
 The body contains `name` and `email`.
 The body can contain `subject`.
 The body contains `message` and `website`.
-The body also contains `form_started_at`.
+The body also contains `form_token`.
 The body can contain `turnstile_token`.
 
 The `website` field is a honeypot.
 A person leaves that field empty.
 The API rejects any value as spam.
-The `form_started_at` value uses milliseconds.
-The value records the form render time.
+The `form_token` value has a server signature.
+The token records the form render time.
+A missing token fails the spam check.
+A forged token also fails the spam check.
 The API rejects submissions under 2 seconds.
 
 The API also rejects submissions over 2 hours.
@@ -198,7 +200,10 @@ The message needs 10 to 5000 characters.
 
 The limit is 5 attempts each hour.
 The limit applies to each connection.
-Accepted attempts count toward the limit.
+The same limit applies to each email address.
+A global limit allows 30 attempts each hour.
+Each attempt counts before validation.
+Validation failures count toward the limit.
 Spam attempts also count toward the limit.
 Only a SHA-256 hash identifies the IP address.
 Later attempts return status 429.
@@ -380,7 +385,10 @@ Set `IMAGE_TRANSFORMS` to `off` for originals.
 
 ## Authentication endpoints
 
-The session cookie name is `session`.
+The session cookie name is `__Host-session` on HTTPS.
+Local HTTP development uses the name `session`.
+The cookie ends after 7 idle days.
+The cookie also ends after 30 days.
 The cookie uses httpOnly.
 The cookie uses SameSite=Lax.
 The cookie uses Secure on HTTPS.
@@ -418,6 +426,8 @@ A pending login is not a session.
 `POST /api/auth/setup` needs `setupToken`.
 The body also needs `email` and `password`.
 The `SETUP_TOKEN` secret must exist.
+The secret needs 32 characters or more.
+Setup guesses have an atomic rate limit.
 The endpoint creates the admin account.
 The endpoint also creates demo content.
 The endpoint then starts a session.
@@ -439,13 +449,17 @@ The error code is `captcha_failed`.
 Captcha failures do not count toward lockout.
 The limit is 5 failures in 15 minutes.
 The limit applies to each email and IP pair.
+A global limit allows 10 failures in 15 minutes.
+The global limit applies to the account.
+IP rotation gives no new global budget.
+Each attempt counts before password verification.
 Later attempts return status 429.
 The response contains a `Retry-After` header.
 
 TOTP changes the login result.
 A correct password returns `totp_required: true`.
 The response also contains `ok: true`.
-The response sets a `pending_login` cookie.
+The response sets a `__Host-pending_login` cookie on HTTPS.
 That cookie uses httpOnly.
 That cookie lasts 5 minutes.
 
@@ -454,10 +468,11 @@ Without TOTP, the result has `totp_required: false`.
 The response then sets the session cookie.
 
 `POST /api/auth/login/totp` needs `code`.
-The request uses the `pending_login` cookie.
+The request uses the `__Host-pending_login` cookie on HTTPS.
 The code can be a 6-digit authenticator code.
 The code can also be a recovery code.
 Wrong codes count toward the login limit.
+Parallel guesses test 5 codes at most.
 5 wrong codes delete the pending login.
 
 Accepted TOTP codes cannot repeat.
@@ -478,7 +493,10 @@ A pending login alone also returns 401.
 
 Passwords need 10 to 200 characters.
 PBKDF2-HMAC-SHA256 hashes each password.
-The hash uses 210000 iterations.
+The hash uses 600000 iterations in total.
+Workers allows 100000 iterations in 1 call.
+The code chains calls to reach the total.
+An old record gets a new hash after login.
 Each password has a separate salt.
 D1 stores the salt with the hash.
 D1 also stores the iteration count.
@@ -490,10 +508,12 @@ TOTP uses HMAC-SHA1.
 The system accepts 1 step of drift.
 Drift is valid in both directions.
 
-D1 stores the TOTP secret.
-The default form is plain base32.
+D1 stores the TOTP secret in encrypted form.
 `TOTP_SECRET_KEY` enables AES-GCM encryption.
+The key needs 32 characters or more.
+Enrollment fails without a correct key.
 Set that secret before TOTP enrollment.
+An old plain secret gets encryption after login.
 Enrollment creates 10 recovery codes.
 The site shows those codes once.
 
@@ -504,8 +524,20 @@ Each recovery code works once.
 
 Admin endpoints need the session cookie.
 Unauthenticated requests return status 401.
-State changes need same-origin JSON.
+State changes need JSON data.
 Upload requests use multipart data.
+The API checks the Origin header if present.
+A different origin returns status 403.
+SameSite cookies give the main CSRF control.
+Body limits apply before parsing.
+Contact allows 32 KB.
+Settings allows 128 KB for legal text.
+Other JSON routes allow 64 KB.
+Upload allows 11 MB in total.
+A large body returns status 413.
+Security headers apply to each response.
+Admin and auth responses use no-store cache control.
+Public read responses use a 60 second cache value.
 
 | Method | Path | Body | Notes |
 | --- | --- | --- | --- |
@@ -518,7 +550,7 @@ Upload requests use multipart data.
 | POST | `/api/admin/change-password` | Password data | Change the password |
 | GET | `/api/admin/security` | None | Security state |
 | POST | `/api/admin/totp/enrol` | `{ password }` | Start TOTP enrollment |
-| POST | `/api/admin/totp/confirm` | `{ code }` | Confirm TOTP enrollment |
+| POST | `/api/admin/totp/confirm` | Password and code | Confirm TOTP enrollment |
 | POST | `/api/admin/totp/recovery-codes` | Password and code | Replace recovery codes |
 | POST | `/api/admin/totp/disable` | Password and code | Disable TOTP |
 | POST | `/api/admin/upload` | Multipart file data | Upload 1 image |
@@ -562,8 +594,11 @@ The clock shows only if the owner sets a location and a time zone.
 A password change needs `currentPassword`.
 The body also needs `newPassword`.
 That action ends other sessions.
-That action keeps the current session.
-The current session receives a fresh state.
+That action also ends pending logins.
+The current session gets a fresh token.
+Security actions share 1 attempt limit.
+The limit is 5 failures in 15 minutes for 1 IP.
+A global limit allows 10 failures in 15 minutes.
 
 The security result contains `totp_enabled`.
 The result also contains `totp_pending`.
@@ -582,14 +617,18 @@ Or enter the secret manually.
 The pending secret changes nothing before confirmation.
 Enrollment returns status 409 with TOTP active.
 
-TOTP confirmation needs a 6-digit code.
+TOTP confirmation needs the current password.
+Confirmation also needs a 6-digit code.
 The code must match the pending secret.
+A pending secret expires after 10 minutes.
 Success enables TOTP.
 Success returns 10 `recovery_codes`.
 The site shows those codes once.
 D1 stores only recovery code hashes.
 
 Success also returns fresh `security` data.
+Success ends other sessions and pending logins.
+The current session gets a fresh token.
 
 Recovery code replacement needs the password.
 That action also needs a current code.
@@ -597,6 +636,8 @@ The code can be an authenticator code.
 The code can also be a recovery code.
 Old recovery codes stop immediately.
 The result contains new `recovery_codes`.
+Success ends other sessions and pending logins.
+The current session gets a fresh token.
 
 The site shows those codes once.
 
@@ -606,6 +647,8 @@ The code can be an authenticator code.
 The code can also be a recovery code.
 Success deletes all recovery codes.
 Success also ends other sessions.
+Success also ends pending logins.
+The current session gets a fresh token.
 
 Upload data contains a `file` field.
 Upload data can contain a `folder` field.
@@ -615,6 +658,12 @@ Valid types also include AVIF and SVG.
 The maximum file size is 10 MB.
 
 The API checks file magic bytes.
+The API removes EXIF data from JPEG files.
+The API also removes EXIF data from PNG files.
+The API also removes EXIF data from WebP files.
+The stored type uses the normalized allowlist value.
+Only upload folders and demo images are public.
+Keep private files out of the media bucket.
 Valid folders include `drawings` and `books`.
 Valid folders also include `proof`.
 Valid folders also include `milestones`.
@@ -650,10 +699,10 @@ The result contains fresh `demo` data.
 The result also contains `settings` and `stats`.
 
 Demo reseed accepts `{}`.
-Demo reseed also accepts `{ "settings": true }`.
 That action restores missing demo content.
-Demo settings need demo mode for restoration.
-Or the request must contain `settings: true`.
+Owner settings stay unchanged then.
+Demo settings need an explicit confirmation.
+Send `{ "settings": true, "confirm": "REPLACE SETTINGS" }`.
 That rule protects owner text.
 
 ### Content operations
@@ -733,7 +782,7 @@ The `ASSETS` binding contains static assets.
 | Variable | Secret | Purpose |
 | --- | --- | --- |
 | `SETUP_TOKEN` | Yes | First setup protection |
-| `TOTP_SECRET_KEY` | Yes | Optional TOTP secret encryption |
+| `TOTP_SECRET_KEY` | Yes | TOTP secret encryption, 32 characters or more |
 | `IMAGE_TRANSFORMS` | No | Image transformation control |
 | `TURNSTILE_SITE_KEY` | No | Public Turnstile site key |
 | `TURNSTILE_SECRET_KEY` | Yes | Private Turnstile secret key |
@@ -750,7 +799,7 @@ A changed key stops authenticator verification.
 A removed key also stops authenticator verification.
 
 Recovery codes still work after that change.
-Without the key, D1 stores plain base32.
+Without the key, enrollment stops with an error.
 
 Set `IMAGE_TRANSFORMS` to `on` for transformation URLs.
 The image helper then creates `/cdn-cgi/image/` URLs.

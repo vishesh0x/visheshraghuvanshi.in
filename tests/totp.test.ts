@@ -60,18 +60,18 @@ async function setupAndEnrol(env: AppEnv) {
   const setup = await call(
     env,
     '/auth/setup',
-    post({ setupToken: 'test-setup-token', email: 'owner@example.com', password: PASSWORD }),
+    post({ setupToken: 'test-setup-token-with-32-characters-or-more', email: 'owner@example.com', password: PASSWORD }),
   );
   expect(setup.status).toBe(201);
-  const session = `session=${setup.cookies.session}`;
+  const session = `__Host-session=${setup.cookies['__Host-session']}`;
   const enrol = await call(env, '/admin/totp/enrol', post({ password: PASSWORD }, session));
   expect(enrol.status).toBe(200);
   const secret: string = enrol.json.secret;
   const confirmCode = await totpCode(secret);
-  const confirm = await call(env, '/admin/totp/confirm', post({ code: confirmCode }, session));
+  const confirm = await call(env, '/admin/totp/confirm', post({ code: confirmCode, password: PASSWORD }, session));
   expect(confirm.status).toBe(200);
   return {
-    session,
+    session: `__Host-session=${confirm.cookies['__Host-session']}`,
     secret,
     confirmCode,
     recoveryCodes: confirm.json.recovery_codes as string[],
@@ -87,9 +87,9 @@ async function loginToChallenge(env: AppEnv) {
   expect(login.status).toBe(200);
   expect(login.json.totp_required).toBe(true);
   // The password alone creates no session.
-  expect(login.cookies.session ?? '').toBe('');
-  expect(login.cookies.pending_login).toBeTruthy();
-  return `pending_login=${login.cookies.pending_login}`;
+  expect(login.cookies['__Host-session'] ?? '').toBe('');
+  expect(login.cookies['__Host-pending_login']).toBeTruthy();
+  return `__Host-pending_login=${login.cookies['__Host-pending_login']}`;
 }
 
 describe('TOTP primitives', () => {
@@ -167,14 +167,15 @@ describe('TOTP primitives', () => {
 
   it('encrypts the stored secret when a key is configured', async () => {
     const secret = generateTotpSecret();
-    const stored = await protectSecret(secret, 'a-long-random-key-material');
+    const stored = await protectSecret(secret, 'a-long-random-key-material-32-chars');
     expect(stored.startsWith('enc:v1:')).toBe(true);
     expect(stored).not.toContain(secret);
-    await expect(unprotectSecret(stored, 'a-long-random-key-material')).resolves.toBe(secret);
+    await expect(unprotectSecret(stored, 'a-long-random-key-material-32-chars')).resolves.toBe(secret);
     await expect(unprotectSecret(stored, 'wrong-key')).rejects.toThrow();
     await expect(unprotectSecret(stored, undefined)).rejects.toThrow();
-    // Without a key, storage uses plain text.
-    await expect(protectSecret(secret, undefined)).resolves.toBe(secret);
+    // Without a key, storage fails. A short key also fails.
+    await expect(protectSecret(secret, undefined)).rejects.toThrow();
+    await expect(protectSecret(secret, 'short-key')).rejects.toThrow();
     await expect(unprotectSecret(secret, 'any-key')).resolves.toBe(secret);
   });
 });
@@ -185,9 +186,9 @@ describe('TOTP enrolment and login challenge', () => {
     const setup = await call(
       env,
       '/auth/setup',
-      post({ setupToken: 'test-setup-token', email: 'owner@example.com', password: PASSWORD }),
+      post({ setupToken: 'test-setup-token-with-32-characters-or-more', email: 'owner@example.com', password: PASSWORD }),
     );
-    const session = `session=${setup.cookies.session}`;
+    const session = `__Host-session=${setup.cookies['__Host-session']}`;
 
     const badEnrol = await call(
       env,
@@ -204,16 +205,17 @@ describe('TOTP enrolment and login challenge', () => {
     const wrongConfirm = await call(
       env,
       '/admin/totp/confirm',
-      post({ code: '000000' }, session),
+      post({ code: '000000', password: PASSWORD }, session),
     );
     expect(wrongConfirm.status).toBe(401);
 
     const confirmCode = await totpCode(secret);
-    const confirm = await call(env, '/admin/totp/confirm', post({ code: confirmCode }, session));
+    const confirm = await call(env, '/admin/totp/confirm', post({ code: confirmCode, password: PASSWORD }, session));
     expect(confirm.status).toBe(200);
     expect(confirm.json.recovery_codes).toHaveLength(10);
     expect(confirm.json.security.totp_enabled).toBe(true);
     expect(confirm.json.security.recovery_codes_remaining).toBe(10);
+    const rotatedSession = `__Host-session=${confirm.cookies['__Host-session']}`;
     const recoveryCodes: string[] = confirm.json.recovery_codes;
 
     // Storage contains recovery code hashes only.
@@ -223,7 +225,7 @@ describe('TOTP enrolment and login challenge', () => {
     expect(recoveryCodes).not.toContain(stored!.code_hash);
     expect(stored!.code_hash).toMatch(/^[0-9a-f]{64}$/);
 
-    await call(env, '/auth/logout', post({}, session));
+    await call(env, '/auth/logout', post({}, rotatedSession));
 
     // The password creates a pending login only.
     const pending = await loginToChallenge(env);
@@ -241,14 +243,14 @@ describe('TOTP enrolment and login challenge', () => {
     const nextCode = await totpCode(secret, Date.now() + 30_000);
     const done = await call(env, '/auth/login/totp', post({ code: nextCode }, pending));
     expect(done.status).toBe(200);
-    expect(done.cookies.session).toBeTruthy();
+    expect(done.cookies['__Host-session']).toBeTruthy();
     const meAfter = await call(env, '/auth/me', {
-      headers: { cookie: `session=${done.cookies.session}` },
+      headers: { cookie: `__Host-session=${done.cookies['__Host-session']}` },
     });
     expect(meAfter.json.admin.email).toBe('owner@example.com');
 
     // Each recovery code works once at login.
-    await call(env, '/auth/logout', post({}, `session=${done.cookies.session}`));
+    await call(env, '/auth/logout', post({}, `__Host-session=${done.cookies['__Host-session']}`));
     const pending2 = await loginToChallenge(env);
     const recovered = await call(
       env,
@@ -259,7 +261,7 @@ describe('TOTP enrolment and login challenge', () => {
     expect(recovered.json.recovery_code_used).toBe(true);
     expect(recovered.json.recovery_codes_remaining).toBe(9);
 
-    await call(env, '/auth/logout', post({}, `session=${recovered.cookies.session}`));
+    await call(env, '/auth/logout', post({}, `__Host-session=${recovered.cookies['__Host-session']}`));
     const pending3 = await loginToChallenge(env);
     const reuse = await call(
       env,
@@ -318,7 +320,7 @@ describe('TOTP enrolment and login challenge', () => {
     expect(disabled.json.security.totp_enabled).toBe(false);
     expect(disabled.json.security.recovery_codes_remaining).toBe(0);
 
-    await call(env, '/auth/logout', post({}, `session=${disabled.cookies.session}`));
+    await call(env, '/auth/logout', post({}, `__Host-session=${disabled.cookies['__Host-session']}`));
     const login = await call(
       env,
       '/auth/login',
@@ -326,7 +328,7 @@ describe('TOTP enrolment and login challenge', () => {
     );
     expect(login.status).toBe(200);
     expect(login.json.totp_required).toBe(false);
-    expect(login.cookies.session).toBeTruthy();
+    expect(login.cookies['__Host-session']).toBeTruthy();
   });
 
   it('replaces recovery codes and rejects old codes', async () => {
@@ -359,7 +361,7 @@ describe('TOTP enrolment and login challenge', () => {
   });
 
   it('encrypts the secret and keeps login available', async () => {
-    const env = fakeEnv({ TOTP_SECRET_KEY: 'test-encryption-key-material' });
+    const env = fakeEnv({ TOTP_SECRET_KEY: 'test-encryption-key-material-32-chars' });
     const { session, secret } = await setupAndEnrol(env);
     const row = await env.DB.prepare(
       `SELECT totp_secret FROM admin_users LIMIT 1`,

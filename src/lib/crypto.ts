@@ -12,7 +12,12 @@
  * SHA-256 hash.
  */
 
-export const PBKDF2_ITERATIONS = 210_000;
+export const PBKDF2_ITERATIONS = 600_000;
+// Cloudflare Workers rejects 1 PBKDF2 call over 100000 iterations.
+// The code chains calls of 100000 iterations or fewer.
+// The total work is the stored iteration count.
+export const PBKDF2_MAX_CALL_ITERATIONS = 100_000;
+export const PASSWORD_KDF = 'pbkdf2-chained-v1';
 const SALT_BYTES = 16;
 const HASH_BITS = 256;
 const TOKEN_BYTES = 32;
@@ -69,6 +74,33 @@ export interface PasswordRecord {
   password_hash: string;
   password_salt: string;
   password_iterations: number;
+  /** Null means a legacy single-call record. */
+  password_kdf?: string | null;
+}
+
+async function pbkdf2Chained(
+  password: string,
+  salt: Uint8Array,
+  iterations: number,
+): Promise<Uint8Array> {
+  let remaining = iterations;
+  let material = password;
+  let out: Uint8Array = new Uint8Array(0);
+  while (remaining > 0) {
+    const chunk = Math.min(remaining, PBKDF2_MAX_CALL_ITERATIONS);
+    out = await pbkdf2(material, salt, chunk);
+    material = bytesToBase64Url(out);
+    remaining -= chunk;
+  }
+  return out;
+}
+
+/** The function reports a record with less than the current cost. */
+export function passwordNeedsRehash(record: PasswordRecord): boolean {
+  return (
+    record.password_kdf !== PASSWORD_KDF ||
+    record.password_iterations < PBKDF2_ITERATIONS
+  );
 }
 
 export async function hashPassword(
@@ -76,11 +108,12 @@ export async function hashPassword(
   iterations: number = PBKDF2_ITERATIONS,
 ): Promise<PasswordRecord> {
   const salt = crypto.getRandomValues(new Uint8Array(SALT_BYTES));
-  const hash = await pbkdf2(password, salt, iterations);
+  const hash = await pbkdf2Chained(password, salt, iterations);
   return {
     password_hash: bytesToBase64Url(hash),
     password_salt: bytesToBase64Url(salt),
     password_iterations: iterations,
+    password_kdf: PASSWORD_KDF,
   };
 }
 
@@ -90,11 +123,29 @@ export async function verifyPassword(
 ): Promise<boolean> {
   try {
     const salt = base64UrlToBytes(record.password_salt);
-    const hash = await pbkdf2(password, salt, record.password_iterations);
+    const hash =
+      record.password_kdf === PASSWORD_KDF
+        ? await pbkdf2Chained(password, salt, record.password_iterations)
+        : await pbkdf2(password, salt, record.password_iterations);
     return timingSafeEqual(bytesToBase64Url(hash), record.password_hash);
   } catch {
     return false;
   }
+}
+
+const DUMMY_RECORD: PasswordRecord = {
+  password_hash: bytesToBase64Url(new Uint8Array(32)),
+  password_salt: bytesToBase64Url(new Uint8Array(SALT_BYTES)),
+  password_iterations: PBKDF2_ITERATIONS,
+  password_kdf: PASSWORD_KDF,
+};
+
+/**
+ * The function runs the same password work for an unknown email.
+ * Response time then reveals no account existence.
+ */
+export async function dummyPasswordCheck(password: string): Promise<void> {
+  await verifyPassword(password, DUMMY_RECORD);
 }
 
 /** The function makes a random token for a session or a pending login. */
@@ -126,4 +177,20 @@ export function isValidEmail(value: unknown): value is string {
 
 export function normaliseEmail(value: string): string {
   return value.trim().toLowerCase();
+}
+
+/** The function signs text with HMAC-SHA256. The result is base64url. */
+export async function hmacSha256Base64Url(
+  keyMaterial: string,
+  text: string,
+): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    encoder.encode(keyMaterial),
+    { name: 'HMAC', hash: 'SHA-256' },
+    false,
+    ['sign'],
+  );
+  const signature = await crypto.subtle.sign('HMAC', key, encoder.encode(text));
+  return bytesToBase64Url(new Uint8Array(signature));
 }

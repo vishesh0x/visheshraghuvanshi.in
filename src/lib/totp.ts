@@ -7,12 +7,14 @@
  * the current step. The check returns the correct counter. A caller
  * stores the counter and rejects the same code again.
  *
- * D1 stores the shared secret in admin_users.totp_secret. The
- * optional TOTP_SECRET_KEY secret on the Worker encrypts the stored
- * value with AES-GCM. A database copy alone does not show the
- * secret. The system stores plain base32 in D1 without the key.
- * The README describes the 2 forms. The system stores each
- * recovery code only as a SHA-256 hash.
+ * D1 stores the shared secret in admin_users.totp_secret.
+ * The TOTP_SECRET_KEY secret on the Worker encrypts the value.
+ * The key needs 32 characters or more.
+ * AES-GCM gives the encryption.
+ * A database copy alone does not show the secret.
+ * Enrollment fails without a correct key.
+ * An old plain secret gets encryption after a correct login.
+ * The system stores each recovery code only as a SHA-256 hash.
  */
 import {
   base64UrlToBytes,
@@ -209,18 +211,31 @@ async function encryptionKey(keyMaterial: string): Promise<CryptoKey> {
   ]);
 }
 
+export const TOTP_KEY_MIN_LENGTH = 32;
+
+/** The function reports a usable TOTP encryption key. */
+export function totpKeyProblem(
+  keyMaterial: string | undefined,
+): string | null {
+  if (!keyMaterial || keyMaterial.length < TOTP_KEY_MIN_LENGTH) {
+    return 'Set TOTP_SECRET_KEY with 32 characters or more. Then configure two-factor authentication again.';
+  }
+  return null;
+}
+
 /**
- * The function prepares a secret for storage. The function encrypts
- * the secret if a key exists. The function gives plain base32
- * without a key. The README describes the plain form.
+ * The function prepares a secret for storage.
+ * The function encrypts the secret with AES-GCM.
+ * A missing or short key gives an error.
  */
 export async function protectSecret(
   secret: string,
   keyMaterial: string | undefined,
 ): Promise<string> {
-  if (!keyMaterial) return secret;
+  const problem = totpKeyProblem(keyMaterial);
+  if (problem) throw new Error(problem);
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const key = await encryptionKey(keyMaterial);
+  const key = await encryptionKey(keyMaterial!);
   const ciphertext = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv: iv as BufferSource },
     key,
@@ -241,8 +256,8 @@ export async function unprotectSecret(
   keyMaterial: string | undefined,
 ): Promise<string> {
   if (!stored.startsWith(ENCRYPTED_PREFIX)) return stored;
-  if (!keyMaterial) {
-    throw new Error('The TOTP secret is encrypted. Set TOTP_SECRET_KEY to read the secret.');
+  if (!keyMaterial || keyMaterial.length < TOTP_KEY_MIN_LENGTH) {
+    throw new Error('The TOTP secret is encrypted. Set TOTP_SECRET_KEY with 32 characters or more.');
   }
   const [, , ivPart, cipherPart] = stored.split(':');
   const key = await encryptionKey(keyMaterial);

@@ -7,15 +7,19 @@ import { Hono, type Context } from 'hono';
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie';
 
 import {
+  LEGACY_PENDING_LOGIN_COOKIE,
+  LEGACY_SESSION_COOKIE,
   PENDING_LOGIN_COOKIE,
   PENDING_LOGIN_MAX_ATTEMPTS,
   SESSION_COOKIE,
   checkAdminPassword,
+  claimPendingLoginAttempt,
   consumeRecoveryCode,
   createAdmin,
   createPendingLogin,
   createSession,
   deleteRecoveryCodes,
+  destroyAllPendingLogins,
   destroyAllSessions,
   destroyPendingLogin,
   destroySession,
@@ -23,10 +27,11 @@ import {
   getAdminByEmail,
   getPendingLogin,
   getSession,
+  pendingLoginCookieName,
   pendingLoginCookieOptions,
-  recordPendingLoginFailure,
   recoveryCodesRemaining,
   replaceRecoveryCodes,
+  sessionCookieName,
   sessionCookieOptions,
   setAdminPassword,
   totpEnabled,
@@ -34,26 +39,32 @@ import {
   type SessionInfo,
 } from '../lib/auth';
 import {
+  dummyPasswordCheck,
   isValidEmail,
   normaliseEmail,
+  passwordNeedsRehash,
   passwordProblem,
   sha256Hex,
   timingSafeEqual,
 } from '../lib/crypto';
+import { checkFormStartToken } from '../lib/formtoken';
+import { applySecurityHeaders } from '../lib/headers';
 import {
   MAX_UPLOAD_BYTES,
   UPLOAD_FOLDERS,
   isSupportedImageType,
   makeImageKey,
   mediaUrl,
+  normalizedImageType,
   sniffImageProblem,
+  stripImageMetadata,
   type UploadFolder,
 } from '../lib/images';
 import {
-  checkContactRateLimit,
-  checkLoginRateLimit,
-  recordContactAttempt,
-  recordLoginAttempt,
+  claimContactAttempt,
+  claimLoginAttempt,
+  markContactAttemptAccepted,
+  markLoginAttemptSuccess,
 } from '../lib/ratelimit';
 import { ensureSchema, newId, nowIso } from '../lib/schema';
 import {
@@ -62,6 +73,7 @@ import {
   looksLikeRecoveryCode,
   otpauthUrl,
   protectSecret,
+  totpKeyProblem,
   unprotectSecret,
   verifyTotp,
 } from '../lib/totp';
@@ -106,11 +118,32 @@ function fail(
 }
 
 function clientIp(c: ApiContext): string {
+  // Cloudflare sets cf-connecting-ip at the edge.
+  // A client can forge x-forwarded-for. The code ignores that header.
+  return c.req.header('cf-connecting-ip')?.trim() ?? '';
+}
+
+function sessionToken(c: ApiContext): string | undefined {
   return (
-    c.req.header('cf-connecting-ip') ??
-    c.req.header('x-forwarded-for')?.split(',')[0].trim() ??
-    ''
+    getCookie(c, SESSION_COOKIE) ?? getCookie(c, LEGACY_SESSION_COOKIE)
   );
+}
+
+function pendingToken(c: ApiContext): string | undefined {
+  return (
+    getCookie(c, PENDING_LOGIN_COOKIE) ??
+    getCookie(c, LEGACY_PENDING_LOGIN_COOKIE)
+  );
+}
+
+function clearSessionCookie(c: ApiContext): void {
+  deleteCookie(c, SESSION_COOKIE, { path: '/', secure: true });
+  deleteCookie(c, LEGACY_SESSION_COOKIE, { path: '/' });
+}
+
+function clearPendingCookie(c: ApiContext): void {
+  deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/', secure: true });
+  deleteCookie(c, LEGACY_PENDING_LOGIN_COOKIE, { path: '/' });
 }
 
 async function readJson(c: ApiContext): Promise<unknown> {
@@ -121,11 +154,94 @@ async function readJson(c: ApiContext): Promise<unknown> {
   }
 }
 
+const PUBLIC_CACHE_PATHS = [
+  '/health',
+  '/settings',
+  '/life-items',
+  '/books',
+  '/drawings',
+  '/milestones',
+  '/stats',
+  '/home',
+];
+
+// Each API response gets security headers.
+// Admin and auth responses get no-store cache control.
+// Public read responses get a short public cache value.
+app.use('*', async (c, next) => {
+  await next();
+  applySecurityHeaders(c.res.headers, c.req.url);
+  const path = new URL(c.req.url).pathname;
+  const publicRead =
+    c.req.method === 'GET' &&
+    PUBLIC_CACHE_PATHS.some(
+      (prefix) => path === prefix || path.startsWith(`${prefix}/`),
+    );
+  c.res.headers.set(
+    'cache-control',
+    publicRead ? 'public, max-age=60, stale-while-revalidate=300' : 'no-store',
+  );
+});
+
+// The body size limit runs before JSON or multipart parsing.
+// Contact allows 32 KB. Settings allows 128 KB for legal text.
+// Other JSON routes allow 64 KB. Upload allows 11 MB in total.
+app.use('*', async (c, next) => {
+  if (!['POST', 'PUT', 'PATCH'].includes(c.req.method)) {
+    await next();
+    return;
+  }
+  const path = new URL(c.req.url).pathname;
+  const limit = path.endsWith('/admin/upload')
+    ? 11 * 1024 * 1024
+    : path === '/contact'
+      ? 32 * 1024
+      : path === '/admin/settings'
+        ? 128 * 1024
+        : 64 * 1024;
+  const declared = Number(c.req.header('content-length') ?? '');
+  if (Number.isFinite(declared) && declared > limit) {
+    return fail(c, 413, 'too_large', 'The request body is too large.');
+  }
+  const body = c.req.raw.body;
+  if (!body) {
+    await next();
+    return;
+  }
+  const reader = body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limit) {
+      return fail(c, 413, 'too_large', 'The request body is too large.');
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(total);
+  let at = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, at);
+    at += chunk.byteLength;
+  }
+  const headers = new Headers(c.req.raw.headers);
+  headers.set('content-length', String(total));
+  const replaced = new Request(c.req.url, {
+    method: c.req.method,
+    headers,
+    body: bytes,
+  });
+  (c.req as unknown as { raw: Request }).raw = replaced;
+  await next();
+});
+
 // Each request checks the schema. A new D1 database from the
 // Cloudflare dashboard needs no manual schema step.
 app.use('*', async (c, next) => {
   if (!c.env.DB) {
-    return fail(c, 503, 'db_missing', 'Configure the D1 binding DB.');
+    return fail(c, 503, 'db_missing', 'The site is not ready. Try again later.');
   }
   await ensureSchema(c.env.DB);
   await next();
@@ -317,7 +433,7 @@ async function getRow(
 // Public endpoints
 // ------------------------------------------------------------------
 
-app.get('/health', (c) => c.json({ ok: true, service: 'personal-site-api' }));
+app.get('/health', (c) => c.json({ ok: true }));
 
 app.get('/settings', async (c) =>
   c.json({
@@ -343,7 +459,7 @@ app.get('/life-items', async (c) => {
   const rows = await listRows(
     c,
     `SELECT * FROM life_items ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
-     ORDER BY sort_order ASC, created_at ASC`,
+     ORDER BY sort_order ASC, created_at ASC LIMIT 500`,
     binds,
   );
   return c.json({ items: rows.map(mapLifeItem) });
@@ -362,7 +478,7 @@ app.get('/books', async (c) => {
   const rows = await listRows(
     c,
     `SELECT * FROM books ${where.length ? `WHERE ${where.join(' AND ')}` : ''}
-     ORDER BY sort_order ASC, created_at ASC`,
+     ORDER BY sort_order ASC, created_at ASC LIMIT 500`,
     binds,
   );
   return c.json({ items: rows.map(mapBook) });
@@ -371,7 +487,7 @@ app.get('/books', async (c) => {
 app.get('/drawings', async (c) => {
   const rows = await listRows(
     c,
-    `SELECT * FROM drawings ORDER BY drawn_date DESC, sort_order ASC, created_at DESC`,
+    `SELECT * FROM drawings ORDER BY drawn_date DESC, sort_order ASC, created_at DESC LIMIT 500`,
   );
   return c.json({ items: rows.map(mapDrawing) });
 });
@@ -379,7 +495,7 @@ app.get('/drawings', async (c) => {
 app.get('/milestones', async (c) => {
   const rows = await listRows(
     c,
-    `SELECT * FROM milestones ORDER BY date DESC, sort_order ASC, created_at DESC`,
+    `SELECT * FROM milestones ORDER BY date DESC, sort_order ASC, created_at DESC LIMIT 500`,
   );
   return c.json({ items: rows.map(mapMilestone) });
 });
@@ -449,8 +565,8 @@ app.get('/home', async (c) => {
   const [settings, stats, life, books, drawings, milestones] = await Promise.all([
     getSettings(c.env.DB),
     computeStats(c),
-    listRows(c, `SELECT * FROM life_items ORDER BY sort_order ASC, created_at ASC`),
-    listRows(c, `SELECT * FROM books ORDER BY sort_order ASC, created_at ASC`),
+    listRows(c, `SELECT * FROM life_items ORDER BY sort_order ASC, created_at ASC LIMIT 500`),
+    listRows(c, `SELECT * FROM books ORDER BY sort_order ASC, created_at ASC LIMIT 500`),
     listRows(
       c,
       `SELECT * FROM drawings ORDER BY drawn_date DESC, created_at DESC LIMIT 6`,
@@ -493,9 +609,12 @@ app.post('/contact', async (c) => {
   const emailForLimit =
     typeof body?.email === 'string' ? normaliseEmail(body.email) : '';
 
-  const limit = await checkContactRateLimit(c.env.DB, ipHash);
-  if (limit.locked) {
-    c.header('retry-after', String(limit.retryAfterSeconds));
+  // 1 atomic claim records the attempt before validation.
+  // Validation failures and spam failures count as attempts.
+  // IP, email, and global limits all apply.
+  const claim = await claimContactAttempt(c.env.DB, ipHash, emailForLimit);
+  if (!claim.allowed) {
+    c.header('retry-after', String(claim.retryAfterSeconds));
     return fail(
       c,
       429,
@@ -511,18 +630,17 @@ app.post('/contact', async (c) => {
   const { name, email, subject, message } = result.data;
 
   // Each spam test gives the same error message. A bot cannot learn
-  // the test that rejected the message. Each rejected attempt counts
-  // for the rate limit.
+  // the test that rejected the message.
+  // The start time needs a server signature.
   const honeypot = typeof body?.website === 'string' ? body.website.trim() : '';
-  const startedAt =
-    typeof body?.form_started_at === 'number' ? body.form_started_at : null;
-  const elapsedMs = startedAt === null ? null : Date.now() - startedAt;
+  const elapsedMs = await checkFormStartToken(c.env.DB, body?.form_token);
   const spammy =
     honeypot.length > 0 ||
     countLinks(`${subject} ${message}`) > CONTACT_MAX_LINKS ||
-    (elapsedMs !== null && (elapsedMs < 2000 || elapsedMs > 2 * 60 * 60 * 1000));
+    elapsedMs === null ||
+    elapsedMs < 2000 ||
+    elapsedMs > 2 * 60 * 60 * 1000;
   if (spammy) {
-    await recordContactAttempt(c.env.DB, ipHash, emailForLimit, false);
     return fail(
       c,
       400,
@@ -531,9 +649,14 @@ app.post('/contact', async (c) => {
     );
   }
 
-  const captcha = await verifyTurnstile(c.env, body?.turnstile_token, ip);
+  const captcha = await verifyTurnstile(
+    c.env,
+    body?.turnstile_token,
+    ip,
+    undefined,
+    { hostname: new URL(c.req.url).hostname, action: 'contact' },
+  );
   if (!captcha.ok) {
-    await recordContactAttempt(c.env.DB, ipHash, emailForLimit, false);
     if (captcha.reason === 'incomplete') {
       return fail(
         c,
@@ -559,7 +682,7 @@ app.post('/contact', async (c) => {
   )
     .bind(id, name, email, subject, message, now, now)
     .run();
-  await recordContactAttempt(c.env.DB, ipHash, email, true);
+  await markContactAttemptAccepted(c.env.DB, claim.id);
   return c.json(
     {
       ok: true,
@@ -578,15 +701,44 @@ async function startSession(c: ApiContext, adminId: string): Promise<void> {
     userAgent: c.req.header('user-agent'),
     ip: clientIp(c),
   });
-  setCookie(c, SESSION_COOKIE, token, sessionCookieOptions(c.req.url));
+  setCookie(c, sessionCookieName(c.req.url), token, sessionCookieOptions(c.req.url));
+}
+
+/**
+ * The function ends other sessions and pending logins.
+ * The function then starts a fresh session for this user.
+ * Security changes use this rotation.
+ */
+async function rotateSession(c: ApiContext, adminId: string): Promise<void> {
+  await destroyAllSessions(c.env.DB, adminId);
+  await destroyAllPendingLogins(c.env.DB, adminId);
+  await startSession(c, adminId);
+}
+
+/**
+ * The function claims 1 security action attempt.
+ * Change password and TOTP actions share 1 limit.
+ * The claim runs before each password or code check.
+ */
+async function claimSecurityAttempt(c: ApiContext, admin: AdminUser) {
+  return claimLoginAttempt(
+    c.env.DB,
+    `security:${admin.email}`,
+    clientIp(c),
+  );
+}
+
+function rateLimited(c: ApiContext, retryAfterSeconds: number, message: string) {
+  c.header('retry-after', String(retryAfterSeconds));
+  return fail(c, 429, 'rate_limited', message);
 }
 
 app.get('/auth/status', async (c) => {
   const admin = await getAdmin(c.env.DB);
-  const session = await getSession(c.env.DB, getCookie(c, SESSION_COOKIE));
+  const session = await getSession(c.env.DB, sessionToken(c));
   const pending = session
     ? null
-    : await getPendingLogin(c.env.DB, getCookie(c, PENDING_LOGIN_COOKIE));
+    : await getPendingLogin(c.env.DB, pendingToken(c));
   return c.json({
     setup_required: admin === null,
     authenticated: session !== null,
@@ -609,10 +761,27 @@ app.post('/auth/setup', async (c) => {
       'SETUP_TOKEN does not exist on the Worker. Set SETUP_TOKEN as a secret. Then run the setup again.',
     );
   }
+  if (c.env.SETUP_TOKEN.length < 32) {
+    return fail(
+      c,
+      503,
+      'setup_token_weak',
+      'SETUP_TOKEN needs 32 characters or more. Set a long random secret. Then run the setup again.',
+    );
+  }
   const body = (await readJson(c)) as Record<string, unknown> | null;
   const setupToken = typeof body?.setupToken === 'string' ? body.setupToken : '';
   const email = body?.email;
   const password = body?.password;
+  // 1 atomic claim limits token guesses before comparison.
+  const claim = await claimLoginAttempt(c.env.DB, '__setup__', clientIp(c));
+  if (!claim.allowed) {
+    return rateLimited(
+      c,
+      claim.retryAfterSeconds,
+      'You made too many setup attempts. Try again later.',
+    );
+  }
   if (!timingSafeEqual(setupToken, c.env.SETUP_TOKEN)) {
     return fail(c, 403, 'bad_setup_token', 'The setup token is incorrect. Enter the correct setup token.');
   }
@@ -623,6 +792,10 @@ app.post('/auth/setup', async (c) => {
   if (problem) return fail(c, 400, 'bad_password', problem);
 
   const admin = await createAdmin(c.env.DB, email, password as string);
+  if (!admin) {
+    return fail(c, 409, 'already_setup', 'The setup is complete. Log in.');
+  }
+  await markLoginAttemptSuccess(c.env.DB, claim.id);
   const seed = await seedDemo(c.env.DB, c.env.MEDIA, { settings: true });
   await startSession(c, admin.id);
   return c.json(
@@ -635,7 +808,7 @@ app.post('/auth/setup', async (c) => {
         'Replace the sample name, tagline, and bio in Settings.',
         'Edit the sample life list items, books, drawings, and milestones. Delete a sample entry if you do not need the entry.',
         'Use the Remove all demo data button in the dashboard after you add your content.',
-        'Enable two-factor authentication on the Security page in the dashboard.',
+        'Set TOTP_SECRET_KEY with 32 characters or more. Then enable two-factor authentication on the Security page.',
         'Delete the SETUP_TOKEN secret from the Worker.'
       ],
     },
@@ -649,21 +822,13 @@ app.post('/auth/login', async (c) => {
   const password = typeof body?.password === 'string' ? body.password : '';
   const ip = clientIp(c);
 
-  const limit = await checkLoginRateLimit(c.env.DB, email, ip);
-  if (limit.locked) {
-    c.header('retry-after', String(limit.retryAfterSeconds));
-    return fail(
-      c,
-      429,
-      'rate_limited',
-      'You made too many failed login attempts. Try again later.',
-    );
-  }
-
   // The server checks Turnstile before the password if the owner set
   // the keys. A failed spam test does not count as a failed login.
   // A bot cannot block the owner with failed spam tests.
-  const captcha = await verifyTurnstile(c.env, body?.turnstile_token, ip);
+  const captcha = await verifyTurnstile(c.env, body?.turnstile_token, ip, undefined, {
+    hostname: new URL(c.req.url).hostname,
+    action: 'login',
+  });
   if (!captcha.ok) {
     if (captcha.reason === 'incomplete') {
       return fail(
@@ -681,11 +846,31 @@ app.post('/auth/login', async (c) => {
     );
   }
 
+  // 1 atomic claim records the attempt before verification.
+  // Per-IP and global account limits both apply.
+  const claim = await claimLoginAttempt(c.env.DB, email, ip);
+  if (!claim.allowed) {
+    return rateLimited(
+      c,
+      claim.retryAfterSeconds,
+      'You made too many failed login attempts. Try again later.',
+    );
+  }
+
   const admin = email ? await getAdminByEmail(c.env.DB, email) : null;
-  const ok = admin !== null && (await checkAdminPassword(admin, password));
+  let ok = false;
+  if (admin) {
+    ok = await checkAdminPassword(admin, password);
+  } else {
+    // The same password work hides account existence in timing.
+    await dummyPasswordCheck(password);
+  }
   if (!ok || !admin) {
-    await recordLoginAttempt(c.env.DB, email, ip, false);
     return fail(c, 401, 'bad_credentials', 'The email address or the password is incorrect.');
+  }
+  await markLoginAttemptSuccess(c.env.DB, claim.id);
+  if (passwordNeedsRehash(admin)) {
+    await setAdminPassword(c.env.DB, admin.id, password);
   }
   if (totpEnabled(admin)) {
     // The password alone does not complete the login. The system
@@ -695,16 +880,15 @@ app.post('/auth/login', async (c) => {
       userAgent: c.req.header('user-agent'),
       ip,
     });
-    deleteCookie(c, SESSION_COOKIE, { path: '/' });
+    clearSessionCookie(c);
     setCookie(
       c,
-      PENDING_LOGIN_COOKIE,
+      pendingLoginCookieName(c.req.url),
       pending.token,
       pendingLoginCookieOptions(c.req.url),
     );
     return c.json({ ok: true, totp_required: true });
   }
-  await recordLoginAttempt(c.env.DB, email, ip, true);
   await startSession(c, admin.id);
   return c.json({ ok: true, totp_required: false, admin: { email: admin.email } });
 });
@@ -727,11 +911,21 @@ async function checkSecondFactor(
         if (admin.totp_last_counter !== null && counter <= admin.totp_last_counter) {
           return null; // The user entered a code with an old counter.
         }
-        await c.env.DB.prepare(
-          `UPDATE admin_users SET totp_last_counter = ?, updated_at = ? WHERE id = ?`,
+        // An old plain secret gets encryption after a correct code.
+        const storedSecret =
+          !admin.totp_secret.startsWith('enc:v1:') &&
+          !totpKeyProblem(c.env.TOTP_SECRET_KEY)
+            ? await protectSecret(secret, c.env.TOTP_SECRET_KEY)
+            : admin.totp_secret;
+        const updated = await c.env.DB.prepare(
+          `UPDATE admin_users
+           SET totp_last_counter = ?, totp_secret = ?, updated_at = ?
+           WHERE id = ?
+             AND (totp_last_counter IS NULL OR totp_last_counter < ?)`,
         )
-          .bind(counter, nowIso(), admin.id)
+          .bind(counter, storedSecret, nowIso(), admin.id, counter)
           .run();
+        if ((updated.meta?.changes ?? 0) === 0) return null;
         return 'totp';
       }
     } catch {
@@ -748,10 +942,10 @@ async function checkSecondFactor(
 }
 
 app.post('/auth/login/totp', async (c) => {
-  const token = getCookie(c, PENDING_LOGIN_COOKIE);
+  const token = pendingToken(c);
   const pending = await getPendingLogin(c.env.DB, token);
   if (!pending || !token) {
-    deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/' });
+    clearPendingCookie(c);
     return fail(
       c,
       401,
@@ -762,36 +956,48 @@ app.post('/auth/login/totp', async (c) => {
   const admin = await getAdmin(c.env.DB);
   if (!admin || admin.id !== pending.admin_id || !totpEnabled(admin)) {
     await destroyPendingLogin(c.env.DB, token);
-    deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/' });
+    clearPendingCookie(c);
     return fail(c, 401, 'no_pending_login', 'Enter the password again.');
   }
   const ip = clientIp(c);
-  const limit = await checkLoginRateLimit(c.env.DB, admin.email, ip);
-  if (limit.locked) {
-    c.header('retry-after', String(limit.retryAfterSeconds));
-    return fail(c, 429, 'rate_limited', 'You made too many failed attempts. Try again later.');
+  // Claim the pending attempt before code verification.
+  // 1 atomic update enforces the 5 code limit.
+  const attempts = await claimPendingLoginAttempt(c.env.DB, pending.id);
+  if (attempts === null) {
+    await destroyPendingLogin(c.env.DB, token);
+    clearPendingCookie(c);
+    return rateLimited(
+      c,
+      60,
+      'You entered too many incorrect codes. Enter the password again.',
+    );
+  }
+  const claim = await claimLoginAttempt(c.env.DB, admin.email, ip);
+  if (!claim.allowed) {
+    return rateLimited(
+      c,
+      claim.retryAfterSeconds,
+      'You made too many failed attempts. Try again later.',
+    );
   }
   const body = (await readJson(c)) as Record<string, unknown> | null;
   const code = typeof body?.code === 'string' ? body.code : '';
   const matched = code ? await checkSecondFactor(c, admin, code) : null;
   if (!matched) {
-    const attempts = await recordPendingLoginFailure(c.env.DB, pending.id);
-    await recordLoginAttempt(c.env.DB, admin.email, ip, false);
     if (attempts >= PENDING_LOGIN_MAX_ATTEMPTS) {
       await destroyPendingLogin(c.env.DB, token);
-      deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/' });
-      return fail(
+      clearPendingCookie(c);
+      return rateLimited(
         c,
-        429,
-        'rate_limited',
+        60,
         'You entered too many incorrect codes. Enter the password again.',
       );
     }
     return fail(c, 401, 'bad_code', 'The code is incorrect. Enter the next code.');
   }
   await destroyPendingLogin(c.env.DB, token);
-  deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/' });
-  await recordLoginAttempt(c.env.DB, admin.email, ip, true);
+  clearPendingCookie(c);
+  await markLoginAttemptSuccess(c.env.DB, claim.id);
   await startSession(c, admin.id);
   return c.json({
     ok: true,
@@ -802,24 +1008,24 @@ app.post('/auth/login/totp', async (c) => {
 });
 
 app.post('/auth/login/cancel', async (c) => {
-  const token = getCookie(c, PENDING_LOGIN_COOKIE);
+  const token = pendingToken(c);
   if (token) await destroyPendingLogin(c.env.DB, token);
-  deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/' });
+  clearPendingCookie(c);
   return c.json({ ok: true });
 });
 
 app.post('/auth/logout', async (c) => {
-  const token = getCookie(c, SESSION_COOKIE);
+  const token = sessionToken(c);
   if (token) await destroySession(c.env.DB, token);
-  const pendingToken = getCookie(c, PENDING_LOGIN_COOKIE);
-  if (pendingToken) await destroyPendingLogin(c.env.DB, pendingToken);
-  deleteCookie(c, SESSION_COOKIE, { path: '/' });
-  deleteCookie(c, PENDING_LOGIN_COOKIE, { path: '/' });
+  const pending = pendingToken(c);
+  if (pending) await destroyPendingLogin(c.env.DB, pending);
+  clearSessionCookie(c);
+  clearPendingCookie(c);
   return c.json({ ok: true });
 });
 
 app.get('/auth/me', async (c) => {
-  const session = await getSession(c.env.DB, getCookie(c, SESSION_COOKIE));
+  const session = await getSession(c.env.DB, sessionToken(c));
   if (!session) return fail(c, 401, 'unauthenticated', 'Log in to use this endpoint.');
   return c.json({ admin: { email: session.admin.email }, expires_at: session.expires_at });
 });
@@ -829,7 +1035,7 @@ app.get('/auth/me', async (c) => {
 // ------------------------------------------------------------------
 
 app.use('/admin/*', async (c, next) => {
-  const session = await getSession(c.env.DB, getCookie(c, SESSION_COOKIE));
+  const session = await getSession(c.env.DB, sessionToken(c));
   if (!session) return fail(c, 401, 'unauthenticated', 'Log in to use this endpoint.');
   c.set('session', session);
   await next();
@@ -842,12 +1048,17 @@ app.post('/admin/change-password', async (c) => {
   const problem = passwordProblem(next);
   if (problem) return fail(c, 400, 'bad_password', problem);
   const admin = await getAdmin(c.env.DB);
-  if (!admin || !(await checkAdminPassword(admin, current))) {
+  if (!admin) return fail(c, 404, 'not_found', 'The admin account does not exist.');
+  const claim = await claimSecurityAttempt(c, admin);
+  if (!claim.allowed) {
+    return rateLimited(c, claim.retryAfterSeconds, 'You made too many failed attempts. Try again later.');
+  }
+  if (!(await checkAdminPassword(admin, current))) {
     return fail(c, 401, 'bad_credentials', 'The current password is incorrect.');
   }
+  await markLoginAttemptSuccess(c.env.DB, claim.id);
   await setAdminPassword(c.env.DB, admin.id, next as string);
-  await destroyAllSessions(c.env.DB, admin.id);
-  await startSession(c, admin.id);
+  await rotateSession(c, admin.id);
   return c.json({ ok: true });
 });
 
@@ -857,10 +1068,18 @@ app.post('/admin/change-password', async (c) => {
 // helps after a phone loss. The README gives the manual D1 reset steps.
 // ------------------------------------------------------------------
 
+const TOTP_PENDING_TTL_MS = 10 * 60 * 1000;
+
+function pendingTotpExpired(admin: AdminUser): boolean {
+  if (!admin.totp_pending_secret) return false;
+  if (!admin.totp_pending_expires_at) return true;
+  return Date.parse(admin.totp_pending_expires_at) <= Date.now();
+}
+
 async function securityState(c: ApiContext, admin: AdminUser) {
   return {
     totp_enabled: totpEnabled(admin),
-    totp_pending: Boolean(admin.totp_pending_secret),
+    totp_pending: Boolean(admin.totp_pending_secret) && !pendingTotpExpired(admin),
     totp_enabled_at: admin.totp_enabled_at,
     recovery_codes_remaining: await recoveryCodesRemaining(c.env.DB, admin.id),
     secret_encrypted: Boolean(admin.totp_secret?.startsWith('enc:v1:')),
@@ -879,16 +1098,26 @@ app.post('/admin/totp/enrol', async (c) => {
   if (totpEnabled(admin)) {
     return fail(c, 409, 'totp_already_enabled', 'Two-factor authentication is active.');
   }
+  const keyProblem = totpKeyProblem(c.env.TOTP_SECRET_KEY);
+  if (keyProblem) return fail(c, 503, 'totp_key_missing', keyProblem);
   const body = (await readJson(c)) as Record<string, unknown> | null;
   const password = typeof body?.password === 'string' ? body.password : '';
+  const claim = await claimSecurityAttempt(c, admin);
+  if (!claim.allowed) {
+    return rateLimited(c, claim.retryAfterSeconds, 'You made too many failed attempts. Try again later.');
+  }
   if (!(await checkAdminPassword(admin, password))) {
     return fail(c, 401, 'bad_credentials', 'The current password is incorrect.');
   }
+  await markLoginAttemptSuccess(c.env.DB, claim.id);
   const secret = generateTotpSecret();
+  const expiresAt = new Date(Date.now() + TOTP_PENDING_TTL_MS).toISOString();
   await c.env.DB.prepare(
-    `UPDATE admin_users SET totp_pending_secret = ?, updated_at = ? WHERE id = ?`,
+    `UPDATE admin_users
+     SET totp_pending_secret = ?, totp_pending_expires_at = ?, updated_at = ?
+     WHERE id = ?`,
   )
-    .bind(await protectSecret(secret, c.env.TOTP_SECRET_KEY), nowIso(), admin.id)
+    .bind(await protectSecret(secret, c.env.TOTP_SECRET_KEY), expiresAt, nowIso(), admin.id)
     .run();
   const settings = await getSettings(c.env.DB);
   const issuer = settings.display_name || 'The site';
@@ -898,6 +1127,7 @@ app.post('/admin/totp/enrol', async (c) => {
     otpauth_url: otpauthUrl({ issuer, account: admin.email, secret }),
     issuer,
     account: admin.email,
+    expires_at: expiresAt,
   });
 });
 
@@ -907,11 +1137,29 @@ app.post('/admin/totp/confirm', async (c) => {
   if (totpEnabled(admin)) {
     return fail(c, 409, 'totp_already_enabled', 'Two-factor authentication is active.');
   }
-  if (!admin.totp_pending_secret) {
-    return fail(c, 400, 'no_pending_enrolment', 'Start the TOTP configuration first.');
+  if (!admin.totp_pending_secret || pendingTotpExpired(admin)) {
+    if (admin.totp_pending_secret) {
+      await c.env.DB.prepare(
+        `UPDATE admin_users
+         SET totp_pending_secret = NULL, totp_pending_expires_at = NULL,
+             updated_at = ?
+         WHERE id = ?`,
+      )
+        .bind(nowIso(), admin.id)
+        .run();
+    }
+    return fail(c, 400, 'no_pending_enrolment', 'Start the TOTP configuration again. The pending secret expired.');
   }
   const body = (await readJson(c)) as Record<string, unknown> | null;
+  const password = typeof body?.password === 'string' ? body.password : '';
   const code = typeof body?.code === 'string' ? body.code : '';
+  const claim = await claimSecurityAttempt(c, admin);
+  if (!claim.allowed) {
+    return rateLimited(c, claim.retryAfterSeconds, 'You made too many failed attempts. Try again later.');
+  }
+  if (!(await checkAdminPassword(admin, password))) {
+    return fail(c, 401, 'bad_credentials', 'The current password is incorrect.');
+  }
   let secret: string;
   try {
     secret = await unprotectSecret(admin.totp_pending_secret, c.env.TOTP_SECRET_KEY);
@@ -927,9 +1175,11 @@ app.post('/admin/totp/confirm', async (c) => {
   if (counter === null) {
     return fail(c, 401, 'bad_code', 'The code is incorrect. Enter the next code.');
   }
+  await markLoginAttemptSuccess(c.env.DB, claim.id);
   await c.env.DB.prepare(
     `UPDATE admin_users
      SET totp_secret = totp_pending_secret, totp_pending_secret = NULL,
+         totp_pending_expires_at = NULL,
          totp_enabled = 1, totp_enabled_at = ?, totp_last_counter = ?,
          updated_at = ?
      WHERE id = ?`,
@@ -937,6 +1187,7 @@ app.post('/admin/totp/confirm', async (c) => {
     .bind(nowIso(), counter, nowIso(), admin.id)
     .run();
   const recoveryCodes = await replaceRecoveryCodes(c.env.DB, admin.id);
+  await rotateSession(c, admin.id);
   const fresh = await getAdmin(c.env.DB);
   return c.json({
     ok: true,
@@ -954,6 +1205,10 @@ app.post('/admin/totp/recovery-codes', async (c) => {
   const body = (await readJson(c)) as Record<string, unknown> | null;
   const password = typeof body?.password === 'string' ? body.password : '';
   const code = typeof body?.code === 'string' ? body.code : '';
+  const claim = await claimSecurityAttempt(c, admin);
+  if (!claim.allowed) {
+    return rateLimited(c, claim.retryAfterSeconds, 'You made too many failed attempts. Try again later.');
+  }
   if (!(await checkAdminPassword(admin, password))) {
     return fail(c, 401, 'bad_credentials', 'The current password is incorrect.');
   }
@@ -961,7 +1216,9 @@ app.post('/admin/totp/recovery-codes', async (c) => {
   if (!matched) {
     return fail(c, 401, 'bad_code', 'The code is incorrect. Enter the next code.');
   }
+  await markLoginAttemptSuccess(c.env.DB, claim.id);
   const recoveryCodes = await replaceRecoveryCodes(c.env.DB, admin.id);
+  await rotateSession(c, admin.id);
   const fresh = await getAdmin(c.env.DB);
   return c.json({
     ok: true,
@@ -978,6 +1235,10 @@ app.post('/admin/totp/disable', async (c) => {
   const body = (await readJson(c)) as Record<string, unknown> | null;
   const password = typeof body?.password === 'string' ? body.password : '';
   const code = typeof body?.code === 'string' ? body.code : '';
+  const claim = await claimSecurityAttempt(c, admin);
+  if (!claim.allowed) {
+    return rateLimited(c, claim.retryAfterSeconds, 'You made too many failed attempts. Try again later.');
+  }
   if (!(await checkAdminPassword(admin, password))) {
     return fail(c, 401, 'bad_credentials', 'The current password is incorrect.');
   }
@@ -990,18 +1251,18 @@ app.post('/admin/totp/disable', async (c) => {
       'Enter a current authenticator code or a recovery code to disable two-factor authentication.',
     );
   }
+  await markLoginAttemptSuccess(c.env.DB, claim.id);
   await c.env.DB.prepare(
     `UPDATE admin_users
-     SET totp_secret = NULL, totp_pending_secret = NULL, totp_enabled = 0,
+     SET totp_secret = NULL, totp_pending_secret = NULL,
+         totp_pending_expires_at = NULL, totp_enabled = 0,
          totp_enabled_at = NULL, totp_last_counter = NULL, updated_at = ?
      WHERE id = ?`,
   )
     .bind(nowIso(), admin.id)
     .run();
   await deleteRecoveryCodes(c.env.DB, admin.id);
-  // The system ends the other sessions. The system creates a new session for this user.
-  await destroyAllSessions(c.env.DB, admin.id);
-  await startSession(c, admin.id);
+  await rotateSession(c, admin.id);
   const fresh = await getAdmin(c.env.DB);
   return c.json({
     ok: true,
@@ -1213,7 +1474,7 @@ registerCrud('milestones', {
 
 app.post('/admin/upload', async (c) => {
   if (!c.env.MEDIA) {
-    return fail(c, 503, 'media_missing', 'Configure the R2 binding MEDIA.');
+    return fail(c, 503, 'media_missing', 'The site is not ready. Try again later.');
   }
   let form: FormData;
   try {
@@ -1232,7 +1493,8 @@ app.post('/admin/upload', async (c) => {
     ? (folderValue as UploadFolder)
     : 'misc';
 
-  if (!isSupportedImageType(file.type)) {
+  const contentType = normalizedImageType(file.type);
+  if (!contentType || !isSupportedImageType(file.type)) {
     return fail(
       c,
       415,
@@ -1244,23 +1506,25 @@ app.post('/admin/upload', async (c) => {
   if (file.size > MAX_UPLOAD_BYTES) {
     return fail(c, 413, 'too_large', 'Use an image with a size of 10 MB or less.');
   }
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const problem = sniffImageProblem(bytes, file.type);
+  const rawBytes = new Uint8Array(await file.arrayBuffer());
+  const problem = sniffImageProblem(rawBytes, contentType);
   if (problem) return fail(c, 415, 'bad_image_type', problem);
+  // Remove EXIF location data before storage.
+  const bytes = stripImageMetadata(rawBytes, contentType);
 
-  const key = makeImageKey(folder, file.type);
+  const key = makeImageKey(folder, contentType);
   await c.env.MEDIA.put(key, bytes, {
-    httpMetadata: { contentType: file.type },
+    httpMetadata: { contentType },
   });
   return c.json(
-    { key, url: mediaUrl(key), content_type: file.type, size: file.size },
+    { key, url: mediaUrl(key), content_type: contentType, size: bytes.length },
     201,
   );
 });
 
 app.post('/admin/media/delete', async (c) => {
   if (!c.env.MEDIA) {
-    return fail(c, 503, 'media_missing', 'Configure the R2 binding MEDIA.');
+    return fail(c, 503, 'media_missing', 'The site is not ready. Try again later.');
   }
   const body = (await readJson(c)) as Record<string, unknown> | null;
   const key = typeof body?.key === 'string' ? body.key : '';
@@ -1294,10 +1558,16 @@ app.post('/admin/demo/clear', async (c) => {
 
 app.post('/admin/demo/reseed', async (c) => {
   const body = (await readJson(c)) as Record<string, unknown> | null;
-  const settings = await getSettings(c.env.DB);
-  // The system restores demo settings only after a request or in
-  // demo mode. The action keeps the text of the owner.
-  const withSettings = body?.settings === true || settings.demo_mode;
+  // Demo settings replace owner settings only with confirmation.
+  const withSettings = body?.settings === true;
+  if (withSettings && body?.confirm !== 'REPLACE SETTINGS') {
+    return fail(
+      c,
+      400,
+      'confirm_required',
+      'Send {"settings": true, "confirm": "REPLACE SETTINGS"} to replace settings with demo settings.',
+    );
+  }
   const result = await seedDemo(c.env.DB, c.env.MEDIA, { settings: withSettings });
   return c.json({
     ok: true,

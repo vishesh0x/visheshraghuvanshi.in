@@ -14,17 +14,22 @@ export interface AppEnv {
   /** The Astro Cloudflare adapter adds the static assets binding. */
   ASSETS?: Fetcher;
 
-  /** This secret controls the first setup. Delete the secret after setup. */
+  /**
+   * This secret controls the first setup.
+   * The secret needs 32 characters or more.
+   * Delete the secret after setup.
+   */
   SETUP_TOKEN?: string;
   /**
-   * This secret is optional.
-   * Set the secret before TOTP enrolment to encrypt the TOTP secret.
+   * This secret is necessary for TOTP enrolment.
+   * The secret needs 32 characters or more.
+   * Set the secret before enrolment to encrypt the TOTP secret.
    * The site uses AES-GCM encryption for the stored TOTP secret.
    * Do not change or remove the secret after enrolment.
    * A change makes TOTP codes invalid.
    * Recovery codes still work after a change.
    *
-   * With no secret, D1 stores the TOTP secret as plain base32 text.
+   * With no secret, enrolment stops with an error.
    * Read the README section "Two-factor authentication".
    */
   TOTP_SECRET_KEY?: string;
