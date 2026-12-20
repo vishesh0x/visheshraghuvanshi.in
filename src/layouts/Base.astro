@@ -1,13 +1,15 @@
 ---
-import '@fontsource-variable/fraunces/full.css';
-import '@fontsource-variable/newsreader/opsz.css';
-import '@fontsource-variable/newsreader/opsz-italic.css';
-import '@fontsource-variable/instrument-sans/index.css';
-import '@fontsource/caveat/500.css';
-import '@fontsource/caveat/600.css';
+import '@fontsource-variable/bricolage-grotesque/index.css';
+import '@fontsource-variable/archivo/index.css';
+import '@fontsource/instrument-serif/400.css';
+import '@fontsource/instrument-serif/400-italic.css';
+import '@fontsource/space-mono/400.css';
+import '@fontsource/space-mono/700.css';
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
+import Logo from '../components/Logo.astro';
 import SocialLinks from '../components/SocialLinks.astro';
+import { logoFaviconHref, logoOgImage } from '../lib/logo';
 import type { AuthStatus } from '../lib/site';
 import type { SiteSettings } from '../lib/types';
 
@@ -24,19 +26,32 @@ const { title, description, settings, auth, active = '', ogImage } = Astro.props
 const year = new Date().getFullYear();
 const pageTitle =
   title === settings.site_title ? title : `${title} · ${settings.site_title}`;
+const effectiveOgImage = ogImage ?? logoOgImage(settings);
 
 const NAV = [
-  { key: 'now', href: '/now', label: 'Now', icon: 'sun' },
-  { key: 'life', href: '/life-list', label: 'Life list', icon: 'flag' },
-  { key: 'books', href: '/bookshelf', label: 'Bookshelf', icon: 'book' },
-  { key: 'sketch', href: '/sketchbook', label: 'Sketchbook', icon: 'pencil' },
-  { key: 'milestones', href: '/milestones', label: 'Milestones', icon: 'path' },
-  { key: 'stats', href: '/dashboard', label: 'Stats', icon: 'chart' },
-  { key: 'contact', href: '/contact', label: 'Contact', icon: 'mail' },
+  { key: 'now', href: '/now', label: 'Now', countKey: 'now' },
+  { key: 'life', href: '/life-list', label: 'Life list', countKey: 'life' },
+  { key: 'books', href: '/bookshelf', label: 'Bookshelf', countKey: 'books' },
+  { key: 'sketch', href: '/sketchbook', label: 'Sketchbook', countKey: 'sketch' },
+  { key: 'milestones', href: '/milestones', label: 'Milestones', countKey: 'milestones' },
+  { key: 'stats', href: '/dashboard', label: 'Stats', countKey: '' },
 ];
-const BOTTOM_NAV = NAV.slice(0, 5);
-const underline =
-  '<svg class="nav-underline" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 4 C 30 1.5, 65 5, 99 2.5"/></svg>';
+const dashboardHref = auth.setup_required
+  ? '/setup'
+  : auth.authenticated
+    ? '/admin'
+    : '/login';
+const dashboardLabel = auth.setup_required
+  ? 'Set up'
+  : auth.authenticated
+    ? 'Open dashboard'
+    : 'Dashboard';
+
+// Giant poster name in the footer: first name, letters lift on hover.
+const firstName =
+  settings.display_name.trim().split(/\s+/)[0] || settings.display_name;
+const posterLetters = [...firstName.toUpperCase()];
+const posterSize = `min(178px, ${(92 / Math.max(posterLetters.length, 1)) * 1.45}vw)`;
 ---
 
 <!doctype html>
@@ -52,14 +67,14 @@ const underline =
     <meta property="og:title" content={pageTitle} />
     {description && <meta property="og:description" content={description} />}
     <meta property="og:url" content={Astro.url.href} />
-    {ogImage && <meta property="og:image" content={new URL(ogImage, Astro.url).href} />}
-    <meta name="twitter:card" content={ogImage ? 'summary_large_image' : 'summary'} />
-    <meta name="theme-color" content="#fbf3df" />
-    <meta name="generator" content={Astro.generator} />
-    <link
-      rel="icon"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%239C2F1D' stroke-width='1.9' stroke-linecap='round'%3E%3Cpath d='M7.4 3.6h10.4c.8 0 1.4.6 1.4 1.4v13.8c0 .8-.6 1.4-1.4 1.4H7.4c-.9-.2-1.6-1-1.6-2V5.6c0-1 .7-1.8 1.6-2Z'/%3E%3Cpath d='M11.6 8.6c2-.2 3.9-.2 5.8.1'/%3E%3Cpath d='M11.6 12.2c1.5-.2 3-.2 4.4.1'/%3E%3C/svg%3E"
+    <meta
+      property="og:image"
+      content={new URL(effectiveOgImage, Astro.url).href}
     />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#FAFAF7" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="icon" href={logoFaviconHref(settings)} />
     <script is:inline>
       // Theme before paint: stored choice wins, else system preference.
       document.documentElement.classList.add('js');
@@ -76,12 +91,15 @@ const underline =
       }
     </script>
   </head>
-  <body class="has-bottom-bar" id="top">
+  <body id="top">
     <header class="topbar">
       <div class="topbar-inner">
-        <a class="site-mark" href="/" aria-label={`${settings.display_name}, home`}>
-          <Icon name="notebook" size={26} />
-          <span>{settings.display_name}</span>
+        <a
+          class="site-mark"
+          href="/"
+          aria-label={`${settings.display_name}, home`}
+        >
+          <Logo settings={settings} suffix="personal site" />
         </a>
         <nav class="main-nav" aria-label="Journal sections">
           {
@@ -91,51 +109,95 @@ const underline =
                 href={item.href}
                 aria-current={active === item.key ? 'page' : undefined}
               >
-                <Icon name={item.icon} size={20} />
                 {item.label}
-                <Fragment set:html={underline} />
               </a>
             ))
           }
         </nav>
-        <div class="topbar-actions" style="margin-left:auto">
-          <a
-            class="icon-button topbar-contact"
-            href="/contact"
-            aria-label="Contact"
-            aria-current={active === 'contact' ? 'page' : undefined}
-          >
-            <Icon name="mail" size={22} />
-          </a>
+        <div class="topbar-actions">
+          <span class="clock" aria-hidden="true">
+            INDORE <b data-indore-clock>--:-- IST</b>
+          </span>
           <button
             class="icon-button"
             id="theme-toggle"
             type="button"
             aria-label="Switch to dark theme"
           >
-            <Icon name="theme" size={22} />
+            <Icon name="theme" size={20} />
           </button>
-          {
-            auth.setup_required ? (
-              <a class="dashboard-link" href="/setup">
-                <Icon name="key" size={19} />
-                <span class="dashboard-label">Set up</span>
-              </a>
-            ) : auth.authenticated ? (
-              <a class="dashboard-link" href="/admin">
-                <Icon name="key" size={19} />
-                <span class="dashboard-label">Open dashboard</span>
-              </a>
-            ) : (
-              <a class="dashboard-link" href="/login">
-                <Icon name="key" size={19} />
-                <span class="dashboard-label">Dashboard</span>
-              </a>
-            )
-          }
+          <a class="dashboard-link" href={dashboardHref}>
+            <span class="dashboard-label">{dashboardLabel}</span>
+          </a>
+          <a
+            class="say-hello"
+            href="/contact"
+            aria-current={active === 'contact' ? 'page' : undefined}
+          >
+            Say hello
+          </a>
+          <button
+            class="menu-btn"
+            id="menu-open"
+            type="button"
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+          >
+            Menu +
+          </button>
         </div>
       </div>
     </header>
+
+    <div
+      class="mobile-menu"
+      id="mobile-menu"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Journal index"
+      hidden
+    >
+      <div class="mobile-menu-head">
+        <span class="mono">Contents</span>
+        <button class="menu-btn" id="menu-close" type="button">
+          Close ×
+        </button>
+      </div>
+      <nav class="mobile-menu-nav" aria-label="Journal sections">
+        {
+          NAV.map((item, index) => (
+            <a
+              class={`mobile-menu-link ${active === item.key ? 'active' : ''}`}
+              href={item.href}
+              aria-current={active === item.key ? 'page' : undefined}
+            >
+              <span class="mobile-menu-no">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <span class="mobile-menu-title">{item.label}</span>
+              {item.countKey && (
+                <span class="mobile-menu-count" data-menu-count={item.countKey} />
+              )}
+              <span class="mobile-menu-arrow" aria-hidden="true">→</span>
+            </a>
+          ))
+        }
+        <a
+          class={`mobile-menu-link ${active === 'contact' ? 'active' : ''}`}
+          href="/contact"
+        >
+          <span class="mobile-menu-no">07</span>
+          <span class="mobile-menu-title">Say hello</span>
+          <span class="mobile-menu-arrow" aria-hidden="true">→</span>
+        </a>
+      </nav>
+      <div class="mobile-menu-foot">
+        <a href={dashboardHref}>{dashboardLabel}</a>
+        <span class="clock">
+          INDORE <b data-indore-clock>--:-- IST</b>
+        </span>
+      </div>
+    </div>
 
     <main>
       <slot />
@@ -143,71 +205,86 @@ const underline =
 
     <footer class="site-footer">
       <div class="container">
-        <p class="footer-kicker">End of this page of the journal</p>
-        <p class="footer-name">{settings.display_name}</p>
-        {
-          settings.footer_text && (
-            <p class="footer-signoff">{settings.footer_text}</p>
-          )
-        }
-        <div class="footer-grid">
-          <nav class="footer-col" aria-label="Journal">
-            <h2 class="footer-col-title">Journal</h2>
-            {NAV.map((item) => (
-              <a href={item.href}>
-                <Icon name={item.icon} size={18} />
-                {item.label}
-              </a>
-            ))}
-          </nav>
-          <nav class="footer-col" aria-label="Elsewhere">
-            <h2 class="footer-col-title">Elsewhere</h2>
-            <SocialLinks links={settings.social_links} variant="footer" />
-          </nav>
-          <nav class="footer-col" aria-label="Fine print">
-            <h2 class="footer-col-title">Fine print</h2>
-            <a href="/contact">
-              <Icon name="mail" size={18} />
-              Contact
+        <div class="footer-top">
+          <div class="footer-intro">
+            <a
+              class="footer-logo"
+              href="/"
+              aria-label={`${settings.display_name}, home`}
+            >
+              <Logo settings={settings} inverse size={34} />
             </a>
-            <a href="/privacy">
-              <Icon name="shield" size={18} />
-              Privacy
-            </a>
-            <a href="/terms">
-              <Icon name="doc" size={18} />
-              Terms
-            </a>
-          </nav>
+            <p class="footer-kicker mono">End of this page of the journal</p>
+            <p class="footer-signoff">
+              {
+                settings.footer_text ||
+                  'Kept by hand, mostly. Updated when life moves, not on a content schedule.'
+              }
+            </p>
+          </div>
+          <div class="footer-grid">
+            <nav class="footer-col" aria-label="Journal">
+              <h2 class="footer-col-title">Journal</h2>
+              {NAV.map((item) => <a href={item.href}>{item.label}</a>)}
+            </nav>
+            <nav class="footer-col" aria-label="Elsewhere">
+              <h2 class="footer-col-title">Elsewhere</h2>
+              <SocialLinks links={settings.social_links} variant="footer" />
+            </nav>
+            <nav class="footer-col" aria-label="Fine print">
+              <h2 class="footer-col-title">Fine print</h2>
+              <a href="/contact">Contact</a>
+              <a href="/privacy">Privacy</a>
+              <a href="/terms">Terms</a>
+              <a href={dashboardHref}>{dashboardLabel}</a>
+            </nav>
+          </div>
         </div>
+        <div class="colophon" aria-hidden="true">
+          <span>( A ) <b>Set in Bricolage + Archivo</b></span>
+          <span>( B ) <b>Annotated by hand</b></span>
+          <span>( C ) <b>No trackers, no newsletter</b></span>
+          <span>( D ) <b>Indore, <span data-indore-clock>--:-- IST</span></b></span>
+        </div>
+        <p
+          class="footer-poster"
+          style={`font-size:${posterSize}`}
+          aria-hidden="true"
+        >
+          {posterLetters.map((letter) => <span>{letter}</span>)}<i>.</i>
+        </p>
         <div class="footer-base">
           <span>
-            {settings.display_name}, <span class="tnum">{year}</span>. A
+            © <span class="tnum">{year}</span> {settings.display_name}. A
             personal journal, kept in the open.
           </span>
-          <a class="footer-top" href="#top">Back to the top</a>
+          <span class="mono footer-clock">
+            Indore, <span data-indore-clock>--:-- IST</span>
+          </span>
+          <a class="footer-top-link" href="#top">Back to the top ↑</a>
         </div>
       </div>
     </footer>
 
-    <nav class="bottom-bar" aria-label="Journal sections">
-      {
-        BOTTOM_NAV.map((item) => (
-          <a
-            class={`bottom-link ${active === item.key ? 'active' : ''}`}
-            href={item.href}
-            aria-current={active === item.key ? 'page' : undefined}
-          >
-            <Icon name={item.icon} size={22} />
-            {item.label}
-            <Fragment set:html={underline} />
-          </a>
-        ))
-      }
-    </nav>
-
     <script is:inline>
       (function () {
+        // Live Indore clock, navbar and footer.
+        function tickClock() {
+          try {
+            var time = new Intl.DateTimeFormat('en-IN', {
+              hour: '2-digit',
+              minute: '2-digit',
+              hour12: false,
+              timeZone: 'Asia/Kolkata',
+            }).format(new Date());
+            document.querySelectorAll('[data-indore-clock]').forEach(function (el) {
+              el.textContent = time + ' IST';
+            });
+          } catch (e) {}
+        }
+        tickClock();
+        setInterval(tickClock, 30000);
+
         var toggle = document.getElementById('theme-toggle');
         function syncLabel() {
           var dark = document.documentElement.dataset.theme === 'dark';
@@ -225,6 +302,67 @@ const underline =
             localStorage.setItem('journal-theme', next);
           } catch (e) {}
           syncLabel();
+        });
+
+        // Full-screen mobile index: counts load quietly, page works
+        // exactly the same if the fetch fails.
+        var menu = document.getElementById('mobile-menu');
+        var openBtn = document.getElementById('menu-open');
+        var closeBtn = document.getElementById('menu-close');
+        var countsLoaded = false;
+        function loadCounts() {
+          if (countsLoaded) return;
+          countsLoaded = true;
+          function setCount(key, text) {
+            var el = menu.querySelector('[data-menu-count="' + key + '"]');
+            if (el && text) el.textContent = text;
+          }
+          fetch('/api/stats')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+              if (!data || !data.stats) return;
+              var s = data.stats;
+              setCount('life', s.dreams_done + ' of ' + s.dreams_total + ' done');
+              setCount('books', s.books_total + ' on the shelf');
+              setCount('sketch', s.drawings_count + ' sketches');
+              setCount('milestones', s.milestones_count + ' marked');
+            })
+            .catch(function () {});
+          fetch('/api/settings')
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+              if (!data || !data.settings) return;
+              var s = data.settings;
+              var n = ['now_reading', 'now_drawing', 'now_learning', 'now_obsession']
+                .filter(function (k) { return (s[k] || '').trim(); }).length;
+              setCount('now', n ? n + ' entries' : 'empty for now');
+            })
+            .catch(function () {});
+        }
+        function openMenu() {
+          menu.hidden = false;
+          document.body.classList.add('menu-open');
+          openBtn.setAttribute('aria-expanded', 'true');
+          loadCounts();
+          closeBtn.focus();
+        }
+        function closeMenu() {
+          menu.hidden = true;
+          document.body.classList.remove('menu-open');
+          openBtn.setAttribute('aria-expanded', 'false');
+          openBtn.focus();
+        }
+        openBtn.addEventListener('click', openMenu);
+        closeBtn.addEventListener('click', closeMenu);
+        menu.querySelectorAll('a').forEach(function (link) {
+          link.addEventListener('click', function () {
+            menu.hidden = true;
+            document.body.classList.remove('menu-open');
+            openBtn.setAttribute('aria-expanded', 'false');
+          });
+        });
+        document.addEventListener('keydown', function (event) {
+          if (event.key === 'Escape' && !menu.hidden) closeMenu();
         });
 
         // Stroke draw-in for section markers and empty states, once.

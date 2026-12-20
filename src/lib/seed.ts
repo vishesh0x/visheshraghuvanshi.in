@@ -32,8 +32,8 @@ function sampleSketchSvg(title: string, shapes: string, background: string): str
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="${title}">`,
     `<rect width="800" height="600" fill="${background}"/>`,
     shapes,
-    `<text x="400" y="548" text-anchor="middle" font-family="Georgia, serif" font-size="30" fill="#2a1b10">${title}</text>`,
-    `<text x="400" y="582" text-anchor="middle" font-family="Georgia, serif" font-size="19" fill="#7a5f45">Sample sketch. Replace it from the dashboard.</text>`,
+    `<text x="400" y="548" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="30" fill="#171512">${title}</text>`,
+    `<text x="400" y="582" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="19" fill="#57534A">Sample sketch. Replace it from the dashboard.</text>`,
     `</svg>`,
   ].join('');
 }
@@ -46,9 +46,9 @@ const DEMO_SKETCHES = [
     drawn_date: dateOffset(-12),
     svg: sampleSketchSvg(
       'Sample sketch: mountains',
-      '<path d="M60 460 L280 180 L420 360 L540 220 L740 460 Z" fill="none" stroke="#2a1b10" stroke-width="7" stroke-linejoin="round"/>' +
-        '<circle cx="640" cy="130" r="52" fill="none" stroke="#9c2f1d" stroke-width="7"/>',
-      '#fbf3df',
+      '<path d="M60 460 L280 180 L420 360 L540 220 L740 460 Z" fill="none" stroke="#171512" stroke-width="7" stroke-linejoin="round"/>' +
+        '<circle cx="640" cy="130" r="52" fill="none" stroke="#E8501E" stroke-width="7"/>',
+      '#FAFAF7',
     ),
   },
   {
@@ -58,10 +58,10 @@ const DEMO_SKETCHES = [
     drawn_date: dateOffset(-30),
     svg: sampleSketchSvg(
       'Sample sketch: still life',
-      '<path d="M300 220 h200 v120 a100 90 0 0 1 -200 0 Z" fill="none" stroke="#2a1b10" stroke-width="7"/>' +
-        '<path d="M500 250 q90 20 0 90" fill="none" stroke="#2a1b10" stroke-width="7"/>' +
-        '<path d="M260 470 h280" stroke="#2a1b10" stroke-width="7" stroke-linecap="round"/>',
-      '#e9ebcb',
+      '<path d="M300 220 h200 v120 a100 90 0 0 1 -200 0 Z" fill="none" stroke="#171512" stroke-width="7"/>' +
+        '<path d="M500 250 q90 20 0 90" fill="none" stroke="#171512" stroke-width="7"/>' +
+        '<path d="M260 470 h280" stroke="#171512" stroke-width="7" stroke-linecap="round"/>',
+      '#E4E7FB',
     ),
   },
   {
@@ -71,8 +71,8 @@ const DEMO_SKETCHES = [
     drawn_date: dateOffset(-55),
     svg: sampleSketchSvg(
       'Sample sketch: hands',
-      '<path d="M400 470 V250 M400 250 q-70 -90 -120 -60 q-40 25 10 90 M400 250 q0 -120 55 -120 q50 0 35 110 M400 250 q75 -80 120 -45 q38 30 -15 85" fill="none" stroke="#2a1b10" stroke-width="7" stroke-linecap="round"/>',
-      '#f8e7b8',
+      '<path d="M400 470 V250 M400 250 q-70 -90 -120 -60 q-40 25 10 90 M400 250 q0 -120 55 -120 q50 0 35 110 M400 250 q75 -80 120 -45 q38 30 -15 85" fill="none" stroke="#171512" stroke-width="7" stroke-linecap="round"/>',
+      '#FDF0C2',
     ),
   },
 ];
@@ -88,40 +88,40 @@ const DEMO_IMAGES = {
     key: 'demo/life-run-cover.svg',
     svg: sampleSketchSvg(
       'Sample image: a road at sunrise',
-      '<circle cx="400" cy="300" r="90" fill="none" stroke="#9c2f1d" stroke-width="7"/>' +
-        '<path d="M60 470 H740 M180 470 L360 340 M620 470 L440 340 M400 470 V400" fill="none" stroke="#2a1b10" stroke-width="7" stroke-linecap="round"/>',
-      '#f8e7b8',
+      '<circle cx="400" cy="300" r="90" fill="none" stroke="#E8501E" stroke-width="7"/>' +
+        '<path d="M60 470 H740 M180 470 L360 340 M620 470 L440 340 M400 470 V400" fill="none" stroke="#171512" stroke-width="7" stroke-linecap="round"/>',
+      '#FDF0C2',
     ),
   },
   proof: {
     key: 'demo/life-tree-proof.svg',
     svg: sampleSketchSvg(
       'Sample proof photo: the tree, one summer on',
-      '<path d="M400 470 V300 M400 360 q-90 -40 -120 -120 M400 330 q90 -50 110 -130" fill="none" stroke="#2a1b10" stroke-width="7" stroke-linecap="round"/>' +
-        '<circle cx="270" cy="210" r="70" fill="none" stroke="#4c5e1f" stroke-width="7"/>' +
-        '<circle cx="520" cy="180" r="80" fill="none" stroke="#4c5e1f" stroke-width="7"/>' +
-        '<path d="M220 470 h360" stroke="#2a1b10" stroke-width="7" stroke-linecap="round"/>',
-      '#e9ebcb',
+      '<path d="M400 470 V300 M400 360 q-90 -40 -120 -120 M400 330 q90 -50 110 -130" fill="none" stroke="#171512" stroke-width="7" stroke-linecap="round"/>' +
+        '<circle cx="270" cy="210" r="70" fill="none" stroke="#2440D8" stroke-width="7"/>' +
+        '<circle cx="520" cy="180" r="80" fill="none" stroke="#2440D8" stroke-width="7"/>' +
+        '<path d="M220 470 h360" stroke="#171512" stroke-width="7" stroke-linecap="round"/>',
+      '#E4E7FB',
     ),
   },
   milestone: {
     key: 'demo/milestone-door.svg',
     svg: sampleSketchSvg(
       'Sample image: a door, slightly open',
-      '<path d="M300 470 V140 h220 v330 M300 470 h260" fill="none" stroke="#2a1b10" stroke-width="7" stroke-linejoin="round"/>' +
-        '<path d="M330 470 V180 l150 -25 v315" fill="none" stroke="#9c2f1d" stroke-width="7" stroke-linejoin="round"/>' +
-        '<circle cx="450" cy="330" r="10" fill="#9c2f1d"/>',
-      '#fbf3df',
+      '<path d="M300 470 V140 h220 v330 M300 470 h260" fill="none" stroke="#171512" stroke-width="7" stroke-linejoin="round"/>' +
+        '<path d="M330 470 V180 l150 -25 v315" fill="none" stroke="#E8501E" stroke-width="7" stroke-linejoin="round"/>' +
+        '<circle cx="450" cy="330" r="10" fill="#E8501E"/>',
+      '#FAFAF7',
     ),
   },
   now: {
     key: 'demo/now-desk.svg',
     svg: sampleSketchSvg(
       'Sample image: a desk with a notebook and a cup',
-      '<path d="M140 420 h520 M220 420 v60 M580 420 v60" fill="none" stroke="#2a1b10" stroke-width="7" stroke-linecap="round"/>' +
-        '<path d="M300 420 v-90 h170 v90 M385 330 v90" fill="none" stroke="#9c2f1d" stroke-width="7" stroke-linejoin="round"/>' +
-        '<path d="M540 420 v-55 h70 v55 M610 380 q45 8 0 38" fill="none" stroke="#2a1b10" stroke-width="7"/>',
-      '#fbf3df',
+      '<path d="M140 420 h520 M220 420 v60 M580 420 v60" fill="none" stroke="#171512" stroke-width="7" stroke-linecap="round"/>' +
+        '<path d="M300 420 v-90 h170 v90 M385 330 v90" fill="none" stroke="#E8501E" stroke-width="7" stroke-linejoin="round"/>' +
+        '<path d="M540 420 v-55 h70 v55 M610 380 q45 8 0 38" fill="none" stroke="#171512" stroke-width="7"/>',
+      '#FAFAF7',
     ),
   },
 };

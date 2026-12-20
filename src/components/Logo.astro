@@ -1,0 +1,83 @@
+---
+/**
+ * The site logo lockup, driven entirely by dashboard Settings.
+ * Default is a clean generic mark: the owner's initial in a rounded
+ * square. Presets, a custom letter or text, and an uploaded image
+ * are all chosen in Settings; see src/lib/logo.ts.
+ */
+import { logoMarkText, logoUsesUpload, logoWordmarkText } from '../lib/logo';
+import { mediaUrl } from '../lib/images';
+import type { SiteSettings } from '../lib/types';
+
+interface Props {
+  settings: SiteSettings;
+  /** Show the display name beside the mark. */
+  showName?: boolean;
+  /** Small grey suffix beside the name, like "personal site". */
+  suffix?: string;
+  /** Light-on-dark treatment for the footer and dashboard sidebar. */
+  inverse?: boolean;
+  /** Mark size in px. */
+  size?: number;
+}
+const {
+  settings,
+  showName = true,
+  suffix,
+  inverse = false,
+  size = 30,
+} = Astro.props;
+const uploadUrl = logoUsesUpload(settings)
+  ? mediaUrl(settings.logo_image_key)
+  : null;
+const isWordmark = settings.logo_preset === 'wordmark' && !uploadUrl;
+---
+
+<span class={`logo-lockup ${inverse ? 'logo-inverse' : ''}`}>
+  {
+    uploadUrl ? (
+      <img
+        class="logo-img"
+        src={uploadUrl}
+        alt=""
+        width={size}
+        height={size}
+        style={`width:${size}px;height:${size}px`}
+      />
+    ) : isWordmark ? (
+      <span class="logo-wordmark">
+        {logoWordmarkText(settings)}
+        <i aria-hidden="true">.</i>
+      </span>
+    ) : settings.logo_preset === 'asterisk' ? (
+      <span
+        class="logo-mark logo-mark-asterisk"
+        style={`width:${size}px;height:${size}px`}
+        aria-hidden="true"
+      >
+        <svg viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <g stroke="currentColor" stroke-width="8" stroke-linecap="round">
+            <path d="M32 12v40" />
+            <path d="M14.7 22l34.6 20" />
+            <path d="M49.3 22L14.7 42" />
+          </g>
+          <circle class="logo-asterisk-dot" cx="32" cy="32" r="5" />
+        </svg>
+      </span>
+    ) : (
+      <span
+        class={`logo-mark ${settings.logo_preset === 'initial-circle' ? 'logo-mark-circle' : ''}`}
+        style={`width:${size}px;height:${size}px;font-size:${Math.round(size * (logoMarkText(settings).length > 1 ? 0.42 : 0.58))}px`}
+        aria-hidden="true"
+      >
+        {logoMarkText(settings)}
+      </span>
+    )
+  }
+  {
+    showName && !isWordmark && (
+      <span class="logo-name">{settings.display_name}</span>
+    )
+  }
+  {suffix && showName && <span class="logo-suffix">{suffix}</span>}
+</span>

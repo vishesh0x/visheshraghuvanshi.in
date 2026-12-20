@@ -47,6 +47,8 @@ const rows = [
     <SectionHead
       icon="chart"
       title="Stats"
+      chapter="06"
+      aside={settings.aside_stats}
       lede={`The journal in numbers, for ${year} and for the whole run so far. No charts shouting; just counts, kept honestly.`}
       demo={demoAnywhere}
       loggedIn={auth.authenticated}
@@ -111,8 +113,8 @@ const rows = [
             ))}
           </div>
           <p class="weeks-legend">
-            <span class="meta"><span class="dot" style="background:var(--pencil)" /> Weeks lived</span>
-            <span class="meta"><span class="dot" style="background:var(--ochre)" /> This week</span>
+            <span class="meta"><span class="dot" style="background:var(--verm)" /> Weeks lived</span>
+            <span class="meta"><span class="dot" style="background:var(--mari)" /> This week</span>
             <span class="meta"><span class="dot" style="background:var(--paper-sunken);border:1px solid var(--paper-edge)" /> Still ahead</span>
           </p>
         </section>

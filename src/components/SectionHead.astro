@@ -3,31 +3,33 @@ import Icon from './Icon.astro';
 import DemoNote from './DemoNote.astro';
 
 /**
- * Section title block: animated icon marker, Fraunces title with the
- * hand drawn underline stroke, optional lede, optional demo note.
+ * Chapter framing for a section page: chapter pill, hairline rule,
+ * italic annotation aside (editable in Settings), big Bricolage
+ * title, plain lede. The annotated-index system in one block.
  */
 interface Props {
   icon: string;
   title: string;
   lede?: string;
+  /** Chapter number like "02". Omit on legal pages. */
+  chapter?: string;
+  /** Italic serif aside, from Settings. */
+  aside?: string;
   demo?: boolean;
   loggedIn?: boolean;
 }
-const { icon, title, lede, demo = false, loggedIn = false } = Astro.props;
+const { icon, title, lede, chapter, aside, demo = false, loggedIn = false } =
+  Astro.props;
 ---
 
 <header class="section-head rise">
-  <div class="section-icon">
-    <Icon name={icon} size={40} class="draw-in" />
-  </div>
-  <h1>
-    <span class="underline-stroke draw">
-      {title}
-      <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
-        <path pathLength="1" d="M1 5.5 C 25 2.5, 55 7, 99 3.5" />
-      </svg>
-    </span>
-  </h1>
+  <p class="chapter-row">
+    {chapter && <span class="chapter-pill">Chapter {chapter}</span>}
+    <span class="section-icon"><Icon name={icon} size={22} class="draw-in" /></span>
+    <span class="chapter-rule"></span>
+    {aside && <em class="chapter-aside">{aside}</em>}
+  </p>
+  <h1>{title}</h1>
   {lede && <p class="lede">{lede}</p>}
   <DemoNote show={demo} loggedIn={loggedIn} />
 </header>

@@ -39,6 +39,14 @@ Licence: MIT. See [LICENSE](LICENSE).
 Everything runs as a single Worker. No separate API server, no build-time
 content fetching, no CMS account, no third-party account of any kind.
 
+Design: an annotated printed index. Floating pill navbar, chapter
+framing with italic serif margin notes, a contents index with honest
+counts, and a vermilion poster footer with a live Indore clock.
+Vermilion, cobalt and marigold on warm white, near-black in dark mode.
+Type is Bricolage Grotesque, Archivo, Instrument Serif italic and
+Space Mono, all OFL and self-hosted via Fontsource. Animated
+geometric icons, one vermilion part each, reduced-motion safe.
+
 ## Fork it and make it yours
 
 ### 1. Fork and clone
@@ -173,6 +181,14 @@ Everything is editable, nothing needs code:
   rows stay hidden), contact intro, owner contact email, the contact
   form on/off switch, the privacy and terms text, and avatar, hero and
   Now page images with alt text
+- Logo (in Settings): a clean generic mark by default, your initial in
+  a rounded square. Switch to an initial in a circle, an asterisk, a
+  plain wordmark, your own letter or short text, or an uploaded image,
+  with a live preview. The chosen logo shows in the navbar, footer and
+  dashboard, and becomes the browser tab icon and social preview
+- Annotation asides (in Settings): the italic margin note for each
+  chapter, home through contact, with dry defaults you can rewrite or
+  clear
 - Inbox: messages from the contact page, with unread counts, read and
   unread, archive, delete, and reply through your own mail app
 - Life list: dreams by horizon (this year, next years, lifetime), status,

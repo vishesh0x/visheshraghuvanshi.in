@@ -7,6 +7,7 @@
  * (POST and PUT) defaults fill the gaps.
  */
 import { isValidEmail, normaliseEmail } from './crypto';
+import { LOGO_PRESETS } from './logo';
 import { SOCIAL_KINDS, inferSocialKind } from './socials';
 import type {
   BookStatus,
@@ -367,6 +368,17 @@ export const SETTING_FIELDS = [
   'hero_image_alt',
   'now_image_key',
   'now_image_alt',
+  'logo_preset',
+  'logo_image_key',
+  'logo_text',
+  'aside_home',
+  'aside_now',
+  'aside_life',
+  'aside_books',
+  'aside_sketch',
+  'aside_milestones',
+  'aside_stats',
+  'aside_contact',
 ] as const;
 
 export type SettingsInput = Partial<
@@ -390,6 +402,15 @@ const SETTING_MAX: Record<string, number> = {
   avatar_image_alt: 300,
   hero_image_alt: 300,
   now_image_alt: 300,
+  logo_text: 24,
+  aside_home: 120,
+  aside_now: 120,
+  aside_life: 120,
+  aside_books: 120,
+  aside_sketch: 120,
+  aside_milestones: 120,
+  aside_stats: 120,
+  aside_contact: 120,
 };
 
 export function validateSettings(input: unknown): Validation<SettingsInput> {
@@ -411,6 +432,9 @@ export function validateSettings(input: unknown): Validation<SettingsInput> {
           data[field] = value ? normaliseEmail(value) : '';
         }
       }
+    } else if (field === 'logo_preset') {
+      const value = c.enumValue('logo_preset', LOGO_PRESETS, 'initial-square');
+      if (value !== undefined) data[field] = value;
     } else if (field.endsWith('_image_key')) {
       const value = c.imageKey(field);
       if (value !== undefined) data[field] = value ?? '';

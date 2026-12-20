@@ -1,14 +1,15 @@
 /**
- * The one hand drawn icon set, shared by the server component
+ * The one geometric icon set, shared by the server component
  * (src/components/Icon.astro) and the client helper
  * (src/scripts/icons.ts) so the two can never drift apart.
  *
  * Drawing rules, tuned for reading clearly at 16px:
- * - 24px viewBox, stroke 1.9, round caps and joins, currentColor.
- * - One bold silhouette per icon. No double outlines, no detail
- *   smaller than about 2 units, generous counters.
- * - Slightly uneven curves keep the hand drawn feel, but every
- *   shape still reads as its object at nav size.
+ * - 24px viewBox, stroke 1.7, round caps and joins, currentColor.
+ * - One bold geometric silhouette per icon, in the spirit of the
+ *   simple marks on grok.com and virek.in. No double outlines, no
+ *   detail smaller than about 2 units, generous counters.
+ * - Exactly one part per icon is vermilion (the dot-fill and
+ *   fill-soft parts, coloured from global.css); the rest is ink.
  * - Named parts (rays, flag-cloth, page, squiggle, trail, key-turn,
  *   stamp-head and so on) are animated from global.css on hover,
  *   focus, active state or entry.
@@ -20,7 +21,7 @@
  *   animations can use dasharray 1. Decorative by default: state
  *   is always also written in text next to the icon.
  */
-export const ICON_STROKE = 1.9;
+export const ICON_STROKE = 1.7;
 
 const p = (d: string, cls = '') =>
   `<path ${cls ? `class="${cls}" ` : ''}pathLength="1" d="${d}"/>`;

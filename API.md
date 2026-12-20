@@ -177,7 +177,12 @@ real messages are never touched by demo controls.
 Images are optional everywhere. A life item may carry a cover or
 inspiration image (`cover_image_key`) and a proof photo
 (`proof_image_key`); milestones, books and drawings carry one image
-each; settings carry avatar, hero and Now page images. Every image
+each; settings carry avatar, hero and Now page images, the logo
+choice (`logo_preset`: `initial-square`, `initial-circle`, `asterisk`,
+`wordmark` or `upload`, plus `logo_image_key` and `logo_text`), and
+the per-chapter annotation asides (`aside_home`, `aside_now`,
+`aside_life`, `aside_books`, `aside_sketch`, `aside_milestones`,
+`aside_stats`, `aside_contact`). Every image
 has an editable alt text field beside it (`*_image_alt` or
 `image_alt`, at most 300 characters, empty means decorative or a
 title fallback). Items without images render with no placeholder.

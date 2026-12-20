@@ -4,7 +4,6 @@ import Icon from '../components/Icon.astro';
 import EmptyState from '../components/EmptyState.astro';
 import Stars from '../components/Stars.astro';
 import {
-  formatDate,
   formatDateShort,
   getAuthStatus,
   getHome,
@@ -21,7 +20,6 @@ const [home, auth] = await Promise.all([
 ]);
 const { settings, stats, life_items, books, drawings, milestones } = home;
 const now = nowEntries(settings);
-const today = formatDate(new Date().toISOString().slice(0, 10));
 const avatarUrl = img(settings.avatar_image_key, 160, Astro.request);
 const heroUrl = img(settings.hero_image_key, 960, Astro.request);
 const sketchUrl = drawings[0] ? img(drawings[0].image_key, 640, Astro.request) : null;
@@ -43,131 +41,161 @@ const NOW_ICONS: Record<string, string> = {
   now_obsession: 'star',
 };
 
+// Name split for the flagship hero: first name solid, rest lighter,
+// then the italic annotation. Works for any display name.
+const nameParts = settings.display_name.trim().split(/\s+/);
+const firstName = nameParts[0] || settings.display_name;
+const restName = nameParts.slice(1).join(' ');
+
 const contents = [
-  { href: '/now', icon: 'sun', title: 'Now', desc: 'What life looks like at the moment', count: now.length ? `${now.length} entries` : 'empty' },
-  { href: '/life-list', icon: 'flag', title: 'Life list', desc: 'Things to do in this one life', count: `${stats.dreams_done} of ${stats.dreams_total} done` },
-  { href: '/bookshelf', icon: 'book', title: 'Bookshelf', desc: 'Reading, finished, and waiting', count: `${stats.books_finished_total} finished` },
-  { href: '/sketchbook', icon: 'pencil', title: 'Sketchbook', desc: 'Drawings, taped up as they come', count: `${stats.drawings_count} sketches` },
-  { href: '/milestones', icon: 'path', title: 'Milestones', desc: 'Dates worth remembering', count: `${stats.milestones_count} marked` },
-  { href: '/dashboard', icon: 'chart', title: 'Stats', desc: 'The journal in numbers', count: 'in numbers' },
+  { href: '/now', icon: 'sun', title: 'Now', desc: 'Reading, drawing, learning', count: now.length ? `${now.length}` : '0', countLabel: 'things at once', note: settings.aside_now },
+  { href: '/life-list', icon: 'flag', title: 'Life list', desc: 'Things to do in this life', count: `${stats.dreams_done} of ${stats.dreams_total}`, countLabel: 'done so far', note: settings.aside_life },
+  { href: '/bookshelf', icon: 'book', title: 'Bookshelf', desc: 'Read, reading, want to read', count: `${stats.books_finished_this_year}`, countLabel: 'finished this year', note: settings.aside_books },
+  { href: '/sketchbook', icon: 'pencil', title: 'Sketchbook', desc: 'Drawings, dated', count: `${stats.drawings_count}`, countLabel: 'taped up', note: settings.aside_sketch },
+  { href: '/milestones', icon: 'path', title: 'Milestones', desc: 'The path so far', count: `${stats.milestones_count}`, countLabel: 'markers', note: settings.aside_milestones },
+  { href: '/dashboard', icon: 'chart', title: 'Stats', desc: 'Life, in numbers', count: '1', countLabel: 'honest page', note: settings.aside_stats },
 ];
 ---
 
 <Base title={settings.site_title} description={settings.tagline || settings.bio} settings={settings} auth={auth}>
   <div class="container">
-    <section class={`cover ${heroUrl ? 'has-hero' : ''}`}>
-      <span class="cover-year" aria-hidden="true">{new Date().getFullYear()}</span>
-      <div>
-        <p class="dateline rise">
-          <Icon name="stamp" size={22} />
-          {today}
-        </p>
-        <h1 class="rise" style="--d:40ms">{settings.display_name}</h1>
-        {settings.tagline && <p class="tagline rise" style="--d:80ms">{settings.tagline}</p>}
-        {settings.bio && <p class="bio rise" style="--d:120ms">{settings.bio}</p>}
-        <div class="cover-byline rise" style="--d:160ms">
+    <section class="hero">
+      <div class="hero-grid">
+        <div>
+          <p class="chapter-row rise">
+            <span class="chapter-pill">Chapter 01</span>
+            <span class="mono chapter-place">Indore, India</span>
+            <span class="chapter-rule"></span>
+            {settings.aside_home && <em class="chapter-aside">{settings.aside_home}</em>}
+          </p>
+          <h1 class="hero-name rise" style="--d:40ms">
+            {firstName}
+            {restName && <span class="hero-name-rest">{restName}<em>, annotated.</em></span>}
+            {!restName && <em class="hero-name-note">, annotated.</em>}
+          </h1>
           {
-            avatarUrl ? (
-              <img class="avatar" src={avatarUrl} alt={settings.avatar_image_alt || settings.display_name} />
-            ) : (
-              <span class="avatar-fallback" aria-hidden="true">
-                <Icon name="notebook" size={26} />
-              </span>
+            (settings.tagline || settings.bio) && (
+              <p class="lede rise" style="--d:80ms">
+                {settings.tagline && <span class="lede-quote">“{settings.tagline}” </span>}
+                {settings.bio ||
+                  'So it is being written down here: dreams, books, drawings, milestones, and the small proof that life is moving.'}
+              </p>
             )
           }
-          <span class="meta">
-            A personal journal, kept in the open.
-            {settings.demo_mode && ' Demo entries for now.'}
+          <div class="facts rise" style="--d:120ms">
+            <div class="fact">
+              <small>Keeping</small>
+              <span><b>6 chapters</b> <i>now, life list, books, drawings, milestones, stats</i></span>
+            </div>
+            <div class="fact">
+              <small>Updated</small>
+              <span><b>When life moves</b> <i>not on a content schedule</i></span>
+            </div>
+            <div class="fact">
+              <small>Rule</small>
+              <span><b>Everything dated</b> <i>{settings.aside_life || 'someday is not a date'}</i></span>
+            </div>
+          </div>
+          <div class="proof rise" style="--d:160ms">
+            <div>
+              <p class="proof-value">{stats.dreams_done}<sup>/{stats.dreams_total}</sup></p>
+              <p>dreams done, list still growing</p>
+            </div>
+            <div>
+              <p class="proof-value">{stats.drawings_count}</p>
+              <p>sketches taped up, bad ones included</p>
+            </div>
+            <div>
+              <p class="proof-value">{stats.books_finished_this_year}<sup>/{stats.books_total}</sup></p>
+              <p>books finished this year, honestly</p>
+            </div>
+          </div>
+          <div class="cover-byline rise" style="--d:200ms">
+            {
+              avatarUrl ? (
+                <img class="avatar" src={avatarUrl} alt={settings.avatar_image_alt || settings.display_name} />
+              ) : null
+            }
+            <span class="meta">
+              A personal journal, kept in the open.
+              {settings.demo_mode && ' Demo entries for now.'}
+            </span>
+          </div>
+        </div>
+
+        <aside class="margin-col rise" style="--d:120ms" aria-label="Right now">
+          <h2 class="margin-title">Right now</h2>
+          {
+            now.length ? (
+              now.map((entry) => (
+                <div class="margin-row">
+                  <Icon name={NOW_ICONS[entry.key]} size={21} />
+                  <div>
+                    <small>{entry.label}</small>
+                    <p>{entry.text}</p>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p class="margin-empty">
+                Nothing written yet. <em>The first entry will land here.</em>
+              </p>
+            )
+          }
+          {
+            heroUrl && (
+              <figure class="hero-print">
+                <img src={heroUrl} alt={settings.hero_image_alt} />
+              </figure>
+            )
+          }
+        </aside>
+      </div>
+
+      <div class="contents-wrap">
+        <div class="contents-head">
+          <span class="mono">Contents</span>
+          <span class="mono">
+            {demoAnywhere ? 'Demo entries, replace them in the dashboard' : 'Six chapters, kept by hand'}
           </span>
         </div>
-        <p class="cover-actions rise" style="--d:200ms">
-          <a class="btn btn-primary" href="/now">
-            Start with Now
-            <Icon name="arrow-right" size={18} />
-          </a>
-          <a class="btn btn-quiet" href="/life-list">The life list</a>
-        </p>
-      </div>
-      {
-        heroUrl && (
-          <figure class="hero-print rise" style="--d:120ms;margin:0">
-            <span class="tape" aria-hidden="true" />
-            <img src={heroUrl} alt={settings.hero_image_alt} />
-          </figure>
-        )
-      }
-    </section>
-
-    <section class="home-section" aria-labelledby="now-heading">
-      <h2 id="now-heading">
-        <span class="underline-stroke draw">
-          Now
-          <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
-            <path pathLength="1" d="M1 5.5 C 25 2.5, 55 7, 99 3.5" />
-          </svg>
-        </span>
-      </h2>
-      <p class="section-sub">The current page, updated whenever life moves.</p>
-      {
-        now.length ? (
-          <div class="now-grid">
-            {now.map((entry, index) => (
-              <article class="now-entry rise" style={`--d:${index * 40}ms`}>
-                <Icon name={NOW_ICONS[entry.key]} size={24} />
-                <div>
-                  <p class="now-label">{entry.label}</p>
-                  <p class="now-text">{entry.text}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            icon="page-blank"
-            title="Nothing written yet."
-            text="The first entry will land here."
-            actionHref={auth.authenticated ? '/admin/settings' : undefined}
-            actionLabel="Write the first entry"
-          />
-        )
-      }
-    </section>
-
-    <section class="home-section" aria-labelledby="contents-heading">
-      <h2 id="contents-heading">Contents</h2>
-      <p class="section-sub">Five sections and the numbers, like a book index.</p>
-      <ol class="contents">
+        <ol class="contents">
+          {
+            contents.map((row, index) => (
+              <li class="rise" style={`--d:${index * 40}ms`}>
+                <a href={row.href}>
+                  <span class="contents-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
+                  <span class="contents-title">{row.title}</span>
+                  {row.note && <span class="contents-note" aria-hidden="true">{row.note} →</span>}
+                  <span class="contents-desc">
+                    {row.desc}
+                    <br />
+                    <b>{row.count}</b> {row.countLabel}
+                  </span>
+                  <span class="contents-arrow" aria-hidden="true">→</span>
+                </a>
+              </li>
+            ))
+          }
+        </ol>
         {
-          contents.map((row, index) => (
-            <li class="rise" style={`--d:${index * 40}ms`}>
-              <a href={row.href}>
-                <span class="contents-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>
-                <Icon name={row.icon} size={24} />
-                <span class="contents-title">{row.title}</span>
-                <span class="contents-desc">{row.desc}</span>
-                <span class="leader" aria-hidden="true" />
-                <span class="contents-count">{row.count}</span>
-                <Icon name="arrow-right" size={19} />
-              </a>
-            </li>
-          ))
+          demoAnywhere && auth.authenticated && (
+            <p class="meta" style="margin-top:14px">
+              Showing demo entries. Clear them in the dashboard when you are ready.
+            </p>
+          )
         }
-      </ol>
-      {
-        demoAnywhere && (
-          <p class="meta" style="margin-top:16px">
-            Showing demo entries.
-            {auth.authenticated && ' Clear them in the dashboard when you are ready.'}
-          </p>
-        )
-      }
+      </div>
     </section>
 
     {
       (nextDream || readingBook || latestSketch || latestMilestone) && (
         <section class="home-section" aria-labelledby="lately-heading">
-          <h2 id="lately-heading">Lately</h2>
-          <p class="section-sub">One line from each corner of the journal.</p>
+          <div class="shead">
+            <span class="shead-no">07</span>
+            <h2 id="lately-heading">Lately, <em>one line each</em></h2>
+            <span class="shead-aside">proof of movement</span>
+          </div>
           <div class="highlights">
             {nextDream && (
               <article class="highlight rise">
@@ -218,11 +246,26 @@ const contents = [
                   {latestMilestone.is_demo && <span class="demo-dot" title="Demo entry"><span class="sr-only">Demo entry.</span></span>}
                   <a href={`/milestones/${latestMilestone.id}`}>{latestMilestone.title}</a>
                 </h3>
-                <p class="meta">{formatDate(latestMilestone.date)}</p>
+                <p class="meta">{formatDateShort(latestMilestone.date)}</p>
                 {latestMilestone.note && <p style="margin-top:8px">{latestMilestone.note}</p>}
               </article>
             )}
           </div>
+        </section>
+      )
+    }
+
+    {
+      now.length === 0 && !nextDream && !readingBook && (
+        <section class="home-section">
+          <EmptyState
+            icon="page-blank"
+            title="Nothing written yet."
+            text="The first entry will land here."
+            aside="a blank page, for now"
+            actionHref={auth.authenticated ? '/admin/settings' : undefined}
+            actionLabel="Write the first entry"
+          />
         </section>
       )
     }

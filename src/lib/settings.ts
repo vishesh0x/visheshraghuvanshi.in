@@ -6,7 +6,8 @@
  */
 import { DEFAULT_PRIVACY_TEXT, DEFAULT_TERMS_TEXT } from './legal';
 import { nowIso } from './schema';
-import type { SiteSettings, SocialLink } from './types';
+import type { LogoPreset, SiteSettings, SocialLink } from './types';
+import { LOGO_PRESETS } from './logo';
 import type { SettingsInput } from './validation';
 
 /** Used before setup and after demo data is cleared. */
@@ -35,6 +36,17 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   hero_image_alt: '',
   now_image_key: '',
   now_image_alt: '',
+  logo_preset: 'initial-square',
+  logo_image_key: '',
+  logo_text: '',
+  aside_home: 'the boring parts are the point',
+  aside_now: 'no streaks, no guilt',
+  aside_life: 'someday is not a date',
+  aside_books: 'rated in dots, not stars',
+  aside_sketch: 'dated, unedited',
+  aside_milestones: 'the person, not the CV',
+  aside_stats: 'the honest fractions',
+  aside_contact: 'a human reads these, eventually',
   demo_mode: false,
 };
 
@@ -79,6 +91,17 @@ export const DEMO_SETTINGS: SiteSettings = {
   hero_image_alt: 'Sample line drawing of a desk by a window',
   now_image_key: 'demo/now-desk.svg',
   now_image_alt: 'Sample line drawing of a desk with a notebook and a cup',
+  logo_preset: 'initial-square',
+  logo_image_key: '',
+  logo_text: '',
+  aside_home: 'the boring parts are the point',
+  aside_now: 'no streaks, no guilt',
+  aside_life: 'someday is not a date',
+  aside_books: 'rated in dots, not stars',
+  aside_sketch: 'dated, unedited',
+  aside_milestones: 'the person, not the CV',
+  aside_stats: 'the honest fractions',
+  aside_contact: 'a human reads these, eventually',
   demo_mode: true,
 };
 
@@ -103,6 +126,17 @@ const TEXT_KEYS = [
   'hero_image_alt',
   'now_image_key',
   'now_image_alt',
+  'logo_preset',
+  'logo_image_key',
+  'logo_text',
+  'aside_home',
+  'aside_now',
+  'aside_life',
+  'aside_books',
+  'aside_sketch',
+  'aside_milestones',
+  'aside_stats',
+  'aside_contact',
 ] as const;
 
 interface SettingRow {
@@ -124,8 +158,12 @@ export async function getSettings(db: D1Database): Promise<SiteSettings> {
       settings.contact_form_enabled = row.value === '1';
     } else if (row.key === 'social_links') {
       settings.social_links = parseSocialLinks(row.value);
+    } else if (row.key === 'logo_preset') {
+      if ((LOGO_PRESETS as readonly string[]).includes(row.value)) {
+        settings.logo_preset = row.value as LogoPreset;
+      }
     } else if ((TEXT_KEYS as readonly string[]).includes(row.key)) {
-      settings[row.key as (typeof TEXT_KEYS)[number]] = row.value;
+      (settings as unknown as Record<string, string>)[row.key] = row.value;
     }
   }
   settings.demo_mode = demoMode;

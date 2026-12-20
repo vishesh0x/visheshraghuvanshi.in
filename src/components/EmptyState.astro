@@ -2,8 +2,8 @@
 import Icon from './Icon.astro';
 
 /**
- * Designed empty state (brief section 7): large line drawing that
- * draws in once, one Fraunces line, one Newsreader sentence, and an
+ * Designed empty state: large geometric icon that draws in once,
+ * one Bricolage line, one plain sentence, an italic aside, and an
  * add button only when the owner is logged in. No login nag.
  */
 interface Props {
@@ -21,7 +21,7 @@ const { icon, title, text, aside, actionHref, actionLabel } = Astro.props;
   <Icon name={icon} size={76} class="draw-in" />
   <h2>{title}</h2>
   <p>{text}</p>
-  {aside && <p class="hand">{aside}</p>}
+  {aside && <p class="aside-note">{aside}</p>}
   {
     actionHref && actionLabel && (
       <a class="btn btn-primary" href={actionHref}>

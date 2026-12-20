@@ -1,6 +1,8 @@
 ---
 import AdminLayout from '../../layouts/AdminLayout.astro';
 import Icon from '../../components/Icon.astro';
+import Logo from '../../components/Logo.astro';
+import { LOGO_PRESETS, LOGO_PRESET_LABELS } from '../../lib/logo';
 import { getAdminShell, img } from '../../lib/site';
 import { SOCIAL_PLATFORMS, inferSocialKind } from '../../lib/socials';
 
@@ -11,6 +13,7 @@ const s = shell.settings;
 const avatarUrl = img(s.avatar_image_key, 320, Astro.request);
 const heroUrl = img(s.hero_image_key, 720, Astro.request);
 const nowUrl = img(s.now_image_key, 720, Astro.request);
+const logoUrl = img(s.logo_image_key, 320, Astro.request);
 const turnstile = shell.turnstile;
 // Known platforms get a fixed row each; anything else the owner
 // saved becomes a custom row below. First link per platform wins
@@ -74,6 +77,76 @@ for (const link of s.social_links) {
       </div>
     </section>
 
+
+    <section class="settings-group" aria-labelledby="logo-heading">
+      <h2 id="logo-heading"><Icon name="star" size={22} /> Logo</h2>
+      <p class="group-sub">
+        The mark in the navbar, footer, dashboard and browser tab. The
+        default is a clean generic initial in a rounded square. Pick a
+        preset, set your own letter or text, or upload an image. It is
+        yours to change whenever; no code needed.
+      </p>
+      <div class="logo-picker" role="radiogroup" aria-label="Logo style">
+        {
+          LOGO_PRESETS.map((preset) => (
+            <button
+              class="logo-option"
+              type="button"
+              role="radio"
+              aria-checked={s.logo_preset === preset ? 'true' : 'false'}
+              data-logo-option={preset}
+            >
+              {preset === 'upload' && !s.logo_image_key ? (
+                <span class="logo-upload-placeholder" aria-hidden="true">
+                  <Icon name="upload" size={20} />
+                </span>
+              ) : (
+                <Logo
+                  settings={{ ...s, logo_preset: preset }}
+                  showName={false}
+                  size={36}
+                />
+              )}
+              <span>{LOGO_PRESET_LABELS[preset]}</span>
+            </button>
+          ))
+        }
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="logo_text">Custom letter or text</label>
+          <input id="logo_text" name="logo_text" type="text" maxlength="24" value={s.logo_text} placeholder="Leave empty to use your initial" />
+          <p class="hint">
+            Used inside the square or circle (first three characters), or
+            as the whole wordmark. Empty means the first letter of your
+            name above.
+          </p>
+        </div>
+        <div class="field upload-field" data-image-field="logo_image_key">
+          <span class="field-label">Uploaded logo image</span>
+          <label class="drop" data-drop>
+            <Icon name="upload" size={28} />
+            <span>Drop a logo image here, or click to choose</span>
+            <span class="meta">Square works best. PNG, SVG or WebP.</span>
+            <input type="file" accept="image/*" data-file />
+          </label>
+          <div class={`upload-preview ${logoUrl ? 'show' : ''}`} data-preview>
+            <span class="print"><img data-preview-img src={logoUrl ?? undefined} alt="Logo preview" /></span>
+            <span class="upload-actions">
+              <button class="btn btn-quiet" type="button" data-image-replace><Icon name="refresh" size={17} /> Replace</button>
+              <button class="btn btn-text" type="button" data-image-remove>Remove image</button>
+            </span>
+          </div>
+          <p class="hint">Used when "Uploaded image" is selected above. It also becomes the browser tab icon and social preview.</p>
+        </div>
+      </div>
+      <div class="logo-preview-bar" aria-label="Logo preview">
+        <span data-logo-preview></span>
+        <span class="logo-preview-dark" data-logo-preview-dark></span>
+        <span class="mono">Live preview</span>
+      </div>
+    </section>
+
     <section class="settings-group" aria-labelledby="now-heading">
       <h2 id="now-heading"><Icon name="sun" size={22} /> Now entries</h2>
       <p class="group-sub">The current page. Leave one empty and it simply does not show.</p>
@@ -95,6 +168,56 @@ for (const link of s.social_links) {
         <div class="field">
           <label for="now_obsession">Obsessed with</label>
           <input id="now_obsession" name="now_obsession" type="text" value={s.now_obsession} />
+        </div>
+      </div>
+    </section>
+
+
+    <section class="settings-group aside-fields" aria-labelledby="asides-heading">
+      <h2 id="asides-heading"><Icon name="pencil" size={22} /> Annotation asides</h2>
+      <p class="group-sub">
+        The italic margin notes, one per chapter. Short, dry, in your
+        voice. They show beside each chapter heading and when a
+        contents row is hovered on the home page. Clear one to hide it.
+      </p>
+      <div class="field-row">
+        <div class="field">
+          <label for="aside_home">Home</label>
+          <input id="aside_home" name="aside_home" type="text" maxlength="120" value={s.aside_home} />
+        </div>
+        <div class="field">
+          <label for="aside_now">Now</label>
+          <input id="aside_now" name="aside_now" type="text" maxlength="120" value={s.aside_now} />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="aside_life">Life list</label>
+          <input id="aside_life" name="aside_life" type="text" maxlength="120" value={s.aside_life} />
+        </div>
+        <div class="field">
+          <label for="aside_books">Bookshelf</label>
+          <input id="aside_books" name="aside_books" type="text" maxlength="120" value={s.aside_books} />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="aside_sketch">Sketchbook</label>
+          <input id="aside_sketch" name="aside_sketch" type="text" maxlength="120" value={s.aside_sketch} />
+        </div>
+        <div class="field">
+          <label for="aside_milestones">Milestones</label>
+          <input id="aside_milestones" name="aside_milestones" type="text" maxlength="120" value={s.aside_milestones} />
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="aside_stats">Stats</label>
+          <input id="aside_stats" name="aside_stats" type="text" maxlength="120" value={s.aside_stats} />
+        </div>
+        <div class="field">
+          <label for="aside_contact">Contact</label>
+          <input id="aside_contact" name="aside_contact" type="text" maxlength="120" value={s.aside_contact} />
         </div>
       </div>
     </section>
@@ -191,7 +314,7 @@ for (const link of s.social_links) {
           </div>
         ))
       }
-      <p class="hint" style="font-family:var(--font-ui);font-size:0.8125rem;color:var(--ink-faint);margin:4px 0 20px">
+      <p class="hint" style="margin:4px 0 20px">
         Website is the place for a portfolio or .cv page. Email takes a
         mailto: link, like mailto:you@example.com.
       </p>
@@ -226,7 +349,7 @@ for (const link of s.social_links) {
       <div class="field">
         <label class="checkbox-field">
           <input id="contact_form_enabled" name="contact_form_enabled" type="checkbox" checked={s.contact_form_enabled} />
-          <svg class="box-draw" viewBox="0 0 28 28" aria-hidden="true"><path class="box" d="M5.4 3.8c5.8-.5 11.4-.4 17.2.2.5 5.6.4 11.2-.2 16.8-5.8.5-11.4.4-17.2-.2-.5-5.6-.4-11.2.2-16.8Z" /><path class="tick" pathLength="1" d="M8 14.6l4.4 4.4L20.4 9" /></svg>
+          <svg class="box-draw" viewBox="0 0 28 28" aria-hidden="true"><path class="box" d="M6 4h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" /><path class="tick" pathLength="1" d="M8 14.6l4.4 4.4L20.4 9" /></svg>
           <span>Contact form enabled</span>
         </label>
         <p class="hint">
@@ -325,7 +448,9 @@ for (const link of s.social_links) {
       avatar_image_key: initial.avatar_image_key ?? '',
       hero_image_key: initial.hero_image_key ?? '',
       now_image_key: initial.now_image_key ?? '',
+      logo_image_key: initial.logo_image_key ?? '',
     };
+    let logoPreset: string = initial.logo_preset ?? 'initial-square';
 
     // Social link rows.
     const rowsEl = document.querySelector<HTMLElement>('[data-social-rows]')!;
@@ -368,6 +493,7 @@ for (const link of s.social_links) {
           const result = await apiUpload<{ key: string }>(file, 'site');
           imageKeys[name] = result.key;
           paint();
+          if (name === 'logo_image_key') renderLogoPreview();
           toast('Image uploaded. Save settings to keep it.');
         } catch (error) {
           showFormError(message, error);
@@ -395,8 +521,59 @@ for (const link of s.social_links) {
       fieldEl.querySelector('[data-image-remove]')?.addEventListener('click', () => {
         imageKeys[name] = '';
         paint();
+        if (name === 'logo_image_key') renderLogoPreview();
       });
     });
+
+
+    // Logo picker: preset choice plus a live navbar preview.
+    const logoPreview = document.querySelector<HTMLElement>('[data-logo-preview]')!;
+    const logoPreviewDark = document.querySelector<HTMLElement>('[data-logo-preview-dark]')!;
+    function logoLockupHtml(inverse: boolean) {
+      const name =
+        form.querySelector<HTMLInputElement>('[name="display_name"]')?.value.trim() ||
+        'Your Name';
+      const custom =
+        form.querySelector<HTMLInputElement>('[name="logo_text"]')?.value.trim() ?? '';
+      const markText = escapeHtml((custom || name.charAt(0) || 'Y').slice(0, 3));
+      const size = 30;
+      let mark = '';
+      if (logoPreset === 'upload' && imageKeys.logo_image_key) {
+        const src = `/media/${imageKeys.logo_image_key.split('/').map(encodeURIComponent).join('/')}`;
+        mark = `<img class="logo-img" src="${escapeHtml(src)}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px" />`;
+      } else if (logoPreset === 'wordmark') {
+        return `<span class="logo-lockup ${inverse ? 'logo-inverse' : ''}"><span class="logo-wordmark">${escapeHtml(custom || name)}<i>.</i></span></span>`;
+      } else if (logoPreset === 'asterisk') {
+        mark = `<span class="logo-mark logo-mark-asterisk" style="width:${size}px;height:${size}px"><svg viewBox="0 0 64 64" fill="none"><g stroke="currentColor" stroke-width="8" stroke-linecap="round"><path d="M32 12v40"/><path d="M14.7 22l34.6 20"/><path d="M49.3 22L14.7 42"/></g><circle class="logo-asterisk-dot" cx="32" cy="32" r="5"/></svg></span>`;
+      } else {
+        const circle = logoPreset === 'initial-circle' ? ' logo-mark-circle' : '';
+        const fontSize = Math.round(size * (markText.length > 1 ? 0.42 : 0.58));
+        mark = `<span class="logo-mark${circle}" style="width:${size}px;height:${size}px;font-size:${fontSize}px">${markText}</span>`;
+      }
+      return `<span class="logo-lockup ${inverse ? 'logo-inverse' : ''}">${mark}<span class="logo-name">${escapeHtml(name)}</span></span>`;
+    }
+    function renderLogoPreview() {
+      logoPreview.innerHTML = logoLockupHtml(false);
+      logoPreviewDark.innerHTML = logoLockupHtml(true);
+    }
+    document.querySelectorAll<HTMLElement>('[data-logo-option]').forEach((option) => {
+      option.addEventListener('click', () => {
+        logoPreset = option.dataset.logoOption ?? 'initial-square';
+        document.querySelectorAll('[data-logo-option]').forEach((other) => {
+          other.setAttribute('aria-checked', other === option ? 'true' : 'false');
+        });
+        if (logoPreset === 'upload' && !imageKeys.logo_image_key) {
+          toast('Upload a logo image below, then save settings.');
+        }
+        renderLogoPreview();
+      });
+    });
+    for (const fieldName of ['display_name', 'logo_text']) {
+      form
+        .querySelector<HTMLInputElement>(`[name="${fieldName}"]`)
+        ?.addEventListener('input', renderLogoPreview);
+    }
+    renderLogoPreview();
 
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
@@ -443,6 +620,17 @@ for (const link of s.social_links) {
             hero_image_alt: value('hero_image_alt'),
             now_image_key: imageKeys.now_image_key,
             now_image_alt: value('now_image_alt'),
+            logo_preset: logoPreset,
+            logo_image_key: imageKeys.logo_image_key,
+            logo_text: value('logo_text'),
+            aside_home: value('aside_home'),
+            aside_now: value('aside_now'),
+            aside_life: value('aside_life'),
+            aside_books: value('aside_books'),
+            aside_sketch: value('aside_sketch'),
+            aside_milestones: value('aside_milestones'),
+            aside_stats: value('aside_stats'),
+            aside_contact: value('aside_contact'),
             contact_intro: value('contact_intro'),
             contact_email: value('contact_email'),
             contact_form_enabled:

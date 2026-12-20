@@ -20,6 +20,8 @@ const [settings, auth, drawings] = await Promise.all([
     <SectionHead
       icon="pencil"
       title="Sketchbook"
+      chapter="04"
+      aside={settings.aside_sketch}
       lede="Drawings taped up as they come. Click one to see it large."
       demo={hasDemo(drawings)}
       loggedIn={auth.authenticated}

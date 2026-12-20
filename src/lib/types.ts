@@ -70,6 +70,14 @@ export interface SocialLink {
 
 export type ContactStatus = 'unread' | 'read' | 'archived';
 
+/** Logo choices in dashboard Settings. Upload uses logo_image_key. */
+export type LogoPreset =
+  | 'initial-square'
+  | 'initial-circle'
+  | 'asterisk'
+  | 'wordmark'
+  | 'upload';
+
 /** A message from the public contact form, read in the dashboard inbox. */
 export interface ContactMessage {
   id: string;
@@ -114,6 +122,24 @@ export interface SiteSettings {
   /** Optional photo for the Now page, shown as a taped print. */
   now_image_key: string;
   now_image_alt: string;
+  /** Generic preset, custom text mark, or an uploaded image. */
+  logo_preset: LogoPreset;
+  /** Uploaded logo in R2, used when logo_preset is 'upload'. */
+  logo_image_key: string;
+  /**
+   * Custom letter or short text for the mark. Empty means the first
+   * letter of display_name (or the full name for the wordmark).
+   */
+  logo_text: string;
+  /** Italic annotation asides, one per section, editable in Settings. */
+  aside_home: string;
+  aside_now: string;
+  aside_life: string;
+  aside_books: string;
+  aside_sketch: string;
+  aside_milestones: string;
+  aside_stats: string;
+  aside_contact: string;
   /** True while untouched demo settings are in place. */
   demo_mode: boolean;
 }

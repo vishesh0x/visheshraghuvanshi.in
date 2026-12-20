@@ -217,8 +217,8 @@ export const BOOK_STATUS_LABELS: Record<Book['status'], string> = {
   want: 'Want to read',
 };
 
-/** Cloth colours for generated book covers, from the design brief. */
-const CLOTH = ['#7A3B2E', '#4C5E1F', '#8A5A0E', '#44546A', '#6B4E71', '#2F5D5A'];
+/** Flat colour blocks for generated book covers, flagship palette. */
+const CLOTH = ['#2440D8', '#D64515', '#171512', '#6B4E71', '#F2B705', '#E86A92'];
 
 export function clothColour(title: string): string {
   let hash = 0;
@@ -366,4 +366,11 @@ export async function getAdminShell(request: Request): Promise<AdminShell> {
     security: overview?.security ?? null,
     redirect: null,
   };
+}
+
+/** Readable text colour on a generated cover colour block. */
+export function clothTextColour(background: string): string {
+  return background === '#F2B705' || background === '#E86A92'
+    ? '#171512'
+    : '#FFF6EC';
 }
