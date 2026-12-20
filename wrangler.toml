@@ -62,10 +62,12 @@ database_name = "visheshraghuvanshi-in"
 migrations_dir = "migrations"
 
 # R2 bucket (uploaded images: drawings, book covers, proof photos).
-# No bucket_name on purpose: auto-provisioning only triggers when
-# the name is omitted, so the first deploy creates the bucket and
-# binds it as MEDIA. Naming a bucket that does not exist yet makes
-# the deploy fail. Check the created bucket name in the dashboard
-# under the Worker bindings after the first deploy.
+# bucket_name is set because the bucket already exists: an earlier
+# deploy auto-created it, then failed before binding, and Wrangler
+# refuses to auto-provision over an existing bucket. Forking?
+# Either create a bucket with this name first, or remove
+# bucket_name for your first deploy so Wrangler creates and binds
+# one, then set bucket_name to the created name.
 [[r2_buckets]]
 binding = "MEDIA"
+bucket_name = "visheshraghuvanshi-in-media"
