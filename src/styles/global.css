@@ -1134,11 +1134,17 @@ input:disabled, select:disabled, textarea:disabled {
 .admin-sidebar-foot .meta { color: var(--sidebar-muted); word-break: break-all; padding: 0 var(--space-6); }
 .admin-topbar { display: none; }
 .admin-main { padding: var(--space-10) var(--space-12) var(--space-18); max-width: var(--container); width: 100%; min-width: 0; margin: 0 auto; }
-.admin-head { margin-bottom: var(--space-8); border-bottom: var(--rule-heavy) solid var(--ink); padding-bottom: var(--space-6); }
+.admin-head { margin-bottom: var(--space-8); }
+.admin-shell .contents a { grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3fr); padding: var(--space-4) var(--space-2); }
+.admin-row-title { display: flex; align-items: center; gap: var(--space-3); font-size: 28px; }
+.admin-row-title .icon { color: var(--ink3); }
+.admin-shell .contents-desc { font-size: 15px; }
+.admin-shell .contents-count { font-size: 14px; color: var(--ink2); }
 .admin-head h1 { font-size: clamp(2.75rem, 5vw, 4.25rem); }
 .admin-head .lede { margin-top: var(--space-3); font-size: 16px; line-height: 1.5; color: var(--ink2); max-width: 65ch; }
 .admin-section { margin-bottom: var(--space-12); }
-.admin-section > h2 { font-size: 32px; margin-bottom: var(--space-4); }
+.admin-section > h2 { display: flex; align-items: center; gap: var(--space-3); font-size: 32px; margin-bottom: var(--space-4); }
+.admin-section > h2 .icon { color: var(--ink3); }
 .demo-bar {
   display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
   background: var(--sample-soft); border: 1px solid var(--sample);

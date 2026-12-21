@@ -63,13 +63,14 @@ const rows = [
     <h2 id="counts-heading"><Icon name="notebook" size={22} /> Site sections</h2>
     <ol class="contents">
       {
-        rows.map((row, index) => (
-          <li class="rise" style={`--d:${index * 40}ms`}>
+        rows.map((row) => (
+          <li>
             <a href={row.href}>
-              <Icon name={row.icon} size={23} />
-              <span class="contents-title" style="font-size:1.25rem">{row.title}</span>
+              <span class="contents-title admin-row-title">
+                <Icon name={row.icon} size={22} />
+                <span class="contents-title-text">{row.title}</span>
+              </span>
               <span class="contents-desc">{row.desc}</span>
-              <span class="leader" aria-hidden="true" />
               <span class="contents-count">{row.count}</span>
             </a>
           </li>
