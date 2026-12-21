@@ -41,6 +41,9 @@ const description = book
   auth={auth}
   active="books"
   ogImage={coverUrl}
+  ogImageAlt={book ? `Cover of ${book.title}` : undefined}
+  ogType="article"
+  noindex={!book}
 >
   <div class="container">
     {
@@ -52,6 +55,8 @@ const description = book
           aside="see the other books"
           actionHref="/bookshelf"
           actionLabel="Go to the bookshelf"
+          actionIcon="arrow-left"
+          level={1}
         />
       ) : (
         <article>

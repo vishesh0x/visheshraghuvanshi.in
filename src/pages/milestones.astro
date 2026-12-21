@@ -38,7 +38,7 @@ const rows = milestones.map((milestone) => {
 });
 ---
 
-<Base title="Milestones" description="Important dates in order. The newest date is first." settings={settings} auth={auth} active="milestones">
+<Base title="Milestones" description={`Important dates in the life of ${settings.display_name}. The newest date is first.`} settings={settings} auth={auth} active="milestones">
   <div class="container">
     <SectionHead
       icon="path"
@@ -65,7 +65,7 @@ const rows = milestones.map((milestone) => {
             const photo = img(milestone.image_key, 840, Astro.request);
             return (
               <>
-                {showYear && <div class="year-marker" aria-hidden="true">{year}</div>}
+                {showYear && <h2 class="year-marker">{year}</h2>}
                 <article class="milestone rise" style={`--d:${Math.min(index, 6) * 40}ms`}>
                   <span class="milestone-node">
                     <Icon name={iconFor(milestone.category)} size={24} class="draw-in" />

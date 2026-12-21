@@ -50,10 +50,11 @@ describe('unused media clean-up', () => {
     }
     const result = await call(env, '/admin/media/unused', {}, session);
     expect(result.status).toBe(200);
-    const keys = result.json.report.unused.map((file: { key: string }) => file.key);
+    const json = result.json as any;
+    const keys = json.report.unused.map((file: { key: string }) => file.key);
     expect(keys).toContain('drawings/2026/01/old-unused.png');
     expect(keys).not.toContain('drawings/2026/01/new-upload.png');
-    expect(result.json.report.recent_files).toBeGreaterThanOrEqual(1);
+    expect(json.report.recent_files).toBeGreaterThanOrEqual(1);
     for (const key of keys) {
       expect(key.startsWith('demo/now-desk')).toBe(false);
     }
@@ -85,8 +86,9 @@ describe('unused media clean-up', () => {
       session,
     );
     expect(result.status).toBe(200);
-    expect(result.json.deleted).toBe(1);
-    expect(result.json.kept).toBe(1);
+    const json = result.json as any;
+    expect(json.deleted).toBe(1);
+    expect(json.kept).toBe(1);
     expect(await env.MEDIA.head('misc/2026/01/unused.png')).toBeNull();
     expect(await env.MEDIA.head('site/2026/01/hero.png')).not.toBeNull();
   });

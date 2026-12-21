@@ -52,7 +52,7 @@ const shelves = [
 ].filter((shelf) => shelf.items.length > 0);
 ---
 
-<Base title="Bookshelf" description="Books in progress, finished books, and books to read, with ratings and notes." settings={settings} auth={auth} active="books">
+<Base title="Bookshelf" description={`The bookshelf of ${settings.display_name}: books in progress, finished books and books to read, with ratings and notes.`} settings={settings} auth={auth} active="books">
   <div class="container">
     <SectionHead
       icon="book"

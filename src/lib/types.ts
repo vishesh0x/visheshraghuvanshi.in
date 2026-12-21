@@ -143,6 +143,8 @@ export interface SiteSettings {
   logo_preset: LogoPreset;
   /** The uploaded logo image in R2. The site uses the image for the 'upload' preset. */
   logo_image_key: string;
+  /** A 1200 x 630 PNG for link previews. The Settings page makes it. */
+  share_image_key: string;
   /**
    * Custom letter or short text for the logo.
    * An empty value uses the first letter of display_name.

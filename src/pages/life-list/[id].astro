@@ -51,6 +51,9 @@ const description = item
   auth={auth}
   active="life"
   ogImage={coverUrl ?? proofUrl}
+  ogImageAlt={item ? `Image for ${item.title}` : undefined}
+  ogType="article"
+  noindex={!item}
 >
   <div class="container">
     {
@@ -62,6 +65,8 @@ const description = item
           aside="use a different link"
           actionHref="/life-list"
           actionLabel="Go to the life list"
+          actionIcon="arrow-left"
+          level={1}
         />
       ) : (
         <article>

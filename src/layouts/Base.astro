@@ -4,6 +4,8 @@ import Icon from '../components/Icon.astro';
 import Logo from '../components/Logo.astro';
 import SocialLinks from '../components/SocialLinks.astro';
 import { logoFaviconHref, logoOgImage } from '../lib/logo';
+import { mediaUrl } from '../lib/images';
+import { seoDescription, seoTitle } from '../lib/seo';
 import { visibleSocialLinks } from '../lib/socials';
 import type { AuthStatus } from '../lib/site';
 import type { SiteSettings } from '../lib/types';
@@ -16,12 +18,40 @@ interface Props {
   active?: string;
   /** An absolute or root-relative image URL for link previews. */
   ogImage?: string | null;
+  /** The text that describes ogImage. */
+  ogImageAlt?: string;
+  /** Search engines do not list the page. */
+  noindex?: boolean;
+  /** The Open Graph type. An entry page uses article. */
+  ogType?: 'website' | 'article' | 'profile';
+  /** Structured data for search engines, as JSON-LD. */
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
 }
-const { title, description, settings, auth, active = '', ogImage } = Astro.props;
+const {
+  title,
+  description,
+  settings,
+  auth,
+  active = '',
+  ogImage,
+  ogImageAlt,
+  noindex = false,
+  ogType = 'website',
+  jsonLd,
+} = Astro.props;
 const year = new Date().getFullYear();
-const pageTitle =
-  title === settings.site_title ? title : `${title} · ${settings.site_title}`;
-const effectiveOgImage = ogImage ?? logoOgImage(settings);
+const brand = settings.display_name.trim() || settings.site_title;
+const pageTitle = seoTitle(title, settings);
+const metaDescription = seoDescription(description || settings.tagline || settings.bio);
+// The canonical address uses the production domain and has no query.
+const siteOrigin = Astro.site ?? new URL(Astro.url.origin);
+const canonical = new URL(Astro.url.pathname, siteOrigin).href;
+const shareImage = settings.share_image_key ? mediaUrl(settings.share_image_key) : null;
+const effectiveOgImage = ogImage ?? shareImage ?? logoOgImage(settings);
+const ogImageUrl = new URL(effectiveOgImage, siteOrigin).href;
+const ogImageIsShare = !ogImage && Boolean(shareImage);
+const ogAlt = ogImageAlt ?? (ogImage ? title : `${brand}: ${settings.tagline || settings.site_title}`);
+const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : '';
 
 const NAV = [
   { key: 'now', href: '/now', label: 'Now', countKey: 'now', inBar: true },
@@ -58,18 +88,27 @@ const wordmarkLength = Math.max(wordmark.length, 4);
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
-    {description && <meta name="description" content={description} />}
-    <link rel="canonical" href={Astro.url.href} />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content={settings.site_title} />
+    {metaDescription && <meta name="description" content={metaDescription} />}
+    <meta name="author" content={brand} />
+    {noindex ? <meta name="robots" content="noindex, follow" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content={ogType} />
+    <meta property="og:site_name" content={brand} />
+    <meta property="og:locale" content="en_US" />
     <meta property="og:title" content={pageTitle} />
-    {description && <meta property="og:description" content={description} />}
-    <meta property="og:url" content={Astro.url.href} />
-    <meta
-      property="og:image"
-      content={new URL(effectiveOgImage, Astro.url).href}
-    />
+    {metaDescription && <meta property="og:description" content={metaDescription} />}
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImageUrl} />
+    {ogImageIsShare && <meta property="og:image:type" content="image/png" />}
+    {ogImageIsShare && <meta property="og:image:width" content="1200" />}
+    {ogImageIsShare && <meta property="og:image:height" content="630" />}
+    <meta property="og:image:alt" content={ogAlt} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={pageTitle} />
+    {metaDescription && <meta name="twitter:description" content={metaDescription} />}
+    <meta name="twitter:image" content={ogImageUrl} />
+    <meta name="twitter:image:alt" content={ogAlt} />
+    <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
+    {jsonLdText && <script type="application/ld+json" is:inline set:html={jsonLdText} />}
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F6F1" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14141A" />
     <link rel="icon" href={logoFaviconHref(settings)} />

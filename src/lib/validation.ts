@@ -373,6 +373,7 @@ export const SETTING_FIELDS = [
   'now_image_alt',
   'logo_preset',
   'logo_image_key',
+  'share_image_key',
   'logo_text',
   'aside_home',
   'aside_now',

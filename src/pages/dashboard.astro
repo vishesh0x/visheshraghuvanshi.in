@@ -42,7 +42,7 @@ const rows = [
 ];
 ---
 
-<Base title="Stats" description="Counts for books, dreams, drawings, and milestones." settings={settings} auth={auth} active="stats">
+<Base title="Stats" description={`Counts for the books, dreams, drawings and milestones of ${settings.display_name}.`} settings={settings} auth={auth} active="stats">
   <div class="container">
     <SectionHead
       icon="chart"

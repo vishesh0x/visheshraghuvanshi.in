@@ -389,7 +389,7 @@ a:hover > .icon-arrow-left, a:hover > .icon-chevron-left, button:hover > .icon-c
 .menu-bars { position: relative; display: block; width: 22px; height: 14px; }
 .menu-bars > span {
   position: absolute; left: 0; width: 100%; height: 2px; background: currentColor;
-  transition: transform var(--dur-mid) var(--ease-out), top var(--dur-mid) var(--ease-out);
+  transition: transform var(--dur-mid) var(--ease-out);
 }
 .menu-bars > span:first-child { top: 2px; }
 .menu-bars > span:last-child { top: 10px; }
@@ -540,7 +540,7 @@ input:disabled, select:disabled, textarea:disabled {
 }
 .empty-state { text-align: left; padding: var(--space-12) 0; max-width: 560px; }
 .empty-state > .icon { color: var(--ink3); margin-bottom: var(--space-5); width: 40px; height: 40px; }
-.empty-state h2 { margin-bottom: var(--space-3); font-size: clamp(2rem, 4vw, 3rem); }
+.empty-state :is(h1, h2) { margin-bottom: var(--space-3); font-size: clamp(2rem, 4vw, 3rem); }
 .empty-state p { color: var(--ink2); margin-bottom: var(--space-3); }
 .empty-state .btn { margin-top: var(--space-4); }
 .empty-filter { padding: var(--space-10) 0; font-family: var(--font-display); font-weight: var(--display-weight); font-size: 1.75rem; color: var(--ink); }
@@ -877,7 +877,7 @@ input:disabled, select:disabled, textarea:disabled {
 .timeline { border-top: 0; }
 .year-marker {
   font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(40px, 5vw, 64px);
-  line-height: 1; padding: var(--space-10) 0 var(--space-3); color: var(--ink);
+  line-height: 1; padding: var(--space-10) 0 var(--space-3); margin: 0; color: var(--ink);
   border-bottom: var(--rule-heavy) solid var(--ink);
 }
 .milestone {
@@ -1231,6 +1231,9 @@ input:disabled, select:disabled, textarea:disabled {
   background: var(--paper); padding: var(--space-3) var(--space-5); margin-bottom: var(--space-6);
 }
 .logo-preview-bar .mono { color: var(--ink3); margin-left: auto; }
+.share-preview { display: grid; gap: var(--space-2); max-width: 600px; }
+.share-preview img { width: 100%; height: auto; aspect-ratio: 1200 / 630; border: 1px solid var(--line2); }
+.share-preview img[hidden] { display: none; }
 .logo-preview-dark {
   display: inline-flex; align-items: center; gap: var(--space-4);
   background: var(--sidebar-bg); color: var(--sidebar-text); padding: var(--space-4) var(--space-5);

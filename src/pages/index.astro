@@ -11,6 +11,8 @@ import {
   img,
   nowEntries,
 } from '../lib/site';
+import { mediaUrl } from '../lib/images';
+import { visibleSocialLinks } from '../lib/socials';
 
 export const prerender = false;
 
@@ -49,6 +51,39 @@ const firstName = nameParts[0] || settings.display_name;
 const restName = nameParts.slice(1).join(' ');
 
 const heroSuffix = (settings.hero_suffix ?? '').trim();
+
+// Structured data: search engines read the name, the profiles and the site.
+const origin = (Astro.site ?? Astro.url).origin;
+const personName = settings.display_name.trim() || settings.site_title;
+const personImageKey = settings.avatar_image_key || settings.hero_image_key;
+const personImage = personImageKey ? mediaUrl(personImageKey) : null;
+const sameAs = visibleSocialLinks(settings.social_links)
+  .map((link) => link.url.trim())
+  .filter((link) => /^https:\/\//i.test(link));
+const jsonLd = [
+  {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': `${origin}/#website`,
+    url: `${origin}/`,
+    name: settings.site_title || personName,
+    description: settings.tagline || undefined,
+    inLanguage: 'en',
+    publisher: { '@id': `${origin}/#person` },
+  },
+  {
+    '@context': 'https://schema.org',
+    '@type': 'Person',
+    '@id': `${origin}/#person`,
+    name: personName,
+    url: `${origin}/`,
+    description: settings.bio || settings.tagline || undefined,
+    image: personImage ? new URL(personImage, origin).href : undefined,
+    homeLocation: settings.location ? { '@type': 'Place', name: settings.location } : undefined,
+    sameAs: sameAs.length ? sameAs : undefined,
+  },
+];
+const homeDescription = [settings.tagline, settings.bio].filter(Boolean).join(' ');
 const contents = [
   { href: '/now', icon: 'sun', title: 'Now', desc: 'Current reading, drawing, and learning.', count: `${now.length}`, countLabel: now.length === 1 ? 'entry' : 'entries', note: settings.aside_now },
   { href: '/life-list', icon: 'flag', title: 'Life list', desc: 'Dreams for a lifetime, with small steps.', count: `${stats.dreams_done} of ${stats.dreams_total}`, countLabel: stats.dreams_total === 1 ? 'dream done' : 'dreams done', note: settings.aside_life },
@@ -59,7 +94,7 @@ const contents = [
 ];
 ---
 
-<Base title={settings.site_title} description={settings.tagline || settings.bio} settings={settings} auth={auth}>
+<Base title={settings.site_title} description={homeDescription} settings={settings} auth={auth} ogType="profile" jsonLd={jsonLd}>
   <div class="container">
     <section class="hero">
       <div class="hero-grid">

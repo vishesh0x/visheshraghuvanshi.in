@@ -33,7 +33,10 @@ export const onRequest = defineMiddleware(async (context, next) => {
     (prefix) => path === prefix || path.startsWith(`${prefix}/`),
   );
   if (noStore) {
-    return withSecurityHeaders(response, context.request.url, 'no-store');
+    const privatePage = withSecurityHeaders(response, context.request.url, 'no-store');
+    // Search engines do not list the dashboard and the login pages.
+    privatePage.headers.set('x-robots-tag', 'noindex, nofollow');
+    return privatePage;
   }
   const page = withSecurityHeaders(response, context.request.url);
   if (cacheable && page.status === 200) {

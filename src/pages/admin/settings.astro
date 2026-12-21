@@ -4,6 +4,7 @@ import Icon from '../../components/Icon.astro';
 import Logo from '../../components/Logo.astro';
 import { LOGO_PRESETS, LOGO_PRESET_LABELS } from '../../lib/logo';
 import { getAdminShell, img } from '../../lib/site';
+import { mediaUrl } from '../../lib/images';
 import { SOCIAL_PLATFORMS, inferSocialKind } from '../../lib/socials';
 
 export const prerender = false;
@@ -14,6 +15,7 @@ const avatarUrl = img(s.avatar_image_key, 320, Astro.request);
 const heroUrl = img(s.hero_image_key, 720, Astro.request);
 const nowUrl = img(s.now_image_key, 720, Astro.request);
 const logoUrl = img(s.logo_image_key, 320, Astro.request);
+const shareUrl = s.share_image_key ? mediaUrl(s.share_image_key) : null;
 const turnstile = shell.turnstile;
 // Each known platform has 1 fixed row.
 // Other saved links go in custom rows.
@@ -154,13 +156,21 @@ for (const link of s.social_links) {
               <button class="btn btn-text" type="button" data-image-remove><Icon name="trash" size={17} /> Remove</button>
             </span>
           </div>
-          <p class="hint">Select “Uploaded image” to use this image. The browser tab and social preview also use the image.</p>
+          <p class="hint">Select “Uploaded image” to use this image. The browser tab also uses the image.</p>
         </div>
       </div>
       <div class="logo-preview-bar" aria-label="Logo preview">
         <span data-logo-preview></span>
         <span class="logo-preview-dark" data-logo-preview-dark></span>
         <span class="mono">Live preview</span>
+      </div>
+      <div class="share-preview">
+        <p class="field-label">Link preview image</p>
+        <img data-share-preview src={shareUrl ?? undefined} alt="The link preview image" width="600" height="315" hidden={!shareUrl} />
+        <p class="hint" data-share-note>
+          Social apps and chat apps show this image for a link to the site.
+          The site makes a new image each time you save the settings.
+        </p>
       </div>
     </section>
 
@@ -461,6 +471,7 @@ for (const link of s.social_links) {
       toast,
     } from '../../scripts/api';
     import { icon } from '../../scripts/icons';
+    import { refreshShareImage } from '../../scripts/share-image';
 
     const initial = (window as any).__initialSettings;
     const form = document.querySelector<HTMLFormElement>('[data-settings-form]')!;
@@ -474,6 +485,20 @@ for (const link of s.social_links) {
       logo_image_key: initial.logo_image_key ?? '',
     };
     let logoPreset: string = initial.logo_preset ?? 'initial-square';
+
+    // The link preview image. The site makes a new one after each save,
+    // and once on this page if the site has none.
+    const sharePreview = document.querySelector<HTMLImageElement>('[data-share-preview]');
+    async function updateShareImage(settings: any) {
+      const key = await refreshShareImage({ ...settings, share_image_key: initial.share_image_key ?? '' });
+      if (!key) return;
+      initial.share_image_key = key;
+      if (sharePreview) {
+        sharePreview.src = `/media/${key.split('/').map(encodeURIComponent).join('/')}`;
+        sharePreview.hidden = false;
+      }
+    }
+    if (!initial.share_image_key) void updateShareImage(initial);
 
     // Custom social link rows.
     const rowsEl = document.querySelector<HTMLElement>('[data-social-rows]')!;
@@ -673,7 +698,7 @@ for (const link of s.social_links) {
           : 'Saved.';
         initial.demo_mode = false;
         toast('The settings are saved.');
-        void result;
+        void updateShareImage((result as any).settings ?? initial);
       } catch (error) {
         setSaving(saveButton, false);
         applyValidationErrors(form, error);
