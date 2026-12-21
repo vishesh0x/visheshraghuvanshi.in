@@ -1236,7 +1236,15 @@ input:disabled, select:disabled, textarea:disabled {
 .item-sub { display: block; color: var(--ink3); font-size: 13px; }
 .item-sub-part + .item-sub-part::before { content: "·"; margin: 0 var(--space-2); color: var(--line2); }
 .row-actions { display: flex; gap: 2px; margin-left: auto; }
-.editor-form-panel { border-top: 1px solid var(--ink); padding-top: var(--space-6); }
+.editor-form-panel { border-top: 1px solid var(--ink); padding-top: var(--space-6); margin-top: var(--space-10); }
+.editor-count { margin-bottom: var(--space-3); }
+/* On a wide screen the list and the form are side by side. */
+@media (min-width: 1280px) {
+  .editor-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: var(--space-10); align-items: start; }
+  .editor-layout .item-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .editor-form-panel { margin-top: 0; position: sticky; top: var(--space-6); max-height: calc(100vh - var(--space-12)); overflow-y: auto; padding-right: var(--space-2); }
+  .editor-form-panel .field-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
 .editor-form-panel h2 { display: flex; align-items: center; gap: var(--space-3); font-size: 32px; margin-bottom: var(--space-2); }
 .settings-group { border-top: 1px solid var(--ink); padding: var(--space-6) 0 var(--space-3); margin-bottom: var(--space-8); }
 .settings-group > h2 { display: flex; align-items: center; gap: var(--space-3); font-size: 32px; margin-bottom: var(--space-2); }
@@ -1462,7 +1470,9 @@ input:disabled, select:disabled, textarea:disabled {
   }
   .admin-topbar-row { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-4); }
   .admin-tabs {
-    display: flex; overflow-x: auto; padding: 0 var(--space-2) var(--space-2); gap: 2px;
+    display: flex; overflow-x: auto; padding: 0 var(--space-8) var(--space-2) var(--space-2); gap: 2px;
+    /* A fade on the right edge shows that more tabs are to the right. */
+    mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
     scrollbar-width: none;
   }
   .admin-tabs::-webkit-scrollbar { display: none; }

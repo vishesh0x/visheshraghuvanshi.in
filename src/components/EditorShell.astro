@@ -43,11 +43,14 @@ const underline =
     </div>
   </div>
 
-  <p class="meta" data-list-count style="margin-bottom:12px"></p>
+  <div class="editor-layout">
+  <div class="editor-list-col">
+  <p class="meta editor-count" data-list-count></p>
   <ul class="item-list" data-item-list></ul>
   <div class="empty-state" data-list-empty hidden></div>
+  </div>
 
-  <section class="editor-form-panel" data-form-panel style="margin-top:40px" aria-labelledby="editor-form-title">
+  <section class="editor-form-panel" data-form-panel aria-labelledby="editor-form-title">
     <h2 id="editor-form-title" data-form-title>
       <Icon name={icon} size={22} /> Edit {singular}
     </h2>
@@ -67,4 +70,5 @@ const underline =
       </div>
     </form>
   </section>
+  </div>
 </div>
