@@ -716,6 +716,11 @@ input:disabled, select:disabled, textarea:disabled {
   border-bottom: 1px solid var(--line);
 }
 .filter-tabs::-webkit-scrollbar { display: none; }
+/* On a phone the tabs wrap. Each filter is then visible with no side scroll. */
+@media (max-width: 640px) {
+  .filter-tabs { flex-wrap: wrap; overflow: visible; gap: 0; }
+  .filter-tab { padding: var(--space-2); }
+}
 .filter-tab {
   position: relative; display: inline-flex; align-items: center; gap: var(--space-2);
   background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px;
@@ -754,8 +759,9 @@ input:disabled, select:disabled, textarea:disabled {
   font-family: var(--font-display); font-weight: var(--display-weight);
   font-size: clamp(26px, 2.8vw, 34px); line-height: 1; letter-spacing: var(--tracking-display); color: var(--ink);
 }
-.life-item.done .life-title { color: var(--ink3); text-decoration: line-through; text-decoration-thickness: 2px; }
-.life-item.done .life-title a { text-decoration-line: line-through; text-decoration-color: var(--ink3); }
+.life-item.done .life-title { color: var(--ink3); }
+/* Only the title is struck through. The Demo chip stays plain. */
+.life-item.done .life-title a { text-decoration: line-through 2px var(--ink3); }
 .life-title .strike { display: none; }
 .life-meta { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-3); }
 .done-date { color: var(--accent-text); font-family: var(--font-text); font-size: 14px; font-weight: var(--weight-strong); }
@@ -778,6 +784,7 @@ input:disabled, select:disabled, textarea:disabled {
 .ladder li.rung-done { color: var(--ink3); text-decoration: line-through; }
 .ladder li.rung-done::before { background: var(--accent); border-color: var(--accent); }
 .ladder li.rung-next { color: var(--ink); font-weight: var(--weight-strong); }
+.ladder li .chip { margin-left: var(--space-2); vertical-align: 1px; }
 .ladder li.rung-next::before { border-color: var(--ink); background: var(--ink); }
 .life-proof { display: flex; gap: var(--space-5); align-items: flex-start; margin-top: var(--space-4); flex-wrap: wrap; }
 .life-proof img { max-width: 220px; }
@@ -965,7 +972,13 @@ input:disabled, select:disabled, textarea:disabled {
 }
 .social-list a:hover { color: var(--ink); background: var(--paper2); }
 .social-list .icon { color: var(--ink3); }
-.social-list-url { color: var(--ink3); font-size: 13px; font-weight: var(--weight-text); margin-left: auto; }
+.social-list-url {
+  color: var(--ink3); font-size: 13px; font-weight: var(--weight-text); margin-left: auto;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.social-list-label { white-space: nowrap; }
+.social-list .leader { min-width: 12px; margin: 0; }
+.social-list .icon { flex: none; }
 .social-link { font-family: var(--font-text); font-weight: var(--weight-medium); }
 .contact-privacy, .contact-off-note { font-family: var(--font-text); color: var(--ink3); font-size: 14px; margin-top: var(--space-4); }
 .contact-privacy .icon { margin-right: var(--space-1); vertical-align: -3px; }

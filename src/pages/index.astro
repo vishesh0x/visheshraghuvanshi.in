@@ -9,6 +9,7 @@ import {
   getHome,
   hasDemo,
   img,
+  lifeInWeeks,
   nowEntries,
 } from '../lib/site';
 import { mediaUrl } from '../lib/images';
@@ -51,6 +52,7 @@ const firstName = nameParts[0] || settings.display_name;
 const restName = nameParts.slice(1).join(' ');
 
 const heroSuffix = (settings.hero_suffix ?? '').trim();
+const weeks = lifeInWeeks(settings.birthdate ?? '');
 
 // Structured data: search engines read the name, the profiles and the site.
 const origin = (Astro.site ?? Astro.url).origin;
@@ -90,7 +92,7 @@ const contents = [
   { href: '/bookshelf', icon: 'book', title: 'Bookshelf', desc: 'Read books and books to read.', count: `${stats.books_finished_this_year}`, countLabel: stats.books_finished_this_year === 1 ? 'book read this year' : 'books read this year', note: settings.aside_books },
   { href: '/sketchbook', icon: 'pencil', title: 'Sketchbook', desc: 'Drawings with dates.', count: `${stats.drawings_count}`, countLabel: stats.drawings_count === 1 ? 'drawing' : 'drawings', note: settings.aside_sketch },
   { href: '/milestones', icon: 'path', title: 'Milestones', desc: 'Important events.', count: `${stats.milestones_count}`, countLabel: stats.milestones_count === 1 ? 'event' : 'events', note: settings.aside_milestones },
-  { href: '/dashboard', icon: 'chart', title: 'Stats', desc: 'Counts and dates.', count: '1', countLabel: 'page of counts', note: settings.aside_stats },
+  { href: '/dashboard', icon: 'chart', title: 'Stats', desc: 'Counts and dates.', count: weeks ? weeks.livedWeeks.toLocaleString('en') : '', countLabel: weeks ? 'weeks lived' : '', note: settings.aside_stats },
 ];
 ---
 
@@ -174,7 +176,7 @@ const contents = [
                   </span>
                   <span class="contents-desc">{row.desc}</span>
                   <span class="contents-count">
-                    <b>{row.count}</b> <span>{row.countLabel}</span>
+                    {row.count && <b>{row.count}</b>} <span>{row.countLabel}</span>
                   </span>
                 </a>
               </li>
