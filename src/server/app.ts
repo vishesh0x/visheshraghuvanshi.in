@@ -71,6 +71,12 @@ import {
   markContactAttemptAccepted,
   markLoginAttemptSuccess,
 } from '../lib/ratelimit';
+import {
+  MAX_DELETE_KEYS,
+  isSafeMediaKey,
+  mediaReport,
+  referencedMediaKeys,
+} from '../lib/media-usage';
 import { ensureSchema, newId, nowIso } from '../lib/schema';
 import {
   formatSecret,
@@ -1546,12 +1552,67 @@ app.post('/admin/media/delete', async (c) => {
     return fail(c, 503, 'media_missing', 'The site is not ready. Try again later.');
   }
   const body = (await readJson(c)) as Record<string, unknown> | null;
-  const key = typeof body?.key === 'string' ? body.key : '';
-  if (!key || key.includes('..') || key.startsWith('/')) {
+  const key = body?.key;
+  if (!isSafeMediaKey(key)) {
     return fail(c, 400, 'bad_key', 'Send the image key for deletion.');
+  }
+  // A page still uses this image. A delete then breaks that page.
+  const used = await referencedMediaKeys(c.env.DB);
+  if (used.has(key)) {
+    return fail(
+      c,
+      409,
+      'media_in_use',
+      'A page uses this image. Remove the image from that page first.',
+    );
   }
   await c.env.MEDIA.delete(key);
   return c.json({ ok: true });
+});
+
+/** The route lists stored files and the files that no page uses. */
+app.get('/admin/media/unused', async (c) => {
+  if (!c.env.MEDIA) {
+    return fail(c, 503, 'media_missing', 'The site is not ready. Try again later.');
+  }
+  return c.json({ ok: true, report: await mediaReport(c.env.DB, c.env.MEDIA) });
+});
+
+/**
+ * The route deletes unused files. The server checks each key again.
+ * A key that a page uses, or a new upload, stays in storage.
+ */
+app.post('/admin/media/delete-unused', async (c) => {
+  if (!c.env.MEDIA) {
+    return fail(c, 503, 'media_missing', 'The site is not ready. Try again later.');
+  }
+  const body = (await readJson(c)) as Record<string, unknown> | null;
+  if (body?.confirm !== 'DELETE UNUSED') {
+    return fail(
+      c,
+      400,
+      'confirm_required',
+      'Send {"confirm": "DELETE UNUSED", "keys": [...]} to delete unused files.',
+    );
+  }
+  const requested = Array.isArray(body.keys) ? body.keys : null;
+  if (!requested || requested.length === 0 || requested.length > MAX_DELETE_KEYS) {
+    return fail(c, 400, 'bad_keys', `Send 1 to ${MAX_DELETE_KEYS} file keys.`);
+  }
+  if (!requested.every(isSafeMediaKey)) {
+    return fail(c, 400, 'bad_keys', 'A file key has an incorrect form.');
+  }
+  const report = await mediaReport(c.env.DB, c.env.MEDIA);
+  const unused = new Set(report.unused.map((file) => file.key));
+  const toDelete = [...new Set(requested as string[])].filter((key) => unused.has(key));
+  if (toDelete.length > 0) {
+    await c.env.MEDIA.delete(toDelete);
+  }
+  return c.json({
+    ok: true,
+    deleted: toDelete.length,
+    kept: requested.length - toDelete.length,
+  });
 });
 
 app.get('/admin/demo', async (c) => c.json({ demo: await demoCounts(c.env.DB) }));

@@ -51,6 +51,7 @@ export function fakeD1(): D1Database {
 interface StoredObject {
   bytes: Uint8Array;
   contentType: string;
+  uploaded: Date;
 }
 
 export function fakeR2(): R2Bucket & { store: Map<string, StoredObject> } {
@@ -71,6 +72,7 @@ export function fakeR2(): R2Bucket & { store: Map<string, StoredObject> } {
       store.set(key, {
         bytes,
         contentType: options?.httpMetadata?.contentType ?? 'application/octet-stream',
+        uploaded: new Date(),
       });
       return { key };
     },
@@ -85,8 +87,25 @@ export function fakeR2(): R2Bucket & { store: Map<string, StoredObject> } {
         },
       };
     },
-    async delete(key: string) {
-      store.delete(key);
+    async delete(key: string | string[]) {
+      for (const one of Array.isArray(key) ? key : [key]) store.delete(one);
+    },
+    async list(options: { cursor?: string; limit?: number } = {}) {
+      const keys = [...store.keys()].sort();
+      const start = options.cursor ? Number(options.cursor) : 0;
+      const limit = options.limit ?? 1000;
+      const slice = keys.slice(start, start + limit);
+      const end = start + slice.length;
+      return {
+        objects: slice.map((key) => ({
+          key,
+          size: store.get(key)!.bytes.length,
+          uploaded: store.get(key)!.uploaded,
+        })),
+        truncated: end < keys.length,
+        cursor: end < keys.length ? String(end) : undefined,
+        delimitedPrefixes: [],
+      };
     },
     async head(key: string) {
       return store.has(key) ? { key } : null;

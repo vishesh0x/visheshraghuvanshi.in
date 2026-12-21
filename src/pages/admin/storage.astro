@@ -1,0 +1,150 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { getAdminShell } from '../../lib/site';
+
+export const prerender = false;
+const shell = await getAdminShell(Astro.request);
+if (shell.redirect) return Astro.redirect(shell.redirect);
+---
+
+<AdminLayout
+  title="Storage"
+  lede="R2 keeps each image that you upload. An image stays in R2 after you replace or remove it on a page. Delete those unused images here."
+  active="storage"
+  shell={shell}
+>
+  <section class="settings-group" aria-labelledby="storage-heading">
+    <h2 id="storage-heading"><Icon name="database" size={24} /> Unused images</h2>
+    <p class="group-sub">
+      An unused image is an image that no page and no setting uses. The list
+      does not show uploads from the last hour, because a form can still use
+      them. The server checks each image again before the delete.
+    </p>
+    <div class="form-message" data-storage-error role="alert"></div>
+    <div data-storage>
+      <p class="loading-note"><Icon name="spinner" size={20} /> The system reads the storage.</p>
+    </div>
+  </section>
+
+  <script>
+    import {
+      api,
+      confirmAction,
+      escapeHtml,
+      showFormError,
+      toast,
+    } from '../../scripts/api';
+    import { icon } from '../../scripts/icons';
+
+    interface StoredFile { key: string; size: number; uploaded: string }
+    interface Report {
+      total_files: number;
+      total_bytes: number;
+      used_files: number;
+      recent_files: number;
+      unused: StoredFile[];
+      unused_bytes: number;
+      truncated: boolean;
+    }
+
+    const root = document.querySelector<HTMLElement>('[data-storage]')!;
+    const errorBox = document.querySelector<HTMLElement>('[data-storage-error]')!;
+
+    function size(bytes: number): string {
+      if (bytes < 1024) return `${bytes} B`;
+      if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function isImage(key: string): boolean {
+      return /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(key);
+    }
+
+    function render(report: Report) {
+      const summary = `
+        <p class="storage-summary">
+          <span><b>${report.total_files}</b> files (${size(report.total_bytes)})</span>
+          <span><b>${report.used_files}</b> in use</span>
+          <span><b>${report.unused.length}</b> unused (${size(report.unused_bytes)})</span>
+          ${report.recent_files ? `<span><b>${report.recent_files}</b> new in the last hour</span>` : ''}
+        </p>`;
+      if (report.unused.length === 0) {
+        root.innerHTML = `${summary}
+          <p class="loading-note">${icon('check-circle', 20)} Each stored image is in use. There is nothing to delete.</p>`;
+        return;
+      }
+      const rows = report.unused
+        .map(
+          (file) => `
+          <li class="storage-row">
+            ${isImage(file.key)
+              ? `<img class="storage-thumb" src="/media/${escapeHtml(file.key)}" alt="" loading="lazy" decoding="async" />`
+              : `<span class="storage-thumb"></span>`}
+            <span class="storage-key" title="${escapeHtml(file.key)}">${escapeHtml(file.key)}</span>
+            <span class="storage-size">${size(file.size)}</span>
+            <label class="checkbox-field">
+              <input type="checkbox" data-key="${escapeHtml(file.key)}" checked />
+              <svg class="box-draw" viewBox="0 0 28 28" aria-hidden="true"><path class="box" d="M4 4h20v20H4Z"/><path class="tick" d="M8.5 14.5l4 4 7-8"/></svg>
+              <span class="sr-only">Select ${escapeHtml(file.key)}</span>
+            </label>
+          </li>`,
+        )
+        .join('');
+      root.innerHTML = `${summary}
+        ${report.truncated ? '<p class="hint">The list shows the first 10,000 files only.</p>' : ''}
+        <ul class="storage-list">${rows}</ul>
+        <div class="storage-actions">
+          <button class="btn btn-danger" type="button" data-delete-selected>${icon('trash', 18)} Delete the selected images</button>
+          <button class="btn btn-quiet" type="button" data-refresh>${icon('refresh', 18)} Check again</button>
+        </div>`;
+      root.querySelector('[data-refresh]')!.addEventListener('click', load);
+      root.querySelector('[data-delete-selected]')!.addEventListener('click', () => {
+        const keys = [...root.querySelectorAll<HTMLInputElement>('input[data-key]:checked')].map(
+          (input) => input.dataset.key!,
+        );
+        if (keys.length === 0) {
+          toast('Select 1 image or more.');
+          return;
+        }
+        const bytes = report.unused
+          .filter((file) => keys.includes(file.key))
+          .reduce((total, file) => total + file.size, 0);
+        let deleted = 0;
+        void confirmAction({
+          title: 'Delete the unused images?',
+          body: `This deletes ${keys.length} ${keys.length === 1 ? 'image' : 'images'} (${size(bytes)}) from R2. You cannot undo this. The server keeps an image that a page uses.`,
+          confirmLabel: 'Delete for good',
+          successMessage: 'The system deleted the images.',
+          action: async () => {
+            for (let start = 0; start < keys.length; start += 1000) {
+              const result = await api<{ deleted: number }>('/api/admin/media/delete-unused', {
+                method: 'POST',
+                body: { confirm: 'DELETE UNUSED', keys: keys.slice(start, start + 1000) },
+              });
+              deleted += result.deleted;
+            }
+          },
+        }).then((done) => {
+          if (done) {
+            toast(`The system deleted ${deleted} ${deleted === 1 ? 'image' : 'images'}.`);
+            void load();
+          }
+        });
+      });
+    }
+
+    async function load() {
+      root.innerHTML = `<p class="loading-note">${icon('spinner', 20)} The system reads the storage.</p>`;
+      try {
+        const data = await api<{ report: Report }>('/api/admin/media/unused');
+        render(data.report);
+      } catch (error) {
+        root.innerHTML = '';
+        showFormError(errorBox, error);
+      }
+    }
+
+    void load();
+  </script>
+</AdminLayout>

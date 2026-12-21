@@ -554,7 +554,9 @@ Public read responses use a 60 second cache value.
 | POST | `/api/admin/totp/recovery-codes` | Password and code | Replace recovery codes |
 | POST | `/api/admin/totp/disable` | Password and code | Disable TOTP |
 | POST | `/api/admin/upload` | Multipart file data | Upload 1 image |
-| POST | `/api/admin/media/delete` | `{ key }` | Delete 1 R2 object |
+| POST | `/api/admin/media/delete` | `{ key }` | Delete 1 R2 object. Gives 409 `media_in_use` if a page uses the image |
+| GET | `/api/admin/media/unused` | none | List R2 files that no page uses. Uploads from the last hour do not count |
+| POST | `/api/admin/media/delete-unused` | `{ confirm: "DELETE UNUSED", keys }` | Delete up to 1000 unused files. The server checks each key again |
 | GET | `/api/admin/demo` | None | Demo row counts |
 | POST | `/api/admin/demo/clear` | Confirmation data | Delete demo data |
 | POST | `/api/admin/demo/reseed` | Reseed options | Restore demo data |
