@@ -45,6 +45,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
       escapeHtml,
       showFormError,
       toast,
+      formatDmy,
     } from '../../scripts/api';
     import { icon } from '../../scripts/icons';
 
@@ -76,14 +77,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
     let items: Message[] = [];
     let selectedId: string | null = null;
 
-    const when = (iso: string) =>
-      new Date(iso).toLocaleString([], {
-        day: 'numeric',
-        month: 'short',
-        year: 'numeric',
-        hour: 'numeric',
-        minute: '2-digit',
-      });
+    const when = (iso: string) => formatDmy(iso, true);
     const snippet = (text: string) =>
       text.replace(/\s+/g, ' ').slice(0, 110);
 

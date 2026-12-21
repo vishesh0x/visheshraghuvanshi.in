@@ -282,3 +282,12 @@ export async function copyWithFeedback(
     button.innerHTML = original;
   }, 1600);
 }
+
+/** A date as day/month/year, for example 21/12/2026. The site uses this format everywhere. */
+export function formatDmy(value: string | number | Date, withTime = false): string {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const day = `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+  return withTime ? `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}` : day;
+}

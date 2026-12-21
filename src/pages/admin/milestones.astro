@@ -17,6 +17,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
   <EditorShell singular="milestone" plural="milestones" icon="path" />
   <script>
     import { initEditor } from '../../scripts/editor';
+    import { formatDmy } from '../../scripts/api';
 
     initEditor({
       collection: 'milestones',
@@ -40,7 +41,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
         },
       ],
       titleOf: (item) => item.title,
-      subOf: (item) => [item.date, item.category].filter(Boolean),
+      subOf: (item) => [item.date ? formatDmy(`${item.date}T00:00:00`) : '', item.category].filter(Boolean),
       chipOf: (item) =>
         item.category ? { label: item.category, className: '' } : null,
       thumbOf: (item) => item.image_url,

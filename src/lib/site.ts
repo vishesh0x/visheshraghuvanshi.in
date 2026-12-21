@@ -173,27 +173,20 @@ export function imgSrcset(
 // Formatting shared by pages
 // ------------------------------------------------------------------
 
-const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
-];
-const MONTHS_SHORT = MONTHS.map((month) => month.slice(0, 3));
-
-/** "20 December 2026" from a YYYY-MM-DD string. */
+/**
+ * The site shows dates as day/month/year with 2-digit days and months,
+ * for example 21/12/2026. Machine dates (datetime attributes, the sitemap
+ * and structured data) stay in ISO format.
+ */
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '';
-  const [year, month, day] = value.split('-').map(Number);
+  const [year, month, day] = value.slice(0, 10).split('-').map(Number);
   if (!year || !month || !day) return value;
-  return `${day} ${MONTHS[month - 1]} ${year}`;
+  return `${String(day).padStart(2, '0')}/${String(month).padStart(2, '0')}/${year}`;
 }
 
-/** "20 Dec 2026" from a YYYY-MM-DD string. */
-export function formatDateShort(value: string | null | undefined): string {
-  if (!value) return '';
-  const [year, month, day] = value.split('-').map(Number);
-  if (!year || !month || !day) return value;
-  return `${day} ${MONTHS_SHORT[month - 1]} ${year}`;
-}
+/** The same format as formatDate. The 2 names stay for the page code. */
+export const formatDateShort = formatDate;
 
 export function yearOf(value: string | null | undefined): string {
   return value ? value.slice(0, 4) : '';

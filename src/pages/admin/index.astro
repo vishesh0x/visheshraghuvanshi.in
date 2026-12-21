@@ -113,7 +113,7 @@ const rows = [
   </section>
 
   <script>
-    import { api, confirmAction, escapeHtml, toast } from '../../scripts/api';
+    import { api, confirmAction, escapeHtml, formatDmy, toast } from '../../scripts/api';
     import { icon } from '../../scripts/icons';
 
     // The welcome panel stays hidden for this browser session after dismissal.
@@ -176,7 +176,7 @@ const rows = [
         }
         container.innerHTML = `<ul class="recent-list">${entries
           .map(
-            (entry) => `<li>${icon(entry.icon, 18)}<a class="recent-title" href="${entry.href}" style="color:var(--ink)">${escapeHtml(entry.title)}</a>${entry.demo ? '<span class="chip chip-demo">Demo</span>' : ''}<span class="meta"><span>${escapeHtml(entry.kind)}</span> <span>${new Date(entry.updated).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' })}</span></span></li>`,
+            (entry) => `<li>${icon(entry.icon, 18)}<a class="recent-title" href="${entry.href}" style="color:var(--ink)">${escapeHtml(entry.title)}</a>${entry.demo ? '<span class="chip chip-demo">Demo</span>' : ''}<span class="meta"><span>${escapeHtml(entry.kind)}</span> <span>${formatDmy(entry.updated)}</span></span></li>`,
           )
           .join('')}</ul>`;
       } catch {

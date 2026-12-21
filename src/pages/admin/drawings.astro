@@ -17,6 +17,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
   <EditorShell singular="sketch" plural="sketches" icon="pencil" />
   <script>
     import { initEditor } from '../../scripts/editor';
+    import { formatDmy } from '../../scripts/api';
 
     initEditor({
       collection: 'drawings',
@@ -36,7 +37,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
         { name: 'note', label: 'Note', type: 'textarea', rows: 3, placeholder: 'Write a note about the drawing.' },
       ],
       titleOf: (item) => item.title || 'Drawing with no title',
-      subOf: (item) => item.drawn_date ?? 'No date',
+      subOf: (item) => (item.drawn_date ? formatDmy(`${item.drawn_date}T00:00:00`) : 'No date'),
       chipOf: () => null,
       thumbOf: (item) => item.image_url,
     });
