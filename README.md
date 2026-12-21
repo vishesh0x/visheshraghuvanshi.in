@@ -575,9 +575,12 @@ The session uses 1 cookie.
 A pending login uses a short cookie.
 The theme choice uses local storage.
 The theme choice is not a cookie.
-The site has no analytics by default.
+Cloudflare Web Analytics counts visits.
+That service sets no cookies.
+The CSP allows its beacon script.
+To stop it, turn off Web Analytics in Cloudflare.
 
-The site has no tracking by default.
+The site has no tracking across sites.
 The site therefore shows no cookie banner.
 Cloudflare hosts the site.
 R2 stores uploaded images.
@@ -597,8 +600,8 @@ The starter text is not legal advice.
 Read the text in Settings.
 Edit the text for your site.
 Add text for your local law.
-Update the privacy text before you add analytics.
-Update the consent system before you add analytics.
+Update the privacy text before you add other analytics.
+Update the consent system before you add other analytics.
 
 Do the same before you add embeds.
 Do the same before you add a newsletter.

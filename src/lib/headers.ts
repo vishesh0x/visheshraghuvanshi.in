@@ -2,17 +2,21 @@
  * Security headers for pages, API responses, and media.
  * The CSP allows local fonts and local images.
  * The CSP allows the Turnstile host for script and frame.
+ * The CSP allows the Cloudflare Web Analytics beacon.
+ * Cloudflare adds that beacon script to each page.
+ * The beacon loads from static.cloudflareinsights.com.
+ * The beacon sends data to cloudflareinsights.com.
  * Inline theme script and style attributes need unsafe-inline.
  * Frame, object, base, and form rules stay strict.
  */
 
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com",
+  "script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com https://static.cloudflareinsights.com",
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https://challenges.cloudflare.com",
+  "connect-src 'self' https://challenges.cloudflare.com https://cloudflareinsights.com",
   "frame-src https://challenges.cloudflare.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",

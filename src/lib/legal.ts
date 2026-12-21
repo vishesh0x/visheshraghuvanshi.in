@@ -3,7 +3,7 @@
  *
  * The text matches the current site behavior. The site stores
  * contact messages in D1. The site uses essential cookies only.
- * The site has no analytics. Cloudflare hosts the site. R2 stores
+ * Cloudflare Web Analytics counts visits. Cloudflare hosts the site. R2 stores
  * uploaded images. Settings contains the text. The owner can edit
  * the text in the dashboard. The text is not legal advice. The
  * owner must review the text for local law. The owner must get
@@ -30,12 +30,13 @@ export const DEFAULT_PRIVACY_TEXT = `This page tells you what personal data this
 - Login and security attempts. For rate limits, the site stores the email address or account scope, the IP address, the result, and the time for login, setup, and security attempts. The site stores these records in plain text. The site deletes attempt records after about 1 day. Deletion runs during a later attempt. Contact attempt records hold a one-way hash of the IP address and the email address. The site deletes contact attempt records after about 2 days. Deletion runs during a later attempt.
 - Uploaded images. The owner can upload photos and drawings. Cloudflare R2 stores the images. The site removes EXIF location data from JPEG, PNG, and WebP uploads. The site shows the images in public. All published content is public. A birthdate is also public if the owner sets a birthdate for the life-in-weeks view.
 - Hosting logs. Cloudflare hosts the site. Cloudflare processes request data to show pages and protect the service. Request data can include IP addresses and browser details. The Cloudflare privacy policy applies to this processing.
+- Visit counts. The site uses Cloudflare Web Analytics. This service counts page visits and measures page load speed. It sets no cookies and uses no local storage. It does not follow you across other sites. The owner sees totals, for example page visits, countries, and browsers.
 
 ## Cookies and local storage
 
-The site sets essential cookies only. The cookies are the admin session cookie and a short pending-login cookie. The pending-login cookie is active during two-factor code entry. The browser stores your light or dark theme choice in local storage. The theme choice does not leave your device. The site has no analytics, tracking, advertising, or third-party embeds by default.
+The site sets essential cookies only. The cookies are the admin session cookie and a short pending-login cookie. The pending-login cookie is active during two-factor code entry. The browser stores your light or dark theme choice in local storage. The theme choice does not leave your device. Cloudflare Web Analytics counts visits without cookies. The site has no tracking across sites, advertising, or third-party embeds by default.
 
-For this reason, the site has no cookie banner. There is no non-essential item for consent. If the owner enables Cloudflare Turnstile, the contact and login forms load the Turnstile widget. Turnstile checks the browser to separate people from bots. The check occurs before the site accepts a message or login. Before the owner adds analytics or embeds, the owner must update this page and the consent system.
+For this reason, the site has no cookie banner. There is no non-essential item for consent. If the owner enables Cloudflare Turnstile, the contact and login forms load the Turnstile widget. Turnstile checks the browser to separate people from bots. The check occurs before the site accepts a message or login. Before the owner adds other analytics or embeds, the owner must update this page and the consent system.
 
 ## Legal basis
 
