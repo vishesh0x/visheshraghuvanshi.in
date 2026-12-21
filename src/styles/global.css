@@ -347,6 +347,13 @@ a:hover > .icon-arrow-left, a:hover > .icon-chevron-left, button:hover > .icon-c
 }
 .site-mark { display: inline-flex; align-items: center; justify-self: start; min-width: 0; min-height: 44px; }
 .site-mark:hover { color: inherit; }
+/* The name in the top bar uses the UI face, at the size of the links.
+   The condensed display face at this size looked heavy and cramped. */
+.topbar .logo-lockup { gap: var(--space-3); }
+.topbar .logo-name {
+  font-family: var(--font-text); font-weight: var(--weight-strong); font-size: 18px;
+  letter-spacing: -0.01em; line-height: 1;
+}
 .main-nav { display: flex; align-items: center; justify-content: center; gap: var(--space-1); }
 .nav-link {
   display: inline-flex; align-items: center; height: 44px;
@@ -1392,8 +1399,9 @@ input:disabled, select:disabled, textarea:disabled {
 .site-footer .footer-top { flex-direction: column; align-items: center; text-align: center; gap: var(--space-10); }
 .site-footer .footer-signoff { margin: 0 auto; }
 .site-footer .footer-grid { justify-content: center; }
-.site-footer .footer-col { align-items: center; }
-.site-footer .footer-col-title { text-align: center; }
+/* The column group sits in the center. Inside each column the links stay
+   left-aligned, so the icons of the social links form 1 straight line. */
+.site-footer .footer-col { align-items: flex-start; text-align: left; }
 .site-footer .footer-wordmark { text-align: center; margin-left: 0; }
 .site-footer .footer-base { justify-content: center; text-align: center; }
 .site-footer .footer-top-link { margin-left: 0; }
@@ -1457,6 +1465,7 @@ input:disabled, select:disabled, textarea:disabled {
   .footer-top { flex-direction: column; padding-bottom: var(--space-10); }
   .footer-grid { gap: var(--space-8) var(--space-10); }
   .site-footer .footer-base { flex-direction: column; align-items: center; gap: var(--space-2); }
+  .site-footer .footer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; gap: var(--space-8) var(--space-6); }
   .site-footer .footer-top-link { margin-top: var(--space-3); }
   .storage-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
   .storage-size { display: none; }

@@ -1,5 +1,12 @@
 # Design brief
 
+> **Current direction (21 December 2026).** The site now uses a contemporary
+> magazine direction, not the warm journal below. The owner asked for the
+> redesign. Read the header of `src/styles/global.css` for the rules: a
+> condensed display face, warm white paper, black ink, the orange of the VR
+> logo for marks (`#F08A1C`) and a darker orange for text (`#A14F00`), centered
+> page heads and footer, dates as dd/mm/yyyy. The text below is history.
+
 This document records an early design direction.
 The date is 20 December 2026.
 The research pass built no site.
