@@ -666,7 +666,8 @@ input:disabled, select:disabled, textarea:disabled {
 .prose a:hover { text-decoration-color: var(--accent); }
 .section-sub { color: var(--ink2); margin-bottom: var(--space-8); }
 .highlights {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  /* The recent cards share the row. 1 or 2 cards sit in the center. */
+  display: flex; flex-wrap: wrap; justify-content: center;
   border-top: 1px solid var(--ink);
 }
 .highlight {
@@ -674,6 +675,7 @@ input:disabled, select:disabled, textarea:disabled {
   border-left: 1px solid var(--line2);
 }
 .highlight:first-child { border-left: 0; padding-left: 0; }
+.highlights > .highlight { flex: 1 1 220px; max-width: 380px; }
 .highlight-kind {
   font-family: var(--font-text); font-size: 13px; color: var(--ink3);
   display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-4);
@@ -1505,7 +1507,7 @@ input:disabled, select:disabled, textarea:disabled {
 @media (max-width: 480px) {
   .say-hello { display: none; }
   .reading-feature { grid-template-columns: 1fr; }
-  .reading-feature .book-cover { max-width: 200px; }
+  .reading-feature .book-cover { max-width: 200px; margin-left: auto; margin-right: auto; }
   .milestone { grid-template-columns: 1fr; }
   .milestone-node { display: none; }
   .milestone > a { grid-column: 1; }
