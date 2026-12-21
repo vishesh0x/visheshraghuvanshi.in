@@ -121,7 +121,7 @@ export function initEditor(config: EditorConfig): void {
             <span class="print"><span class="tape" aria-hidden="true"></span><img alt="Preview of the uploaded image" data-preview-img /></span>
             <span class="upload-actions">
               <button class="btn btn-quiet" type="button" data-image-replace>${icon('refresh', 17)} Replace the image</button>
-              <button class="btn btn-text" type="button" data-image-remove>Remove the image</button>
+              <button class="btn btn-text" type="button" data-image-remove>${icon('trash', 17)} Remove</button>
             </span>
           </div>${hint}</div>`;
       default:

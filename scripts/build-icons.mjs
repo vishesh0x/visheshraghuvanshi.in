@@ -14,7 +14,7 @@ const MAP = {
   path: 'route', chart: 'chart-bar', key: 'key', compass: 'compass',
   sliders: 'adjustments-horizontal', logout: 'logout', eye: 'eye', search: 'search',
   lock: 'lock', mail: 'mail', link: 'link', 'arrow-right': 'arrow-right',
-  'arrow-up-right': 'arrow-up-right', 'chevron-left': 'chevron-left',
+  'arrow-up-right': 'arrow-up-right', 'arrow-up': 'arrow-up', 'arrow-left': 'arrow-left', 'chevron-left': 'chevron-left',
   'chevron-right': 'chevron-right', 'chevron-up': 'chevron-up', 'chevron-down': 'chevron-down',
   check: 'check', 'check-circle': 'circle-check', x: 'x', plus: 'plus', trash: 'trash',
   edit: 'edit', upload: 'upload', copy: 'copy', grip: 'grip-vertical', refresh: 'refresh',

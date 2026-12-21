@@ -161,33 +161,21 @@ const wordmarkLength = Math.max(wordmark.length, 4);
             Contact
           </a>
           <button
-            class="menu-btn"
+            class="icon-button menu-toggle"
             id="menu-open"
             type="button"
             aria-expanded="false"
             aria-controls="mobile-menu"
+            aria-label="Open the menu"
           >
-            Menu
+            <span class="menu-bars" aria-hidden="true"><span></span><span></span></span>
           </button>
         </div>
       </div>
     </header>
 
-    <div
-      class="mobile-menu"
-      id="mobile-menu"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Site index"
-      hidden
-    >
-      <div class="mobile-menu-head">
-        <span>Contents</span>
-        <button class="menu-btn" id="menu-close" type="button">
-          Close
-        </button>
-      </div>
-      <nav class="mobile-menu-nav" aria-label="Site sections">
+    <div class="mobile-menu" id="mobile-menu" hidden>
+      <nav class="mobile-menu-nav" aria-label="Site menu">
         {
           NAV.map((item) => (
             <a
@@ -283,7 +271,9 @@ const wordmarkLength = Math.max(wordmark.length, 4);
             )
           }
           <span>No ads. No newsletter.</span>
-          <a class="footer-top-link" href="#top">Back to the top</a>
+          <a class="icon-button footer-top-link" href="#top" aria-label="Back to the top" title="Back to the top">
+            <Icon name="arrow-up" size={22} />
+          </a>
         </div>
       </div>
     </footer>
@@ -334,7 +324,6 @@ const wordmarkLength = Math.max(wordmark.length, 4);
         // The page still works after a load error.
         var menu = document.getElementById('mobile-menu');
         var openBtn = document.getElementById('menu-open');
-        var closeBtn = document.getElementById('menu-close');
         var countsLoaded = false;
         function loadCounts() {
           if (countsLoaded) return;
@@ -365,27 +354,29 @@ const wordmarkLength = Math.max(wordmark.length, 4);
             })
             .catch(function () {});
         }
-        function openMenu() {
-          menu.hidden = false;
-          document.body.classList.add('menu-open');
-          openBtn.setAttribute('aria-expanded', 'true');
-          loadCounts();
-          closeBtn.focus();
+        // 1 button opens and closes the menu. Its bars turn into a cross.
+        function setMenu(open, focusButton) {
+          menu.hidden = !open;
+          document.body.classList.toggle('menu-open', open);
+          openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+          openBtn.setAttribute('aria-label', open ? 'Close the menu' : 'Open the menu');
+          if (open) {
+            loadCounts();
+            var first = menu.querySelector('a');
+            if (first) first.focus({ preventScroll: true });
+          } else if (focusButton) {
+            openBtn.focus();
+          }
         }
-        function closeMenu() {
-          menu.hidden = true;
-          document.body.classList.remove('menu-open');
-          openBtn.setAttribute('aria-expanded', 'false');
-          openBtn.focus();
-        }
-        openBtn.addEventListener('click', openMenu);
-        closeBtn.addEventListener('click', closeMenu);
+        function closeMenu() { setMenu(false, true); }
+        openBtn.addEventListener('click', function () {
+          setMenu(menu.hidden, true);
+        });
         menu.querySelectorAll('a').forEach(function (link) {
-          link.addEventListener('click', function () {
-            menu.hidden = true;
-            document.body.classList.remove('menu-open');
-            openBtn.setAttribute('aria-expanded', 'false');
-          });
+          link.addEventListener('click', function () { setMenu(false, false); });
+        });
+        window.matchMedia('(min-width: 1081px)').addEventListener('change', function (event) {
+          if (event.matches && !menu.hidden) setMenu(false, false);
         });
         document.addEventListener('keydown', function (event) {
           if (event.key === 'Escape' && !menu.hidden) closeMenu();

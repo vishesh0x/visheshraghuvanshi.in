@@ -293,6 +293,14 @@ b, strong { font-weight: var(--weight-strong); color: var(--ink); }
 html[data-theme='dark'] .icon-theme .sun-part { opacity: 0; transform: rotate(30deg) scale(0.8); }
 html[data-theme='dark'] .icon-theme .moon-part { opacity: 1; transform: none; }
 .icon-spinner { animation: spin 900ms linear infinite; }
+/* Small state motion on icons inside links and buttons. */
+.icon-arrow-up-right, .icon-arrow-right, .icon-arrow-left, .icon-chevron-left, .icon-chevron-right {
+  transition: transform var(--dur-mid) var(--ease-out);
+}
+a:hover > .icon-arrow-up-right, a:hover .social-list-out .icon-arrow-up-right { transform: translate(2px, -2px); }
+a:hover > .icon-arrow-right, a:hover > .icon-chevron-right, button:hover > .icon-chevron-right { transform: translateX(3px); }
+a:hover > .icon-arrow-left, a:hover > .icon-chevron-left, button:hover > .icon-chevron-left { transform: translateX(-3px); }
+.icon-button:active .icon, .btn:active .icon { transform: scale(0.92); }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ---------- Logo lockup ---------- */
@@ -376,25 +384,36 @@ html[data-theme='dark'] .icon-theme .moon-part { opacity: 1; transform: none; }
 .say-hello:hover { background: var(--ink2); color: var(--on-ink); }
 .say-hello:active { background: var(--ink3); }
 .say-hello[aria-current='page'] { background: var(--accent); color: var(--on-accent); }
-.menu-btn {
-  display: none; background: none; border: 1px solid var(--ink);
-  font-family: var(--font-text); font-weight: var(--weight-strong); font-size: 15px;
-  cursor: pointer; white-space: nowrap; min-height: 44px; padding: 0 var(--space-4); color: var(--ink);
+/* The menu button: 2 bars that turn into a cross. */
+.menu-toggle { display: none; color: var(--ink); }
+.menu-bars { position: relative; display: block; width: 22px; height: 14px; }
+.menu-bars > span {
+  position: absolute; left: 0; width: 100%; height: 2px; background: currentColor;
+  transition: transform var(--dur-mid) var(--ease-out), top var(--dur-mid) var(--ease-out);
 }
-.menu-btn:hover { background: var(--paper2); }
+.menu-bars > span:first-child { top: 2px; }
+.menu-bars > span:last-child { top: 10px; }
+.menu-toggle[aria-expanded='true'] .menu-bars > span:first-child { transform: translateY(4px) rotate(45deg); }
+.menu-toggle[aria-expanded='true'] .menu-bars > span:last-child { transform: translateY(-4px) rotate(-45deg); }
+@media (hover: hover) and (pointer: fine) {
+  .menu-toggle[aria-expanded='false']:hover .menu-bars > span:last-child { transform: scaleX(0.6); transform-origin: right center; }
+}
 
-/* Full-screen mobile index */
+/* The phone menu opens under the top bar. The top bar stays visible. */
 .mobile-menu {
-  position: fixed; inset: 0; z-index: 80; background: var(--paper);
-  display: flex; flex-direction: column; padding: var(--space-4) var(--space-5) var(--space-6);
-  overflow-y: auto;
+  position: fixed; inset: 67px 0 0; z-index: 45; background: var(--paper);
+  display: flex; flex-direction: column; padding: 0 var(--space-5) var(--space-6);
+  overflow-y: auto; border-top: 0;
 }
-.mobile-menu-head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding-bottom: var(--space-4); border-bottom: var(--rule-heavy) solid var(--ink);
-  font-family: var(--font-text); font-size: 15px; color: var(--ink3);
-}
-.mobile-menu-head .menu-btn { display: block; }
+.mobile-menu:not([hidden]) { animation: menu-in var(--dur-mid) var(--ease-out); }
+.mobile-menu:not([hidden]) .mobile-menu-link { animation: menu-in var(--dur-mid) var(--ease-out) both; }
+.mobile-menu-link:nth-child(2) { animation-delay: 20ms !important; }
+.mobile-menu-link:nth-child(3) { animation-delay: 40ms !important; }
+.mobile-menu-link:nth-child(4) { animation-delay: 60ms !important; }
+.mobile-menu-link:nth-child(5) { animation-delay: 80ms !important; }
+.mobile-menu-link:nth-child(6) { animation-delay: 100ms !important; }
+.mobile-menu-link:nth-child(7) { animation-delay: 120ms !important; }
+@keyframes menu-in { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
 .mobile-menu-nav { display: flex; flex-direction: column; }
 .mobile-menu-link {
   display: grid; grid-template-columns: minmax(0, 1fr) auto;
@@ -456,7 +475,10 @@ html[data-theme='dark'] .site-footer { border-top: 1px solid var(--line); }
   color: var(--footer-muted); font-size: 14px;
   position: relative; background: var(--footer-bg);
 }
-.footer-top-link { margin-left: auto; font-weight: var(--weight-medium); display: inline-flex; align-items: center; min-height: 44px; }
+.footer-top-link { margin-left: auto; color: var(--footer-text); border: 1px solid var(--footer-line); }
+.site-footer .footer-top-link:hover { background: var(--footer-text); color: var(--footer-bg); }
+.footer-top-link .icon { transition: transform var(--dur-mid) var(--ease-out); }
+.footer-top-link:hover .icon { transform: translateY(-3px); }
 
 /* ---------- Buttons, chips, demo marks ---------- */
 .btn {
@@ -1295,11 +1317,12 @@ input:disabled, select:disabled, textarea:disabled {
 @media (max-width: 1180px) {
   .nav-link { padding: 0 var(--space-2); }
 }
+.site-footer .footer-clock { color: var(--inverse-muted); padding-right: 0; }
 .footer-clock b { color: var(--footer-text); }
 .mobile-menu-foot .clock { display: block; }
 @media (max-width: 1080px) {
   .main-nav, .dashboard-link { display: none; }
-  .menu-btn { display: block; }
+  .menu-toggle { display: inline-grid; }
   .topbar-inner { grid-template-columns: minmax(0, 1fr) auto; }
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
   .with-margin-facts { grid-template-columns: minmax(0, 1fr); }
@@ -1345,7 +1368,7 @@ input:disabled, select:disabled, textarea:disabled {
   .footer-top { flex-direction: column; padding-bottom: var(--space-10); }
   .footer-grid { gap: var(--space-8) var(--space-10); }
   .footer-base { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
-  .footer-top-link { margin-left: 0; }
+  .footer-top-link { margin-left: 0; align-self: flex-end; margin-top: calc(-1 * var(--space-10)); }
   .storage-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
   .storage-size { display: none; }
   /* Dashboard: sidebar becomes a top bar and a tab strip */
@@ -1402,5 +1425,5 @@ input:disabled, select:disabled, textarea:disabled {
 }
 
 @media print {
-  .topbar, .mobile-menu, .site-footer, .menu-btn { display: none !important; }
+  .topbar, .mobile-menu, .site-footer { display: none !important; }
 }
