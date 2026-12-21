@@ -1343,6 +1343,53 @@ input:disabled, select:disabled, textarea:disabled {
 .copied { color: var(--accent-text); font-weight: var(--weight-strong); }
 
 /* ---------- Responsive ---------- */
+/* ---------- Center alignment ----------
+   Page heads, section heads, short entries, empty states and the footer are
+   centered. Lists of entries, forms, long reading text and the dashboard stay
+   left-aligned: a ragged left edge is slow to read. */
+.section-head { text-align: center; }
+.section-title-row { align-items: center; }
+.section-head .lede, .hero .lede, .hero-tagline { margin-left: auto; margin-right: auto; }
+.shead { justify-content: center; text-align: center; flex-direction: column; align-items: center; gap: var(--space-2); }
+.hero { text-align: center; }
+.hero-grid { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-12); }
+.hero-grid > * { width: 100%; }
+.cover-byline, .byline-text { justify-content: center; }
+.cover-byline { margin-left: auto; margin-right: auto; }
+.hero .contents, .contents { text-align: left; }
+.reading { margin-left: auto; margin-right: auto; }
+.reading .legal-text, .reading .legal-contact-line { max-width: 68ch; margin-left: auto; margin-right: auto; }
+.life-summary { text-align: center; margin-left: auto; margin-right: auto; }
+.life-summary + .progress-line { margin-left: auto; margin-right: auto; max-width: 420px; }
+.margin-col {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 0 var(--space-8); text-align: left; max-width: 1040px; margin: 0 auto;
+}
+.margin-col .margin-title { grid-column: 1 / -1; text-align: center; }
+.margin-col .hero-print { grid-column: 1 / -1; justify-self: center; max-width: 720px; }
+.empty-state { text-align: center; margin-left: auto; margin-right: auto; }
+.empty-state > .icon { display: block; margin-left: auto; margin-right: auto; }
+.filter-tabs { justify-content: center; }
+.weeks { text-align: center; }
+.weeks-text, .weeks-svg { margin-left: auto; margin-right: auto; }
+.weeks-legend { justify-content: center; }
+.horizon-group > h2, .shelf-group > h2, .horizon-note, .reading-heading, .year-marker { text-align: center; justify-content: center; }
+.dateline { justify-content: center; }
+.now-entry { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: var(--space-2); }
+.now-print { margin-left: auto; margin-right: auto; }
+.auth-card { text-align: center; }
+.auth-card form, .auth-card .auth-steps, .auth-card details { text-align: left; }
+.auth-icon { margin-left: auto; margin-right: auto; }
+.contact-subhead { justify-content: flex-start; }
+.site-footer .footer-top { flex-direction: column; align-items: center; text-align: center; gap: var(--space-10); }
+.site-footer .footer-signoff { margin: 0 auto; }
+.site-footer .footer-grid { justify-content: center; }
+.site-footer .footer-col { align-items: center; }
+.site-footer .footer-col-title { text-align: center; }
+.site-footer .footer-wordmark { text-align: center; margin-left: 0; }
+.site-footer .footer-base { justify-content: center; text-align: center; }
+.site-footer .footer-top-link { margin-left: 0; }
+
 @media (max-width: 1460px) {
   .logo-suffix { display: none; }
 }
@@ -1401,8 +1448,8 @@ input:disabled, select:disabled, textarea:disabled {
   .footer-wordmark { --wm-gutter: 20px; }
   .footer-top { flex-direction: column; padding-bottom: var(--space-10); }
   .footer-grid { gap: var(--space-8) var(--space-10); }
-  .footer-base { flex-direction: column; align-items: flex-start; gap: var(--space-1); }
-  .footer-top-link { margin-left: 0; }
+  .site-footer .footer-base { flex-direction: column; align-items: center; gap: var(--space-2); }
+  .site-footer .footer-top-link { margin-top: var(--space-3); }
   .storage-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
   .storage-size { display: none; }
   /* Dashboard: sidebar becomes a top bar and a tab strip */
