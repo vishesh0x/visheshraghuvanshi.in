@@ -77,6 +77,7 @@ import {
   mediaReport,
   referencedMediaKeys,
 } from '../lib/media-usage';
+import { bumpPageCacheVersion } from '../lib/page-cache';
 import { ensureSchema, newId, nowIso } from '../lib/schema';
 import {
   formatSecret,
@@ -246,6 +247,17 @@ app.use('*', async (c, next) => {
   });
   (c.req as unknown as { raw: Request }).raw = replaced;
   await next();
+});
+
+// A successful dashboard change starts a new page cache version.
+// The public pages then show the change.
+app.use('*', async (c, next) => {
+  await next();
+  const path = new URL(c.req.url).pathname;
+  const changesPages = path.startsWith('/admin/') || path === '/auth/setup';
+  if (changesPages && c.req.method !== 'GET' && c.res.status < 400) {
+    await bumpPageCacheVersion(c.req.url);
+  }
 });
 
 // Each request checks the schema. A new D1 database from the
@@ -539,33 +551,39 @@ export interface SiteStats {
   demo_mode: boolean;
 }
 
+/**
+ * The function counts the site content in 1 D1 query. Each count is a
+ * subquery. One round trip to D1 is much faster than 10 in a row.
+ */
 async function computeStats(c: ApiContext): Promise<SiteStats> {
   const year = String(new Date().getUTCFullYear());
-  const one = async (sql: string, binds: unknown[] = []) => {
-    const row = await c.env.DB.prepare(sql)
-      .bind(...binds)
-      .first<{ n: number }>();
-    return row?.n ?? 0;
-  };
-  const settings = await getSettings(c.env.DB);
+  const row = await c.env.DB.prepare(
+    `SELECT
+       (SELECT COUNT(*) FROM books WHERE status = 'finished' AND finished_at LIKE ?1) AS books_finished_this_year,
+       (SELECT COUNT(*) FROM books WHERE status = 'finished') AS books_finished_total,
+       (SELECT COUNT(*) FROM books WHERE status = 'reading') AS books_reading,
+       (SELECT COUNT(*) FROM books) AS books_total,
+       (SELECT COUNT(*) FROM life_items WHERE status = 'done') AS dreams_done,
+       (SELECT COUNT(*) FROM life_items) AS dreams_total,
+       (SELECT COUNT(*) FROM life_items WHERE status = 'in_progress') AS dreams_in_progress,
+       (SELECT COUNT(*) FROM drawings) AS drawings_count,
+       (SELECT COUNT(*) FROM milestones) AS milestones_count,
+       (SELECT value FROM settings WHERE key = 'demo_mode') AS demo_mode`,
+  )
+    .bind(`${year}-%`)
+    .first<Record<string, number | string | null>>();
+  const n = (key: string) => Number(row?.[key] ?? 0);
   return {
-    books_finished_this_year: await one(
-      `SELECT COUNT(*) AS n FROM books WHERE status = 'finished' AND finished_at LIKE ?`,
-      [`${year}-%`],
-    ),
-    books_finished_total: await one(
-      `SELECT COUNT(*) AS n FROM books WHERE status = 'finished'`,
-    ),
-    books_reading: await one(`SELECT COUNT(*) AS n FROM books WHERE status = 'reading'`),
-    books_total: await one(`SELECT COUNT(*) AS n FROM books`),
-    dreams_done: await one(`SELECT COUNT(*) AS n FROM life_items WHERE status = 'done'`),
-    dreams_total: await one(`SELECT COUNT(*) AS n FROM life_items`),
-    dreams_in_progress: await one(
-      `SELECT COUNT(*) AS n FROM life_items WHERE status = 'in_progress'`,
-    ),
-    drawings_count: await one(`SELECT COUNT(*) AS n FROM drawings`),
-    milestones_count: await one(`SELECT COUNT(*) AS n FROM milestones`),
-    demo_mode: settings.demo_mode,
+    books_finished_this_year: n('books_finished_this_year'),
+    books_finished_total: n('books_finished_total'),
+    books_reading: n('books_reading'),
+    books_total: n('books_total'),
+    dreams_done: n('dreams_done'),
+    dreams_total: n('dreams_total'),
+    dreams_in_progress: n('dreams_in_progress'),
+    drawings_count: n('drawings_count'),
+    milestones_count: n('milestones_count'),
+    demo_mode: row?.demo_mode === '1',
   };
 }
 

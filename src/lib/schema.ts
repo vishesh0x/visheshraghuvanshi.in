@@ -241,6 +241,27 @@ async function addMissingColumns(db: D1Database): Promise<void> {
   }
 }
 
+/**
+ * Change this value after each change to the schema lists above.
+ * A database with this value in settings skips the full schema check.
+ * Thus a new Worker instance needs 1 small query, not 10 or more.
+ */
+export const SCHEMA_VERSION = '2026-12-21.1';
+const SCHEMA_VERSION_KEY = '_schema_version';
+
+async function schemaIsCurrent(db: D1Database): Promise<boolean> {
+  try {
+    const row = await db
+      .prepare(`SELECT value FROM settings WHERE key = ?`)
+      .bind(SCHEMA_VERSION_KEY)
+      .first<{ value: string }>();
+    return row?.value === SCHEMA_VERSION;
+  } catch {
+    // The settings table does not exist yet.
+    return false;
+  }
+}
+
 const ensured = new WeakSet<object>();
 const pending = new WeakMap<object, Promise<void>>();
 
@@ -254,6 +275,10 @@ export async function ensureSchema(db: D1Database): Promise<void> {
   let run = pending.get(db);
   if (!run) {
     run = (async () => {
+      if (await schemaIsCurrent(db)) {
+        ensured.add(db);
+        return;
+      }
       await db.batch(SCHEMA_STATEMENTS.map((sql) => db.prepare(sql)));
       await addMissingColumns(db);
       // The expression index allows 1 admin row only.
@@ -269,6 +294,13 @@ export async function ensureSchema(db: D1Database): Promise<void> {
       } catch {
         console.error('[schema] Duplicate admin rows block the singleton index.');
       }
+      await db
+        .prepare(
+          `INSERT INTO settings (key, value, is_demo, updated_at) VALUES (?, ?, 0, ?)
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+        )
+        .bind(SCHEMA_VERSION_KEY, SCHEMA_VERSION, new Date().toISOString())
+        .run();
       ensured.add(db);
     })();
     pending.set(db, run);

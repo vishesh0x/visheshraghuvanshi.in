@@ -75,6 +75,21 @@ const wordmarkLength = Math.max(wordmark.length, 4);
     <link rel="preload" href="/fonts/display-v1.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/serif-v1.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/ui-v1.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="speculationrules" is:inline>
+      {
+        "prerender": [
+          {
+            "where": {
+              "and": [
+                { "href_matches": "/*" },
+                { "not": { "href_matches": ["/admin", "/admin/*", "/api/*", "/media/*", "/login", "/setup", "/contact", "/forgot*", "/reset*"] } }
+              ]
+            },
+            "eagerness": "moderate"
+          }
+        ]
+      }
+    </script>
     <script is:inline>
       // Set the theme before paint. A stored choice has priority.
       document.documentElement.classList.add('js');
