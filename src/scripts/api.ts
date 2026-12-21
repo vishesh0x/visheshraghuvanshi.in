@@ -263,17 +263,18 @@ export async function copyWithFeedback(
   button: HTMLButtonElement,
   text: string,
 ): Promise<void> {
+  const original = button.innerHTML;
   try {
     await navigator.clipboard.writeText(text);
   } catch {
-    const area = document.createElement('textarea');
-    area.value = text;
-    document.body.appendChild(area);
-    area.select();
-    document.execCommand('copy');
-    area.remove();
+    // The Clipboard API is the only copy method.
+    // The old execCommand method is deprecated.
+    button.innerHTML = `<span>Copy failed. Select the text and copy it.</span>`;
+    window.setTimeout(() => {
+      button.innerHTML = original;
+    }, 2400);
+    return;
   }
-  const original = button.innerHTML;
   button.classList.add('copied');
   button.innerHTML = `${icon('copy', 18)}<span>The system copied the text.</span>`;
   window.setTimeout(() => {

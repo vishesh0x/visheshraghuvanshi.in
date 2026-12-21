@@ -32,5 +32,12 @@
     "typecheck": "astro check && tsc --noEmit"
   },
   "type": "module",
-  "version": "0.1.0"
+  "version": "0.1.0",
+  "overrides": {
+    "svgo": {
+      "css-what": "^8.1.0",
+      "css-select": "^7.0.0"
+    },
+    "node-domexception": "npm:@nolyfill/domexception@^1.0.28"
+  }
 }
