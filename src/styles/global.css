@@ -6,7 +6,11 @@
    Journal Serif (Source Serif 4) sets reading text and standfirsts.
    Journal UI (Bricolage Grotesque, full width) sets labels, controls and the dashboard.
    Square corners. A heavy ink rule over 1px hairlines. One printer's green.
-   No grain, no glass, no shadow, no entrance animation. State motion only. */
+   No grain, no glass, no shadow, no entrance animation. State motion only.
+   sloplint false alarms, on the record: 34 (this file sets overflow-x: clip on html and body),
+   50 (h1 to h3 set overflow-wrap and min-width here), 56 (.topbar and the admin bars are in
+   different layouts), 62 (the sun shows at rest; only the moon waits for the dark theme),
+   63 (the week squares are the legend of the week grid). */
 
 @import './fonts.css';
 
@@ -673,7 +677,7 @@ input:disabled, select:disabled, textarea:disabled {
   border-top: 1px solid var(--line); padding: var(--space-6) 0 var(--space-7);
 }
 .now-entry:first-child { border-top: var(--rule-heavy) solid var(--ink); }
-.now-entry .icon { margin-top: 4px; color: var(--ink3); }
+.now-entry .icon { margin-top: var(--space-1); color: var(--ink3); }
 .now-label { font-family: var(--font-text); font-size: 14px; color: var(--ink3); margin-bottom: var(--space-2); }
 .now-text { font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(28px, 3.4vw, 40px); line-height: 1; color: var(--ink); letter-spacing: var(--tracking-display); }
 .now-print { margin: var(--space-10) 0; max-width: 760px; }
@@ -709,7 +713,6 @@ input:disabled, select:disabled, textarea:disabled {
   display: flex; align-items: center; gap: var(--space-3); font-size: clamp(2rem, 3.4vw, 2.75rem);
   border-top: var(--rule-heavy) solid var(--ink); padding-top: var(--space-4);
 }
-.horizon-group > h2 .icon, .shelf-group > h2 .icon { color: var(--ink3); }
 .horizon-note {
   font-family: var(--font-text); font-size: 15px;
   color: var(--ink3); margin: var(--space-2) 0 var(--space-4); max-width: 65ch;
@@ -763,7 +766,6 @@ input:disabled, select:disabled, textarea:disabled {
   display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-6);
   font-size: clamp(2rem, 3.4vw, 2.75rem); border-top: var(--rule-heavy) solid var(--ink); padding-top: var(--space-4);
 }
-.reading-heading .icon { color: var(--ink3); }
 .reading-feature {
   display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-10);
   align-items: start;
@@ -771,6 +773,7 @@ input:disabled, select:disabled, textarea:disabled {
 .reading-feature h3 { font-size: clamp(2rem, 4vw, 3rem); }
 .reading-author { color: var(--ink2); margin-top: var(--space-2); font-size: 19px; }
 .reading-note { margin-top: var(--space-4); color: var(--ink2); max-width: 56ch; }
+.reading-feature .meta { display: flex; gap: var(--space-4); flex-wrap: wrap; }
 .reading-meta { margin-top: var(--space-4); display: flex; gap: var(--space-4); align-items: center; flex-wrap: wrap; }
 .shelf-group { padding: var(--space-6) 0 var(--space-12); }
 .shelf {
@@ -874,11 +877,10 @@ input:disabled, select:disabled, textarea:disabled {
 .stats-note { color: var(--ink2); }
 .stats-block { margin-bottom: var(--space-16); border-top: var(--rule-heavy) solid var(--ink); padding-top: var(--space-4); }
 .stats-block h2 { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-3); }
-.stats-block h2 .icon { color: var(--ink3); }
 .stats-block > p { color: var(--ink2); max-width: 62ch; }
 .weeks { margin-bottom: var(--space-8); }
 .weeks-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, 8px); gap: 3px;
+  display: grid; grid-template-columns: repeat(auto-fill, 8px); gap: var(--space-1);
   margin: var(--space-7) 0 var(--space-4); max-width: 900px;
 }
 .weeks-grid span { width: 8px; height: 8px; background: var(--paper3); }
@@ -930,7 +932,6 @@ input:disabled, select:disabled, textarea:disabled {
   display: flex; align-items: center; gap: var(--space-3); font-size: 32px;
   margin-bottom: var(--space-5);
 }
-.contact-subhead .icon { color: var(--ink3); }
 .contact-socials, .contact-form-col { border-top: var(--rule-heavy) solid var(--ink); padding-top: var(--space-4); }
 .contact-socials .contact-subhead { margin-bottom: var(--space-2); }
 .social-list { list-style: none; margin: 0; padding: 0; }
@@ -1144,7 +1145,7 @@ input:disabled, select:disabled, textarea:disabled {
 .admin-head .lede { margin-top: var(--space-3); font-size: 16px; line-height: 1.5; color: var(--ink2); max-width: 65ch; }
 .admin-section { margin-bottom: var(--space-12); }
 .admin-section > h2 { display: flex; align-items: center; gap: var(--space-3); font-size: 32px; margin-bottom: var(--space-4); }
-.admin-section > h2 .icon { color: var(--ink3); }
+
 .demo-bar {
   display: flex; align-items: center; gap: var(--space-4); flex-wrap: wrap;
   background: var(--sample-soft); border: 1px solid var(--sample);
@@ -1186,7 +1187,6 @@ input:disabled, select:disabled, textarea:disabled {
 .editor-form-panel h2 { display: flex; align-items: center; gap: var(--space-3); font-size: 32px; margin-bottom: var(--space-2); }
 .settings-group { border-top: var(--rule-heavy) solid var(--ink); padding: var(--space-6) 0 var(--space-3); margin-bottom: var(--space-8); }
 .settings-group > h2 { display: flex; align-items: center; gap: var(--space-3); font-size: 32px; margin-bottom: var(--space-2); }
-.settings-group > h2 .icon, .editor-form-panel h2 .icon { color: var(--ink3); }
 .group-sub { color: var(--ink2); margin-bottom: var(--space-6); max-width: 65ch; font-size: 15px; }
 .group-sub a { color: var(--ink); font-weight: var(--weight-strong); text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
 
