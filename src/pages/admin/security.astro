@@ -34,7 +34,7 @@ const security = shell.security;
           <p class="hint">Enter the current password. Then scan the QR code with an authenticator app.</p>
         </div>
         <button class="btn btn-primary" type="submit" data-enrol-button>
-          <Icon name="key" size={18} /> Configure two-factor authentication
+          <Icon name="key" size={18} /> Set up two-factor login
         </button>
       </form>
 
@@ -157,7 +157,7 @@ const security = shell.security;
             <input id="disable-code" name="code" type="text" autocomplete="one-time-code" placeholder="123456" />
           </div>
           <button class="btn btn-quiet" type="submit" data-disable-button>
-            <Icon name="lock" size={17} /> Disable two-factor authentication
+            <Icon name="lock" size={17} /> Turn off two-factor login
           </button>
         </form>
       </div>
@@ -199,7 +199,7 @@ const security = shell.security;
     <p class="meta" style="margin-top:24px;max-width:64ch">
       Do you not know the password? The site does not send password reset
       email. Use your Cloudflare access to remove the admin account from D1.
-      Then run the setup again. Read the "Account recovery" section in the README
+      Then run the setup again. Read the “Account recovery” section in the README
       for the commands.
     </p>
   </section>

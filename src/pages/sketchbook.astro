@@ -42,7 +42,7 @@ const [settings, auth, drawings] = await Promise.all([
             const thumb = img(drawing.image_key, 720, Astro.request);
             const large = img(drawing.image_key, 1600, Astro.request);
             return (
-              <figure class="sketch rise" style={`--d:${Math.min(index, 6) * 40}ms`}>
+              <figure class="sketch">
                 <button
                   class="sketch-open"
                   type="button"
@@ -53,10 +53,10 @@ const [settings, auth, drawings] = await Promise.all([
                   data-large={large ?? ''}
                   aria-label={`Open a large image of ${drawing.title || 'the sketch'}`}
                 >
-                  <span class="print" style="display:block">
+                  <span class="print">
                     <span class="tape" aria-hidden="true" />
                     {thumb ? (
-                      <img src={thumb} alt={drawing.image_alt || drawing.title || 'Drawing'} loading="lazy" />
+                      <img src={thumb} alt={drawing.image_alt || drawing.title || 'Drawing'} loading={index < 2 ? 'eager' : 'lazy'} fetchpriority={index === 0 ? 'high' : undefined} decoding="async" />
                     ) : (
                       <span class="missing-image">
                         <Icon name="pencil" size={32} />
@@ -101,7 +101,7 @@ const [settings, auth, drawings] = await Promise.all([
           </button>
         </span>
       </div>
-      <p id="lightbox-note" style="color:var(--ink2);margin-top:8px"></p>
+      <p id="lightbox-note" class="lightbox-note"></p>
     </div>
   </dialog>
 

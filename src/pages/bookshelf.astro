@@ -99,26 +99,26 @@ const shelves = [
           <div class="with-margin-facts">
             <div>
           {featured && (
-            <section data-shelf="reading" aria-labelledby="reading-heading" style="margin-bottom:64px">
-              <h2 id="reading-heading" style="display:flex;align-items:center;gap:12px;margin-bottom:28px">
+            <section class="shelf-reading" data-shelf="reading" aria-labelledby="reading-heading">
+              <h2 id="reading-heading" class="reading-heading">
                 <Icon name="bookmark" size={24} />
-                <span style="color:var(--ink)">Reading now</span>
+                <span>Reading now</span>
               </h2>
               <article class="reading-feature rise" data-book data-status="reading" data-favourite={featured.favourite ? '1' : '0'}>
                 <a class="book-cover-link" href={`/bookshelf/${featured.id}`} aria-label={`Open ${featured.title}`}>
                   <BookCover book={featured} coverUrl={img(featured.cover_image_key, 480, Astro.request)} />
                 </a>
                 <div>
-                  <h3 style="font-size:1.75rem">
+                  <h3>
                     {featured.is_demo && (
                       <span class="chip chip-demo">Demo</span>
                     )}
                     <a href={`/bookshelf/${featured.id}`}>{featured.title}</a>
                   </h3>
                   {featured.author && (
-                    <p style="color:var(--ink2);font-style:italic;margin-top:6px">by {featured.author}</p>
+                    <p class="reading-author">by {featured.author}</p>
                   )}
-                  <div class="progress-line" style="max-width:420px" role="img" aria-label={`${featured.progress_percent} percent complete`}>
+                  <div class="progress-line" role="img" aria-label={`${featured.progress_percent} percent complete`}>
                     <span style={`transform:scaleX(${featured.progress_percent / 100})`} />
                   </div>
                   <p class="meta tnum">
@@ -127,8 +127,8 @@ const shelves = [
                       <span>Started on {formatDateShort(featured.started_at)}</span>
                     )}
                   </p>
-                  {featured.note && <p style="margin-top:16px;color:var(--ink2);max-width:56ch">{featured.note}</p>}
-                  <p style="margin-top:14px;display:flex;gap:16px;align-items:center">
+                  {featured.note && <p class="reading-note">{featured.note}</p>}
+                  <p class="reading-meta">
                     <Stars rating={featured.rating} />
                     {featured.favourite && (
                       <span class="fav-mark"><Icon name="heart" size={16} /> Favourite</span>
@@ -190,8 +190,8 @@ const shelves = [
             </section>
           ))}
 
-          <p class="empty-state" data-filter-empty hidden style="padding:40px 24px">
-            <span style="font-family:var(--font-display);font-size:1.375rem">No books match the filter.</span>
+          <p class="empty-filter" data-filter-empty hidden>
+            <span>No books match the filter.</span>
             <button class="btn btn-text" type="button" data-clear-filter>Show all books</button>
           </p>
             </div>

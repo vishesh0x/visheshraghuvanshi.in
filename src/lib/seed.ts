@@ -39,14 +39,14 @@ function thisYearDaysAgo(days: number): string {
  * change needs a change in this list too.
  */
 export const SAMPLE_PALETTE = {
-  paper: '#F4F1EA',
-  surface: '#FAF8F3',
-  ink: '#1B1915',
-  ink2: '#4C473E',
-  accent: '#B8471F',
-  done: '#3B6B52',
-  sampleSoft: '#F3E8CC',
-  doneSoft: '#E0EAE2',
+  paper: '#F7F5F0',
+  surface: '#FBFAF7',
+  ink: '#0C0D12',
+  ink2: '#2A2B31',
+  accent: '#007439',
+  done: '#00682F',
+  sampleSoft: '#F9EACA',
+  doneSoft: '#DBF2E0',
 } as const;
 
 function sampleSketchSvg(title: string, shapes: string, background: string): string {
@@ -54,8 +54,8 @@ function sampleSketchSvg(title: string, shapes: string, background: string): str
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="${title}">`,
     `<rect width="800" height="600" fill="${background}"/>`,
     shapes,
-    `<text x="400" y="548" text-anchor="middle" font-family="Hanken Grotesk, Arial, sans-serif" font-size="30" fill="${SAMPLE_PALETTE.ink}">${title}</text>`,
-    `<text x="400" y="582" text-anchor="middle" font-family="Hanken Grotesk, Arial, sans-serif" font-size="19" fill="${SAMPLE_PALETTE.ink2}">Sample sketch. Replace the sketch in the dashboard.</text>`,
+    `<text x="400" y="548" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="30" fill="${SAMPLE_PALETTE.ink}">${title}</text>`,
+    `<text x="400" y="582" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="19" fill="${SAMPLE_PALETTE.ink2}">Sample sketch. Replace the sketch in the dashboard.</text>`,
     `</svg>`,
   ].join('');
 }

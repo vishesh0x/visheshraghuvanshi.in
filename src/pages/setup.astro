@@ -43,10 +43,10 @@ if (!auth.setup_required) {
     </button>
   </form>
 
-  <div data-walkthrough hidden>
-    <h2 style="font-size:1.5rem;margin-bottom:16px">Start with your content</h2>
+  <div class="setup-next" data-walkthrough hidden>
+    <h2>Start with your content</h2>
     <ol class="auth-steps" data-next-steps></ol>
-    <p style="display:flex;gap:10px;flex-wrap:wrap">
+    <p class="auth-actions">
       <a class="btn btn-primary" href="/admin">
         <Icon name="compass" size={18} /> Open the dashboard
       </a>
@@ -54,7 +54,7 @@ if (!auth.setup_required) {
         <Icon name="eye" size={18} /> View the site
       </a>
     </p>
-    <p class="aside-note" style="margin-top:20px">
+    <p class="aside-note">
       The demo entries are samples. Edit or remove each entry.
     </p>
   </div>

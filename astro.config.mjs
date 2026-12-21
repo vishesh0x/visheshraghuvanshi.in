@@ -36,4 +36,6 @@ export default defineConfig({
   // Astro sessions are not in use.
   // The false value prevents a KV namespace.
   session: false,
+  // The dev toolbar covers the page in local screenshots.
+  devToolbar: { enabled: false },
 });

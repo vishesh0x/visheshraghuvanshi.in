@@ -79,7 +79,7 @@ const underline =
             {items.length === 1 ? 'dream is' : 'dreams are'} complete.
             {doneCount === 0 && ' The first completed dream is a good start.'}
           </p>
-          <div class="progress-line" style="max-width:520px" role="img" aria-label={`${doneCount} of ${countLabel(items.length, 'dream', 'dreams')} done`}>
+          <div class="progress-line" role="img" aria-label={`${doneCount} of ${countLabel(items.length, 'dream', 'dreams')} done`}>
             <span style={`transform:scaleX(${progress / 100})`} />
           </div>
 
@@ -116,14 +116,13 @@ const underline =
                   const nextRungIndex = item.ladder.findIndex((step) => !step.done);
                   return (
                     <article
-                      class={`life-item rise ${item.status === 'done' ? 'done' : ''}`}
-                      style={`--d:${Math.min(index, 6) * 40}ms`}
+                      class={`life-item ${item.status === 'done' ? 'done' : ''}`}
                       data-status={item.status}
                     >
                       <span class="life-check" aria-hidden="true">
                         <svg viewBox="0 0 28 28">
-                          <path class="box" d="M6 4h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z" />
-                          <path class="tick" pathLength="1" d="M8 14.6l4.4 4.4L20.4 9" />
+                          <path class="box" d="M4 4h20v20H4Z" />
+                          <path class="tick" d="M8.5 14.5l4 4 7-8" />
                         </svg>
                       </span>
                       <div>
@@ -132,11 +131,6 @@ const underline =
                             <span class="chip chip-demo">Demo</span>
                           )}
                           <a href={`/life-list/${item.id}`}>{item.title}</a>
-                          {item.status === 'done' && (
-                            <svg class="strike" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true">
-                              <path pathLength="1" d="M1 3.8 C 30 1.8, 65 5, 99 2.6" />
-                            </svg>
-                          )}
                         </h3>
                         <p class="life-meta">
                           <span class={`chip ${item.status === 'done' ? 'chip-done' : item.status === 'in_progress' ? 'chip-progress' : ''}`}>
@@ -188,7 +182,7 @@ const underline =
                             {proofUrl && <img src={proofUrl} srcset={imgSrcset(item.proof_image_key, [420, 640, 960], Astro.request)} sizes="(max-width: 640px) 100vw, 220px" alt={item.proof_image_alt || `Proof image for ${item.title}`} loading="lazy" />}
                             {item.proof_note && (
                               <p class="proof-note">
-                                <span class="meta" style="display:block;margin-bottom:6px">Proof of completion</span>
+                                <span class="meta proof-label">Proof of completion</span>
                                 {item.proof_note}
                               </p>
                             )}
@@ -201,8 +195,8 @@ const underline =
               </div>
             </section>
           ))}
-          <p class="empty-state" data-filter-empty hidden style="padding:40px 24px">
-            <span style="font-family:var(--font-display);font-size:1.375rem">No dreams match the filter.</span>
+          <p class="empty-filter" data-filter-empty hidden>
+            <span>No dreams match the filter.</span>
             <button class="btn btn-text" type="button" data-clear-filter>Show all dreams</button>
           </p>
             </div>

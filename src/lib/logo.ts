@@ -68,9 +68,9 @@ function escapeXml(value: string): string {
  * change needs a change in this list too.
  */
 export const LOGO_COLOURS = {
-  ink: '#1B1915',
-  paper: '#F4F1EA',
-  accent: '#B8471F',
+  ink: '#0C0D12',
+  paper: '#F7F5F0',
+  accent: '#007439',
 } as const;
 
 /** The function gives a standalone SVG for the mark. The site uses the SVG as the favicon. */
@@ -79,7 +79,7 @@ export function logoSvg(settings: LogoSettings): string {
   if (settings.logo_preset === 'asterisk') {
     return (
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
-      `<rect width="64" height="64" rx="14" fill="${ink}"/>` +
+      `<rect width="64" height="64" rx="0" fill="${ink}"/>` +
       `<g stroke="${paper}" stroke-width="7" stroke-linecap="round">` +
       `<path d="M32 14v36"/><path d="M16.4 23l31.2 18"/><path d="M47.6 23L16.4 41"/></g>` +
       `<circle cx="32" cy="32" r="4.5" fill="${accent}"/></svg>`
@@ -89,9 +89,9 @@ export function logoSvg(settings: LogoSettings): string {
     const text = escapeXml(logoWordmarkText(settings).slice(0, 2).toUpperCase());
     return (
       `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">` +
-      `<rect width="64" height="64" rx="14" fill="${paper}"/>` +
-      `<text x="30" y="43" text-anchor="middle" font-family="Newsreader, Georgia, serif" ` +
-      `font-size="32" font-weight="500" fill="${ink}">${text}</text>` +
+      `<rect width="64" height="64" rx="0" fill="${paper}"/>` +
+      `<text x="30" y="43" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" ` +
+      `font-size="32" fill="${ink}">${text}</text>` +
       `<circle cx="52" cy="41" r="4" fill="${accent}"/></svg>`
     );
   }
@@ -100,11 +100,11 @@ export function logoSvg(settings: LogoSettings): string {
   const shape =
     settings.logo_preset === 'initial-circle'
       ? `<circle cx="32" cy="32" r="30" fill="${ink}"/>`
-      : `<rect width="64" height="64" rx="14" fill="${ink}"/>`;
+      : `<rect width="64" height="64" rx="0" fill="${ink}"/>`;
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${shape}` +
-    `<text x="32" y="44" text-anchor="middle" font-family="Newsreader, Georgia, serif" ` +
-    `font-size="${size + 4}" font-weight="500" fill="${paper}">${text}</text></svg>`
+    `<text x="32" y="44" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" ` +
+    `font-size="${size + 4}" fill="${paper}">${text}</text></svg>`
   );
 }
 

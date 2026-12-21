@@ -55,14 +55,12 @@ const rows = [
 
     <ol class="contents stats-list">
       {
-        rows.map((row, index) => (
-          <li class="rise" style={`--d:${index * 40}ms`}>
+        rows.map((row) => (
+          <li>
             <a href={row.href}>
-              <Icon name={row.icon} size={24} />
-              <span class="contents-title">{row.title}</span>
+              <span class="contents-title"><span class="contents-title-text">{row.title}</span></span>
               <span class="contents-desc">{row.desc}</span>
-              <span class="leader" aria-hidden="true" />
-              <span class="contents-count" style="font-size:1.25rem">{row.count}</span>
+              <span class="contents-count"><b>{row.count}</b></span>
             </a>
           </li>
         ))
@@ -74,15 +72,14 @@ const rows = [
       <div>
     {
       stats.dreams_total > 0 && (
-        <section aria-labelledby="dreams-heading" style="margin-bottom:64px">
-          <h2 id="dreams-heading" style="margin-bottom:12px">The life list</h2>
-          <p style="color:var(--ink2)">
+        <section class="stats-block" aria-labelledby="dreams-heading">
+          <h2 id="dreams-heading">The life list</h2>
+          <p>
             <strong class="tnum">{stats.dreams_done} of {stats.dreams_total}</strong>{' '}
             {stats.dreams_total === 1 ? 'dream is' : 'dreams are'} complete.
           </p>
           <div
             class="progress-line"
-            style="max-width:640px"
             role="img"
             aria-label={`${stats.dreams_done} of ${countLabel(stats.dreams_total, 'dream', 'dreams')} complete`}
           >
@@ -94,13 +91,13 @@ const rows = [
 
     {
       weeks && (
-        <section class="weeks" aria-labelledby="weeks-heading">
-          <h2 id="weeks-heading" style="display:flex;align-items:center;gap:12px">
+        <section class="weeks stats-block" aria-labelledby="weeks-heading">
+          <h2 id="weeks-heading">
             <Icon name="calendar" size={24} />
             Life in weeks
           </h2>
-          <p style="color:var(--ink2);margin-top:12px;max-width:62ch">
-            Each dot is 1 week. The grid shows 90 years. About{' '}
+          <p>
+            Each square is 1 week. The grid shows 90 years. About{' '}
             <strong class="tnum">{weeks.livedWeeks.toLocaleString('en')}</strong>{' '}
             {weeks.livedWeeks === 1 ? 'week is' : 'weeks are'} complete. The age
             is {countLabel(weeks.ageYears, 'year', 'years')}. The other weeks are
@@ -116,9 +113,9 @@ const rows = [
             ))}
           </div>
           <p class="weeks-legend">
-            <span class="meta"><span class="dot" style="background:var(--accent)" /> Completed weeks</span>
-            <span class="meta"><span class="dot" style="background:var(--sample)" /> This week</span>
-            <span class="meta"><span class="dot" style="background:var(--paper2);border:1px solid var(--line)" /> Future weeks</span>
+            <span class="meta"><span class="dot dot-lived" /> Completed weeks</span>
+            <span class="meta"><span class="dot dot-current" /> This week</span>
+            <span class="meta"><span class="dot dot-future" /> Future weeks</span>
           </p>
         </section>
       )

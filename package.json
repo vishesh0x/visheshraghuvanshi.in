@@ -1,8 +1,6 @@
 {
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.11",
-    "@fontsource-variable/hanken-grotesk": "^5.3.1",
-    "@fontsource-variable/newsreader": "^5.3.1",
     "astro": "^7.5.2",
     "hono": "^5.0.3",
     "uqr": "^0.1.3"

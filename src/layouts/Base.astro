@@ -1,7 +1,4 @@
 ---
-import '@fontsource-variable/newsreader/opsz.css';
-import '@fontsource-variable/newsreader/opsz-italic.css';
-import '@fontsource-variable/hanken-grotesk/index.css';
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import Logo from '../components/Logo.astro';
@@ -72,9 +69,12 @@ const wordmarkLength = Math.max(wordmark.length, 4);
       content={new URL(effectiveOgImage, Astro.url).href}
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F1EA" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12110E" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F6F1" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14141A" />
     <link rel="icon" href={logoFaviconHref(settings)} />
+    <link rel="preload" href="/fonts/display-v1.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/serif-v1.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/ui-v1.woff2" as="font" type="font/woff2" crossorigin />
     <script is:inline>
       // Set the theme before paint. A stored choice has priority.
       document.documentElement.classList.add('js');
@@ -92,7 +92,7 @@ const wordmarkLength = Math.max(wordmark.length, 4);
       // The browser chrome colour follows the active theme.
       // The values match the --paper token in each theme.
       var themeColour =
-        document.documentElement.dataset.theme === 'dark' ? '#12110E' : '#F4F1EA';
+        document.documentElement.dataset.theme === 'dark' ? '#14141A' : '#F8F6F1';
       document
         .querySelectorAll('meta[name="theme-color"]')
         .forEach(function (meta) { meta.setAttribute('content', themeColour); });
@@ -174,7 +174,7 @@ const wordmarkLength = Math.max(wordmark.length, 4);
       hidden
     >
       <div class="mobile-menu-head">
-        <span class="mono">Contents</span>
+        <span>Contents</span>
         <button class="menu-btn" id="menu-close" type="button">
           Close
         </button>
@@ -306,7 +306,7 @@ const wordmarkLength = Math.max(wordmark.length, 4);
           try {
             localStorage.setItem('journal-theme', next);
           } catch (e) {}
-          var themeColour = next === 'dark' ? '#12110E' : '#F4F1EA';
+          var themeColour = next === 'dark' ? '#14141A' : '#F8F6F1';
           document
             .querySelectorAll('meta[name="theme-color"]')
             .forEach(function (meta) { meta.setAttribute('content', themeColour); });
@@ -332,7 +332,7 @@ const wordmarkLength = Math.max(wordmark.length, 4);
             .then(function (data) {
               if (!data || !data.stats) return;
               var s = data.stats;
-              setCount('life', s.dreams_done + ' of ' + s.dreams_total + (s.dreams_total === 1 ? ' goal done' : ' goals done'));
+              setCount('life', s.dreams_done + ' of ' + s.dreams_total + (s.dreams_total === 1 ? ' dream done' : ' dreams done'));
               setCount('books', s.books_total + (s.books_total === 1 ? ' book' : ' books'));
               setCount('sketch', s.drawings_count + (s.drawings_count === 1 ? ' drawing' : ' drawings'));
               setCount('milestones', s.milestones_count + (s.milestones_count === 1 ? ' event' : ' events'));
@@ -375,25 +375,6 @@ const wordmarkLength = Math.max(wordmark.length, 4);
           if (event.key === 'Escape' && !menu.hidden) closeMenu();
         });
 
-        // Draw each section marker 1 time. Empty states use the same effect.
-        var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var drawables = document.querySelectorAll('.draw-in');
-        if (reduced || !('IntersectionObserver' in window)) {
-          drawables.forEach(function (el) { el.classList.add('inview'); });
-        } else {
-          var observer = new IntersectionObserver(
-            function (entries) {
-              entries.forEach(function (entry) {
-                if (entry.isIntersecting) {
-                  entry.target.classList.add('inview');
-                  observer.unobserve(entry.target);
-                }
-              });
-            },
-            { threshold: 0.4 },
-          );
-          drawables.forEach(function (el) { observer.observe(el); });
-        }
       })();
     </script>
   </body>

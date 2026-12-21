@@ -12,5 +12,5 @@ export function icon(name: string, size = 20): string {
 
 /** The function gives the square for a custom checkbox field. */
 export function checkboxDraw(): string {
-  return `<svg class="box-draw" viewBox="0 0 28 28" aria-hidden="true"><path class="box" d="M6 4h16a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path class="tick" pathLength="1" d="M8 14.6l4.4 4.4L20.4 9"/></svg>`;
+  return `<svg class="box-draw" viewBox="0 0 28 28" aria-hidden="true"><path class="box" d="M4 4h20v20H4Z"/><path class="tick" d="M8.5 14.5l4 4 7-8"/></svg>`;
 }

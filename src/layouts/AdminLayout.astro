@@ -1,7 +1,4 @@
 ---
-import '@fontsource-variable/newsreader/opsz.css';
-import '@fontsource-variable/newsreader/opsz-italic.css';
-import '@fontsource-variable/hanken-grotesk/index.css';
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
 import Logo from '../components/Logo.astro';
@@ -39,10 +36,12 @@ const NAV2 = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F4F1EA" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#12110E" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F6F1" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14141A" />
     <title>{title} · Dashboard · {settings.site_title}</title>
     <link rel="icon" href={logoFaviconHref(settings)} />
+    <link rel="preload" href="/fonts/ui-v1.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/display-v1.woff2" as="font" type="font/woff2" crossorigin />
     <script is:inline>
       document.documentElement.classList.add('js');
       try {
@@ -54,7 +53,7 @@ const NAV2 = [
         document.documentElement.dataset.theme = 'light';
       }
       var themeColour =
-        document.documentElement.dataset.theme === 'dark' ? '#12110E' : '#F4F1EA';
+        document.documentElement.dataset.theme === 'dark' ? '#14141A' : '#F8F6F1';
       document
         .querySelectorAll('meta[name="theme-color"]')
         .forEach(function (meta) { meta.setAttribute('content', themeColour); });
@@ -218,7 +217,7 @@ const NAV2 = [
           try {
             localStorage.setItem('journal-theme', next);
           } catch {}
-          const themeColour = next === 'dark' ? '#12110E' : '#F4F1EA';
+          const themeColour = next === 'dark' ? '#14141A' : '#F8F6F1';
           document
             .querySelectorAll('meta[name="theme-color"]')
             .forEach((meta) => meta.setAttribute('content', themeColour));

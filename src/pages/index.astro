@@ -42,8 +42,8 @@ const NOW_ICONS: Record<string, string> = {
 };
 
 // Split the name for the home page title.
-// The first name is dark. The other names are light.
-// Italic suffix text comes after the name.
+// Each name part gets its own line.
+// The suffix text comes after the name, roman, at a smaller size.
 const nameParts = settings.display_name.trim().split(/\s+/);
 const firstName = nameParts[0] || settings.display_name;
 const restName = nameParts.slice(1).join(' ');
@@ -51,7 +51,7 @@ const restName = nameParts.slice(1).join(' ');
 const heroSuffix = (settings.hero_suffix ?? '').trim();
 const contents = [
   { href: '/now', icon: 'sun', title: 'Now', desc: 'Current reading, drawing, and learning.', count: `${now.length}`, countLabel: now.length === 1 ? 'entry' : 'entries', note: settings.aside_now },
-  { href: '/life-list', icon: 'flag', title: 'Life list', desc: 'Goals for life.', count: `${stats.dreams_done} of ${stats.dreams_total}`, countLabel: stats.dreams_total === 1 ? 'goal done' : 'goals done', note: settings.aside_life },
+  { href: '/life-list', icon: 'flag', title: 'Life list', desc: 'Dreams for a lifetime, with small steps.', count: `${stats.dreams_done} of ${stats.dreams_total}`, countLabel: stats.dreams_total === 1 ? 'dream done' : 'dreams done', note: settings.aside_life },
   { href: '/bookshelf', icon: 'book', title: 'Bookshelf', desc: 'Read books and books to read.', count: `${stats.books_finished_this_year}`, countLabel: stats.books_finished_this_year === 1 ? 'book read this year' : 'books read this year', note: settings.aside_books },
   { href: '/sketchbook', icon: 'pencil', title: 'Sketchbook', desc: 'Drawings with dates.', count: `${stats.drawings_count}`, countLabel: stats.drawings_count === 1 ? 'drawing' : 'drawings', note: settings.aside_sketch },
   { href: '/milestones', icon: 'path', title: 'Milestones', desc: 'Important events.', count: `${stats.milestones_count}`, countLabel: stats.milestones_count === 1 ? 'event' : 'events', note: settings.aside_milestones },
@@ -64,21 +64,21 @@ const contents = [
     <section class="hero">
       <div class="hero-grid">
         <div>
-          <h1 class="hero-name rise">
+          <h1 class="hero-name">
             {firstName}
             {restName && <span class="hero-name-rest">{restName}</span>}
-            {heroSuffix && <em class="hero-name-note">{heroSuffix}</em>}
+            {heroSuffix && <span class="hero-name-note">{heroSuffix}</span>}
           </h1>
           {
             settings.tagline && (
-              <p class="hero-tagline rise" style="--d:60ms">{settings.tagline}</p>
+              <p class="hero-tagline">{settings.tagline}</p>
             )
           }
-          <p class="lede rise" style="--d:100ms">
+          <p class="lede">
             {settings.bio ||
               'This site has notes about goals, books, drawings, and events.'}
           </p>
-          <div class="cover-byline rise" style="--d:140ms">
+          <div class="cover-byline">
             {
               avatarUrl ? (
                 <img class="avatar" src={avatarUrl} alt={settings.avatar_image_alt || settings.display_name} />
@@ -92,7 +92,7 @@ const contents = [
           </div>
         </div>
 
-        <aside class="margin-col rise" style="--d:120ms" aria-label="Now">
+        <aside class="margin-col" aria-label="Now">
           <h2 class="margin-title">Now</h2>
           {
             now.length ? (
@@ -114,7 +114,7 @@ const contents = [
           {
             heroUrl && (
               <figure class="hero-print">
-                <img src={heroUrl} alt={settings.hero_image_alt} />
+                <img src={heroUrl} alt={settings.hero_image_alt} fetchpriority="high" />
               </figure>
             )
           }
@@ -125,22 +125,21 @@ const contents = [
         <div class="contents-head shead">
           <h2>Contents</h2>
           <span class="shead-aside">
-            {demoAnywhere ? 'Sample entries. Edit the entries in the dashboard.' : '6 sections.'}
+            {demoAnywhere ? 'Sample entries. Edit the entries in the dashboard.' : `${contents.length} sections`}
           </span>
         </div>
         <ol class="contents">
           {
-            contents.map((row, index) => (
-              <li class="rise" style={`--d:${index * 40}ms`}>
+            contents.map((row) => (
+              <li>
                 <a href={row.href}>
                   <span class="contents-title">
-                    {row.title}
-                    {row.note && <em class="contents-note" aria-hidden="true">{row.note}</em>}
+                    <span class="contents-title-text">{row.title}</span>
+                    {row.note && <span class="contents-note" aria-hidden="true">{row.note}</span>}
                   </span>
-                  <span class="contents-desc">
-                    {row.desc}
-                    <br />
-                    <b>{row.count}</b> {row.countLabel}
+                  <span class="contents-desc">{row.desc}</span>
+                  <span class="contents-count">
+                    <b>{row.count}</b> <span>{row.countLabel}</span>
                   </span>
                 </a>
               </li>
@@ -149,7 +148,7 @@ const contents = [
         </ol>
         {
           demoAnywhere && auth.authenticated && (
-            <p class="meta" style="margin-top:14px">
+            <p class="meta contents-demo-note">
               The site shows sample entries. Clear the sample entries in the dashboard.
             </p>
           )
@@ -162,11 +161,11 @@ const contents = [
         <section class="home-section seam-band" aria-labelledby="lately-heading">
           <div class="shead">
             <h2 id="lately-heading">Recent items</h2>
-            <span class="shead-aside">Recent updates.</span>
+            <span class="shead-aside">The newest entry in each section</span>
           </div>
           <div class="highlights">
             {nextDream && (
-              <article class="highlight recent-item rise">
+              <article class="highlight recent-item">
                 <p class="highlight-kind"><Icon name="flag" size={18} /> Life list</p>
                 <h3>
                   {nextDream.is_demo && <span class="chip chip-demo">Demo</span>}
@@ -178,7 +177,7 @@ const contents = [
               </article>
             )}
             {readingBook && (
-              <article class="highlight recent-item rise" style="--d:40ms">
+              <article class="highlight recent-item">
                 <p class="highlight-kind"><Icon name="book" size={18} /> Reading now</p>
                 <h3>
                   {readingBook.is_demo && <span class="chip chip-demo">Demo</span>}
@@ -193,11 +192,11 @@ const contents = [
               </article>
             )}
             {latestSketch && (
-              <article class="highlight recent-item recent-item-wide rise" style="--d:80ms">
+              <article class="highlight recent-item recent-item-wide">
                 <p class="highlight-kind"><Icon name="pencil" size={18} /> Latest drawing</p>
                 {sketchUrl && (
                   <a href="/sketchbook">
-                    <img src={sketchUrl} alt={latestSketch.image_alt || latestSketch.title || 'Latest drawing'} loading="lazy" />
+                    <img src={sketchUrl} alt={latestSketch.image_alt || latestSketch.title || 'Latest drawing'} loading="lazy" decoding="async" />
                   </a>
                 )}
                 <h3>
@@ -208,14 +207,14 @@ const contents = [
               </article>
             )}
             {latestMilestone && (
-              <article class="highlight recent-item rise" style="--d:120ms">
+              <article class="highlight recent-item">
                 <p class="highlight-kind"><Icon name="path" size={18} /> Latest milestone</p>
                 <h3>
                   {latestMilestone.is_demo && <span class="chip chip-demo">Demo</span>}
                   <a href={`/milestones/${latestMilestone.id}`}>{latestMilestone.title}</a>
                 </h3>
                 <p class="meta">{formatDateShort(latestMilestone.date)}</p>
-                {latestMilestone.note && <p style="margin-top:8px">{latestMilestone.note}</p>}
+                {latestMilestone.note && <p>{latestMilestone.note}</p>}
               </article>
             )}
           </div>

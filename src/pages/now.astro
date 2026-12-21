@@ -41,18 +41,15 @@ const NOW_NOTES: Record<string, string> = {
         demo={settings.demo_mode}
         loggedIn={auth.authenticated}
       />
-      <p class="dateline meta" style="display:flex;align-items:center;gap:10px;margin-bottom:32px">
-        <Icon name="stamp" size={22} />
-        <span style="letter-spacing:0.12em;text-transform:uppercase;font-weight:600">{today}</span>
+      <p class="dateline">
+        <Icon name="calendar" size={18} />
+        <span>{today}</span>
       </p>
       {
         now.length ? (
           <div>
-            {now.map((entry, index) => (
-              <article
-                class="now-entry rise"
-                style={`--d:${index * 40}ms`}
-              >
+            {now.map((entry) => (
+              <article class="now-entry">
                 <Icon name={NOW_ICONS[entry.key]} size={26} />
                 <div>
                   <p class="now-label">
@@ -61,7 +58,7 @@ const NOW_NOTES: Record<string, string> = {
                       {NOW_NOTES[entry.key]}
                     </span>
                   </p>
-                  <p class="now-text" style="font-size:1.375rem">{entry.text}</p>
+                  <p class="now-text">{entry.text}</p>
                 </div>
               </article>
             ))}
@@ -73,13 +70,13 @@ const NOW_NOTES: Record<string, string> = {
                   srcset={imgSrcset(nowImageKey, [480, 720, 960, 1200], Astro.request)}
                   sizes="(max-width: 860px) 100vw, 680px"
                   alt={heroAlt}
-                  loading="lazy"
+                  decoding="async"
                 />
               </figure>
             )}
             {settings.bio && (
-              <section style="margin-top:56px" aria-labelledby="about-heading">
-                <h2 id="about-heading" style="margin-bottom:16px">About this journal</h2>
+              <section class="now-about" aria-labelledby="about-heading">
+                <h2 id="about-heading">About this journal</h2>
                 <p class="bio-text">{settings.bio}</p>
               </section>
             )}

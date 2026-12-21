@@ -86,12 +86,12 @@ describe('count grammar', () => {
 
 describe('book cloth colours', () => {
   const allowed = new Set([
-    '#EBE6DB',
-    '#F3E8CC',
-    '#E0EAE2',
-    '#F1E2D8',
-    '#D9D2C0',
-    '#B8471F',
+    '#EEEBE4',
+    '#F9EACA',
+    '#DBF2E0',
+    '#E5E1D9',
+    '#0C0D12',
+    '#007439',
   ]);
 
   it('uses palette colours only', () => {
@@ -194,7 +194,7 @@ describe('token contrast', () => {
       // theme. The fallback is the light ink value. The dark
       // theme --ink value is light, so --ink is not a safe
       // fallback for the footer background.
-      const footer = tokenHex(tokens, light, '--footer-bg') ?? '#1B1915';
+      const footer = tokenHex(tokens, light, '--footer-bg') ?? '#0C0D12';
       expect(focus, `--focus-on-ink in the ${theme} theme`).not.toBeNull();
       expect(contrastRatio(focus!, footer)).toBeGreaterThanOrEqual(3);
     }
