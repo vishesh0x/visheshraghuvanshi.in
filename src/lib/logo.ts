@@ -70,7 +70,7 @@ function escapeXml(value: string): string {
 export const LOGO_COLOURS = {
   ink: '#0C0D12',
   paper: '#F7F5F0',
-  accent: '#007439',
+  accent: '#F08A1C',
 } as const;
 
 /** The function gives a standalone SVG for the mark. The site uses the SVG as the favicon. */

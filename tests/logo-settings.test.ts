@@ -63,7 +63,7 @@ describe('logo and aside defaults', () => {
     expect(logoSvg({ ...DEFAULT_SETTINGS, logo_preset: 'initial-circle' }))
       .toContain('<circle');
     expect(logoSvg({ ...DEFAULT_SETTINGS, logo_preset: 'asterisk' }))
-      .toContain('#007439');
+      .toContain('#F08A1C');
     const uploaded = {
       ...DEFAULT_SETTINGS,
       logo_preset: 'upload' as const,

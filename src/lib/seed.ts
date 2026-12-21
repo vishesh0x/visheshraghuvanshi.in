@@ -43,10 +43,10 @@ export const SAMPLE_PALETTE = {
   surface: '#FBFAF7',
   ink: '#0C0D12',
   ink2: '#2A2B31',
-  accent: '#007439',
-  done: '#00682F',
+  accent: '#F08A1C',
+  done: '#A14F00',
   sampleSoft: '#F9EACA',
-  doneSoft: '#DBF2E0',
+  doneSoft: '#FCE7CF',
 } as const;
 
 function sampleSketchSvg(title: string, shapes: string, background: string): string {

@@ -88,10 +88,10 @@ describe('book cloth colours', () => {
   const allowed = new Set([
     '#EEEBE4',
     '#F9EACA',
-    '#DBF2E0',
+    '#FCE7CF',
     '#E5E1D9',
     '#0C0D12',
-    '#007439',
+    '#F08A1C',
   ]);
 
   it('uses palette colours only', () => {

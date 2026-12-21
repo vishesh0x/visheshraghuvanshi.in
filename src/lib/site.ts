@@ -247,10 +247,10 @@ export function countLabel(
 export const CLOTH_COLOURS: readonly { background: string; text: string }[] = [
   { background: '#EEEBE4', text: '#0C0D12' },
   { background: '#F9EACA', text: '#0C0D12' },
-  { background: '#DBF2E0', text: '#0C0D12' },
+  { background: '#FCE7CF', text: '#0C0D12' },
   { background: '#E5E1D9', text: '#0C0D12' },
   { background: '#0C0D12', text: '#F7F5F0' },
-  { background: '#007439', text: '#F7F5F0' },
+  { background: '#F08A1C', text: '#0C0D12' },
 ];
 
 export function clothColour(title: string): string {

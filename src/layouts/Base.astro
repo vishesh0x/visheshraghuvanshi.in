@@ -24,12 +24,13 @@ const pageTitle =
 const effectiveOgImage = ogImage ?? logoOgImage(settings);
 
 const NAV = [
-  { key: 'now', href: '/now', label: 'Now', countKey: 'now' },
-  { key: 'life', href: '/life-list', label: 'Life list', countKey: 'life' },
-  { key: 'books', href: '/bookshelf', label: 'Bookshelf', countKey: 'books' },
-  { key: 'sketch', href: '/sketchbook', label: 'Sketchbook', countKey: 'sketch' },
-  { key: 'milestones', href: '/milestones', label: 'Milestones', countKey: 'milestones' },
-  { key: 'stats', href: '/dashboard', label: 'Stats', countKey: '' },
+  { key: 'now', href: '/now', label: 'Now', countKey: 'now', inBar: true },
+  { key: 'life', href: '/life-list', label: 'Life list', countKey: 'life', inBar: true },
+  { key: 'books', href: '/bookshelf', label: 'Bookshelf', countKey: 'books', inBar: true },
+  { key: 'sketch', href: '/sketchbook', label: 'Sketchbook', countKey: 'sketch', inBar: true },
+  { key: 'milestones', href: '/milestones', label: 'Milestones', countKey: 'milestones', inBar: true },
+  // Stats is in the menu and the footer. The top bar stays short.
+  { key: 'stats', href: '/dashboard', label: 'Stats', countKey: '', inBar: false },
 ];
 const dashboardHref = auth.setup_required
   ? '/setup'
@@ -125,7 +126,7 @@ const wordmarkLength = Math.max(wordmark.length, 4);
         </a>
         <nav class="main-nav" aria-label="Site sections">
           {
-            NAV.map((item) => (
+            NAV.filter((item) => item.inBar).map((item) => (
               <a
                 class={`nav-link ${active === item.key ? 'active' : ''}`}
                 href={item.href}
@@ -137,14 +138,6 @@ const wordmarkLength = Math.max(wordmark.length, 4);
           }
         </nav>
         <div class="topbar-actions">
-          {
-            showClock && (
-              <span class="clock" aria-hidden="true">
-                {clockLocation}{' '}
-                <b data-clock data-time-zone={clockTimeZone}>--:--</b>
-              </span>
-            )
-          }
           <button
             class="icon-button"
             id="theme-toggle"
@@ -281,6 +274,14 @@ const wordmarkLength = Math.max(wordmark.length, 4);
           <span>
             © <span class="tnum">{year}</span> {settings.display_name}
           </span>
+          {
+            showClock && (
+              <span class="clock footer-clock">
+                {clockLocation}{' '}
+                <b data-clock data-time-zone={clockTimeZone}>--:--</b>
+              </span>
+            )
+          }
           <span>No ads. No newsletter.</span>
           <a class="footer-top-link" href="#top">Back to the top</a>
         </div>

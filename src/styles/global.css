@@ -5,7 +5,7 @@
    Journal Display (Bricolage Grotesque 800, width 75) sets every head.
    Journal Serif (Source Serif 4) sets reading text and standfirsts.
    Journal UI (Bricolage Grotesque, full width) sets labels, controls and the dashboard.
-   Square corners. A heavy ink rule over 1px hairlines. One printer's green.
+   Square corners. A heavy ink rule over 1px hairlines. One orange, the colour of the VR logo.
    No grain, no glass, no shadow, no entrance animation. State motion only.
    sloplint false alarms, on the record: 34 (this file sets overflow-x: clip on html and body),
    50 (h1 to h3 set overflow-wrap and min-width here), 56 (.topbar and the admin bars are in
@@ -15,7 +15,7 @@
 @import './fonts.css';
 
 :root {
-  /* Colour roles. The accent is a printer's green. */
+  /* Colour roles. The accent is the orange of the VR logo. */
   --paper: #F7F5F0;
   --paper2: #EEEBE4;
   --paper3: #E5E1D9;
@@ -26,9 +26,9 @@
   --line: #D4D1CA;
   --line2: #8F8C85;
   --line-dark: var(--ink);
-  --accent: #007439;
-  --accent-text: #00682F;
-  --accent-soft: #DBF2E0;
+  --accent: #F08A1C;
+  --accent-text: #A14F00;
+  --accent-soft: #FCE7CF;
   --done: var(--accent-text);
   --done-soft: var(--accent-soft);
   --danger: #AF2B25;
@@ -36,21 +36,21 @@
   --sample: #C5953B;
   --sample-soft: #F9EACA;
   --sample-text: #664610;
-  --on-accent: #FAF8F5;
+  --on-accent: #0C0D12;
   --on-ink: #F7F5F0;
   --inverse-bg: #F7F5F0;
   --inverse-text: #0C0D12;
   --inverse-muted: #C0BDB8;
   --field-edge: #7A7770;
-  --focus: #067E3F;
-  --focus-on-ink: #72CF8E;
+  --focus: #C2620A;
+  --focus-on-ink: #F5A24A;
   --footer-bg: #0C0D12;
   --footer-text: #F4F1ED;
   --footer-muted: #BAB7B2;
   --footer-faint: #A19E99;
   --footer-icon: #BAB7B2;
   --footer-line: #323238;
-  --footer-hover: #78D694;
+  --footer-hover: #F5A24A;
   --sidebar-bg: #0C0D12;
   --sidebar-text: #F4F1ED;
   --sidebar-muted: #9A9893;
@@ -132,26 +132,26 @@ html[data-theme='dark'] {
   --line: #2F3035;
   --line2: #5C5D63;
   --field-edge: #84858F;
-  --accent: #4DBF74;
-  --accent-text: #63CA84;
-  --accent-soft: #14301C;
+  --accent: #F08A1C;
+  --accent-text: #F59A3C;
+  --accent-soft: #3A2410;
   --danger: #ED7668;
   --danger-soft: #3E1F1B;
   --sample: #D2A249;
   --sample-soft: #332710;
   --sample-text: #E9C67D;
-  --on-accent: #0E0F14;
+  --on-accent: #0C0D12;
   --on-ink: #0E0F14;
   --inverse-bg: #F1EEE9;
   --inverse-text: #0E0F14;
   --footer-bg: #050509;
   --footer-text: #F1EEE9;
   --footer-line: #28282E;
-  --footer-hover: #6AD18A;
+  --footer-hover: #F5A24A;
   --sidebar-bg: #050509;
   --sidebar-hover-bg: #15161B;
   --sidebar-line: #232429;
-  --focus: #63CA84;
+  --focus: #F08A1C;
   --backdrop: oklch(8% 0.010 280 / 0.78);
   --backdrop-soft: oklch(8% 0.010 280 / 0.66);
   color-scheme: dark;
@@ -254,14 +254,14 @@ b, strong { font-weight: var(--weight-strong); color: var(--ink); }
   margin-bottom: var(--space-10);
 }
 .section-title-row {
-  display: flex; align-items: flex-end; justify-content: space-between;
-  gap: var(--space-4) var(--space-10); flex-wrap: wrap;
+  display: flex; flex-direction: column; align-items: flex-start;
+  gap: var(--space-3);
 }
 .section-head h1 { font-size: clamp(4rem, 10vw, 8.5rem); line-height: 0.88; }
 .section-aside {
   display: inline-flex; align-items: center; gap: var(--space-2);
   font-family: var(--font-text); font-size: 15px; color: var(--ink3);
-  padding-bottom: 0.5em; max-width: 32ch;
+  max-width: 48ch;
 }
 .section-aside em { font-style: normal; }
 .section-icon { color: var(--ink3); display: inline-flex; }
@@ -328,13 +328,15 @@ html[data-theme='dark'] .icon-theme .moon-part { opacity: 1; transform: none; }
   background: var(--paper);
   border-bottom: 3px solid var(--ink);
 }
+/* 3 columns: the logo on the left, the sections in the center, the actions on the right. */
 .topbar-inner {
-  display: flex; align-items: center; gap: var(--space-3); height: 64px;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; gap: var(--space-4); height: 64px;
   max-width: var(--container); margin: 0 auto; padding: 0 var(--gutter);
 }
-.site-mark { display: inline-flex; align-items: center; min-width: 0; min-height: 44px; }
+.site-mark { display: inline-flex; align-items: center; justify-self: start; min-width: 0; min-height: 44px; }
 .site-mark:hover { color: inherit; }
-.main-nav { display: flex; align-items: center; gap: var(--space-1); margin-left: auto; }
+.main-nav { display: flex; align-items: center; justify-content: center; gap: var(--space-1); }
 .nav-link {
   display: inline-flex; align-items: center; height: 44px;
   padding: 0 var(--space-3); white-space: nowrap;
@@ -345,7 +347,7 @@ html[data-theme='dark'] .icon-theme .moon-part { opacity: 1; transform: none; }
 }
 .nav-link:hover { color: var(--ink); text-decoration-color: var(--line2); }
 .nav-link.active { color: var(--ink); text-decoration-color: var(--accent); }
-.topbar-actions { display: flex; align-items: center; gap: var(--space-2); margin-left: var(--space-4); }
+.topbar-actions { display: flex; align-items: center; justify-content: flex-end; justify-self: end; gap: var(--space-2); }
 .clock {
   font-family: var(--font-text); font-size: 13px; color: var(--ink3); white-space: nowrap;
   font-variant-numeric: lining-nums tabular-nums; padding-right: var(--space-1);
@@ -470,8 +472,8 @@ html[data-theme='dark'] .site-footer { border-top: 1px solid var(--line); }
 .btn-quiet { background: transparent; color: var(--ink); }
 .btn-quiet:hover { background: var(--paper2); color: var(--ink); }
 .btn-quiet:active { background: var(--paper3); }
-.btn-danger { background: var(--danger); border-color: var(--danger); color: var(--on-accent); }
-.btn-danger:hover { background: color-mix(in oklab, var(--danger) 85%, var(--ink)); color: var(--on-accent); }
+.btn-danger { background: var(--danger); border-color: var(--danger); color: var(--on-ink); }
+.btn-danger:hover { background: color-mix(in oklab, var(--danger) 85%, var(--ink)); color: var(--on-ink); }
 .btn-text {
   background: transparent; border-color: transparent; color: var(--ink);
   padding: 0 var(--space-1); min-height: 44px;
@@ -515,7 +517,7 @@ input:disabled, select:disabled, textarea:disabled {
   background: var(--sample-soft); padding: var(--space-1) var(--space-3);
 }
 .empty-state { text-align: left; padding: var(--space-12) 0; max-width: 560px; }
-.empty-state .icon { color: var(--ink3); margin-bottom: var(--space-5); width: 40px; height: 40px; }
+.empty-state > .icon { color: var(--ink3); margin-bottom: var(--space-5); width: 40px; height: 40px; }
 .empty-state h2 { margin-bottom: var(--space-3); font-size: clamp(2rem, 4vw, 3rem); }
 .empty-state p { color: var(--ink2); margin-bottom: var(--space-3); }
 .empty-state .btn { margin-top: var(--space-4); }
@@ -525,7 +527,7 @@ input:disabled, select:disabled, textarea:disabled {
 .hero { padding: var(--space-16) 0 0; }
 .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--space-16); align-items: start; }
 .hero-name {
-  font-size: clamp(76px, 12.5vw, 196px);
+  font-size: clamp(52px, 12.5vw, 184px);
   line-height: 0.86; letter-spacing: -0.01em;
 }
 .hero-name-rest { display: block; }
@@ -1290,15 +1292,15 @@ input:disabled, select:disabled, textarea:disabled {
 @media (max-width: 1460px) {
   .logo-suffix { display: none; }
 }
-@media (max-width: 1280px) {
-  .topbar .clock { display: none; }
+@media (max-width: 1180px) {
   .nav-link { padding: 0 var(--space-2); }
 }
+.footer-clock b { color: var(--footer-text); }
 .mobile-menu-foot .clock { display: block; }
 @media (max-width: 1080px) {
   .main-nav, .dashboard-link { display: none; }
   .menu-btn { display: block; }
-  .topbar-actions { margin-left: auto; }
+  .topbar-inner { grid-template-columns: minmax(0, 1fr) auto; }
   .hero-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-12); }
   .with-margin-facts { grid-template-columns: minmax(0, 1fr); }
   .contact-grid { grid-template-columns: 1fr; gap: var(--space-12); }
@@ -1309,8 +1311,11 @@ input:disabled, select:disabled, textarea:disabled {
   :root { --gutter: var(--space-5); }
   body { font-size: 17px; }
   .topbar-inner { height: 60px; padding: 0 var(--space-3) 0 var(--space-5); }
-  .logo-name { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; }
+  /* On a phone the bar shows the logo mark only. The link keeps the name as its label. */
+  .topbar .logo-lockup:has(.logo-mark, .logo-img) .logo-name { display: none; }
+  .logo-wordmark { max-width: 50vw; overflow: hidden; text-overflow: ellipsis; }
   .hero { padding-top: var(--space-10); }
+  .hero-name { font-size: 17vw; }
   .hero-tagline { margin-top: var(--space-8); }
   .contents-wrap { margin-top: var(--space-16); }
   .home-section { padding-top: var(--space-16); }

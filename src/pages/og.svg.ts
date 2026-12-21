@@ -18,7 +18,7 @@ export const prerender = false;
 const OG_COLOURS = {
   ink: '#0C0D12',
   paper: '#F7F5F0',
-  accent: '#4DBF74',
+  accent: '#F08A1C',
   ink2: '#CDCAC5',
 } as const;
 
