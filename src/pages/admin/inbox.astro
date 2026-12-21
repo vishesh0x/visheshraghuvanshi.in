@@ -15,17 +15,17 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
 >
   <div class="form-message" data-inbox-message role="alert"></div>
   <div class="editor-toolbar">
-    <div class="filter-tabs" role="tablist" aria-label="Filter for messages" data-inbox-tabs>
-      <button class="filter-tab" type="button" role="tab" data-filter="inbox" aria-selected="true">
+    <div class="filter-tabs" role="group" aria-label="Filter for messages" data-inbox-tabs>
+      <button class="filter-tab" type="button" data-filter="inbox" aria-pressed="true">
         Inbox <span class="tab-count" data-count="inbox"></span>
       </button>
-      <button class="filter-tab" type="button" role="tab" data-filter="unread" aria-selected="false">
+      <button class="filter-tab" type="button" data-filter="unread" aria-pressed="false">
         Unread <span class="tab-count" data-count="unread"></span>
       </button>
-      <button class="filter-tab" type="button" role="tab" data-filter="archived" aria-selected="false">
+      <button class="filter-tab" type="button" data-filter="archived" aria-pressed="false">
         Archived <span class="tab-count" data-count="archived"></span>
       </button>
-      <button class="filter-tab" type="button" role="tab" data-filter="all" aria-selected="false">
+      <button class="filter-tab" type="button" data-filter="all" aria-pressed="false">
         All <span class="tab-count" data-count="all"></span>
       </button>
     </div>
@@ -285,7 +285,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
       tab.addEventListener('click', () => {
         filter = tab.dataset.filter!;
         tabs.forEach((other) =>
-          other.setAttribute('aria-selected', String(other === tab)),
+          other.setAttribute('aria-pressed', String(other === tab)),
         );
         selectedId = null;
         detailEl.hidden = true;

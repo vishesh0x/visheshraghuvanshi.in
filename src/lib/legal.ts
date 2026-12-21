@@ -16,7 +16,7 @@
  * The site escapes all text. Pasted HTML shows as text.
  */
 
-export const DEFAULT_PRIVACY_TEXT = `This page tells you what personal data this site collects. It also tells you the reason for the collection. It tells you what you can ask {{display_name}} to do with the data. This starter text is editable in the dashboard. The text is not legal advice. The owner must review the text for the correct local rules.
+export const DEFAULT_PRIVACY_TEXT = `This page tells you what personal data this site collects. It also tells you the reason for the collection. It tells you what you can ask {{display_name}} to do with the data.
 
 ## Who operates this site
 
@@ -80,7 +80,7 @@ If data handling changes, the owner will update this page. The owner edits this 
 
 Send questions about this page or your data to {{contact_email}}. You can also use the contact page.`;
 
-export const DEFAULT_TERMS_TEXT = `These starter terms are for a personal journal site. The owner can edit the terms in the dashboard. The terms are not legal advice. The owner must review the terms. The owner must add text that local law requires. Example: the governing law.
+export const DEFAULT_TERMS_TEXT = `These terms are for the personal site of {{display_name}}.
 
 ## The site
 

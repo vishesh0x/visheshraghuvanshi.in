@@ -44,7 +44,7 @@ const rows = milestones.map((milestone) => {
       icon="path"
       title="Milestones"
       aside={settings.aside_milestones}
-      lede="This page shows important dates. The newest date is first."
+      lede="Important days in my life, with the newest first."
       demo={hasDemo(milestones)}
       loggedIn={auth.authenticated}
     />
@@ -54,8 +54,7 @@ const rows = milestones.map((milestone) => {
         <EmptyState
           icon="path"
           title="No milestones yet."
-          text="Milestones will show here."
-          aside="one date, then more dates"
+          text="Important days will show here, with the newest first."
           actionHref={auth.authenticated ? '/admin/milestones' : undefined}
           actionLabel="Add a milestone"
         />
@@ -68,7 +67,7 @@ const rows = milestones.map((milestone) => {
                 {showYear && <h2 class="year-marker">{year}</h2>}
                 <article class="milestone rise" style={`--d:${Math.min(index, 6) * 40}ms`}>
                   <span class="milestone-node">
-                    <Icon name={iconFor(milestone.category)} size={24} class="draw-in" />
+                    <Icon name={iconFor(milestone.category)} size={24} />
                   </span>
                   <p class="milestone-meta">
                     <span class="meta">

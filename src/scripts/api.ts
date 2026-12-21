@@ -205,7 +205,7 @@ export function confirmAction(options: ConfirmOptions): Promise<boolean> {
       : '';
     dialog.innerHTML = `
       <div class="confirm-inner">
-        <span class="tape" aria-hidden="true"></span>
+        
         <div data-confirm-main>
           <h2>${escapeHtml(options.title)}</h2>
           <p>${escapeHtml(options.body)}</p>

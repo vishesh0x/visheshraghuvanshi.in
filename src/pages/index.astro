@@ -1,15 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import EmptyState from '../components/EmptyState.astro';
 import Stars from '../components/Stars.astro';
+import LifeInWeeks from '../components/LifeInWeeks.astro';
 import {
   formatDateShort,
   getAuthStatus,
   getHome,
   hasDemo,
   img,
-  lifeInWeeks,
   nowEntries,
 } from '../lib/site';
 import { mediaUrl } from '../lib/images';
@@ -41,7 +40,7 @@ const NOW_ICONS: Record<string, string> = {
   now_reading: 'book',
   now_drawing: 'pencil',
   now_learning: 'sprout',
-  now_obsession: 'star',
+  now_obsession: 'sparkles',
 };
 
 // Split the name for the home page title.
@@ -52,7 +51,6 @@ const firstName = nameParts[0] || settings.display_name;
 const restName = nameParts.slice(1).join(' ');
 
 const heroSuffix = (settings.hero_suffix ?? '').trim();
-const weeks = lifeInWeeks(settings.birthdate ?? '');
 
 // Structured data: search engines read the name, the profiles and the site.
 const origin = (Astro.site ?? Astro.url).origin;
@@ -86,17 +84,19 @@ const jsonLd = [
   },
 ];
 const homeDescription = [settings.tagline, settings.bio].filter(Boolean).join(' ');
+// Each row has 1 description: the Settings note, or a default text.
+// A section with no entries is not in the list for visitors.
 const contents = [
-  { href: '/now', icon: 'sun', title: 'Now', desc: 'Current reading, drawing, and learning.', count: `${now.length}`, countLabel: now.length === 1 ? 'entry' : 'entries', note: settings.aside_now },
-  { href: '/life-list', icon: 'flag', title: 'Life list', desc: 'Dreams for a lifetime, with small steps.', count: `${stats.dreams_done} of ${stats.dreams_total}`, countLabel: stats.dreams_total === 1 ? 'dream done' : 'dreams done', note: settings.aside_life },
-  { href: '/bookshelf', icon: 'book', title: 'Bookshelf', desc: 'Read books and books to read.', count: `${stats.books_finished_this_year}`, countLabel: stats.books_finished_this_year === 1 ? 'book read this year' : 'books read this year', note: settings.aside_books },
-  { href: '/sketchbook', icon: 'pencil', title: 'Sketchbook', desc: 'Drawings with dates.', count: `${stats.drawings_count}`, countLabel: stats.drawings_count === 1 ? 'drawing' : 'drawings', note: settings.aside_sketch },
-  { href: '/milestones', icon: 'path', title: 'Milestones', desc: 'Important events.', count: `${stats.milestones_count}`, countLabel: stats.milestones_count === 1 ? 'event' : 'events', note: settings.aside_milestones },
-  { href: '/dashboard', icon: 'chart', title: 'Stats', desc: 'Counts and dates.', count: weeks ? weeks.livedWeeks.toLocaleString('en') : '', countLabel: weeks ? 'weeks lived' : '', note: settings.aside_stats },
-];
+  { href: '/now', title: 'Now', desc: settings.aside_now || 'What I read, draw and learn now.', size: now.length, count: `${now.length}`, countLabel: now.length === 1 ? 'entry' : 'entries' },
+  { href: '/life-list', title: 'Life list', desc: settings.aside_life || 'Dreams for a lifetime, with small steps.', size: stats.dreams_total, count: `${stats.dreams_done} of ${stats.dreams_total}`, countLabel: stats.dreams_total === 1 ? 'dream done' : 'dreams done' },
+  { href: '/bookshelf', title: 'Bookshelf', desc: settings.aside_books || 'Books I read and books to read.', size: stats.books_total, count: `${stats.books_total}`, countLabel: stats.books_total === 1 ? 'book' : 'books' },
+  { href: '/sketchbook', title: 'Sketchbook', desc: settings.aside_sketch || 'Drawings with dates.', size: stats.drawings_count, count: `${stats.drawings_count}`, countLabel: stats.drawings_count === 1 ? 'drawing' : 'drawings' },
+  { href: '/milestones', title: 'Milestones', desc: settings.aside_milestones || 'Important days.', size: stats.milestones_count, count: `${stats.milestones_count}`, countLabel: stats.milestones_count === 1 ? 'event' : 'events' },
+].filter((row) => auth.authenticated || row.size > 0);
+const name = settings.display_name.trim() || settings.site_title;
 ---
 
-<Base title={settings.site_title} description={homeDescription} settings={settings} auth={auth} ogType="profile" jsonLd={jsonLd}>
+<Base title={settings.site_title} description={homeDescription} settings={settings} auth={auth} ogType="profile" jsonLd={jsonLd} stats={stats}>
   <div class="container">
     <section class="hero">
       <div class="hero-grid">
@@ -111,10 +111,7 @@ const contents = [
               <p class="hero-tagline">{settings.tagline}</p>
             )
           }
-          <p class="lede">
-            {settings.bio ||
-              'This site has notes about goals, books, drawings, and events.'}
-          </p>
+          {settings.bio && <p class="lede">{settings.bio}</p>}
           <div class="cover-byline">
             {
               avatarUrl ? (
@@ -129,8 +126,9 @@ const contents = [
           </div>
         </div>
 
+        {(now.length > 0 || heroUrl || auth.authenticated) && (
         <aside class="margin-col" aria-label="Now">
-          <h2 class="margin-title">Now</h2>
+          {(now.length > 0 || auth.authenticated) && <h2 class="margin-title">Now</h2>}
           {
             now.length ? (
               now.map((entry) => (
@@ -142,11 +140,11 @@ const contents = [
                   </div>
                 </div>
               ))
-            ) : (
+            ) : auth.authenticated ? (
               <p class="margin-empty">
-                No entries yet. <em>Add the first entry in the dashboard.</em>
+                No Now entries. <a href="/admin/settings">Add them in Settings.</a>
               </p>
-            )
+            ) : null
           }
           {
             heroUrl && (
@@ -156,14 +154,13 @@ const contents = [
             )
           }
         </aside>
+        )}
       </div>
 
+      {contents.length > 0 && (
       <div class="contents-wrap seam-wide">
         <div class="contents-head shead">
           <h2>Contents</h2>
-          <span class="shead-aside">
-            {demoAnywhere ? 'Sample entries. Edit the entries in the dashboard.' : `${contents.length} sections`}
-          </span>
         </div>
         <ol class="contents">
           {
@@ -172,12 +169,13 @@ const contents = [
                 <a href={row.href}>
                   <span class="contents-title">
                     <span class="contents-title-text">{row.title}</span>
-                    {row.note && <span class="contents-note" aria-hidden="true">{row.note}</span>}
                   </span>
                   <span class="contents-desc">{row.desc}</span>
-                  <span class="contents-count">
-                    {row.count && <b>{row.count}</b>} <span>{row.countLabel}</span>
-                  </span>
+                  {row.size > 0 && (
+                    <span class="contents-count">
+                      <b>{row.count}</b> <span>{row.countLabel}</span>
+                    </span>
+                  )}
                 </a>
               </li>
             ))
@@ -191,14 +189,16 @@ const contents = [
           )
         }
       </div>
+      )}
     </section>
+
+    <LifeInWeeks birthdate={settings.birthdate ?? ''} />
 
     {
       (nextDream || readingBook || latestSketch || latestMilestone) && (
-        <section class="home-section seam-band" aria-labelledby="lately-heading">
+        <section class="home-section" aria-labelledby="lately-heading">
           <div class="shead">
-            <h2 id="lately-heading">Recent items</h2>
-            <span class="shead-aside">The newest entry in each section</span>
+            <h2 id="lately-heading">Recent</h2>
           </div>
           <div class="highlights">
             {nextDream && (
@@ -260,16 +260,12 @@ const contents = [
     }
 
     {
-      now.length === 0 && !nextDream && !readingBook && (
-        <section class="home-section">
-          <EmptyState
-            icon="page-blank"
-            title="No entries yet."
-            text="Add the first entry in the dashboard."
-            aside="An empty page."
-            actionHref={auth.authenticated ? '/admin/settings' : undefined}
-            actionLabel="Add the first entry"
-          />
+      contents.length === 0 && (
+        <section class="home-section home-start">
+          <p class="lede">
+            {name} adds the first notes soon. To say hello now, use the{' '}
+            <a href="/contact">contact page</a>.
+          </p>
         </section>
       )
     }

@@ -26,17 +26,18 @@ const email = ownerEmail(settings);
       <SectionHead
         icon="shield"
         title="Privacy"
-        aside="a short summary"
-        lede="This page tells you what data the site collects. It also tells you the reason for the collection. It tells you how to make a data request."
+        lede="The data that this site keeps, why it keeps the data, and how to ask for a copy or a deletion."
       />
+      {auth.authenticated && (
       <p class="legal-starter-note">
         <Icon name="pencil" size={17} />
         <span>
-          This starter text is editable in dashboard Settings. The text
+          Only you see this note. This starter text is editable in dashboard Settings. The text
           matches the current site behavior. The text is not legal advice.
-          The owner must review the text.
+          Review the text.
         </span>
       </p>
+      )}
       <LegalText text={settings.privacy_text} settings={settings} />
       <p class="legal-contact-line">
         <Icon name="mail" size={18} />

@@ -51,8 +51,7 @@ const description = book
         <EmptyState
           icon="shelf"
           title="This book is not on the bookshelf."
-          text="The link can be old. The entry can also be removed demo data."
-          aside="see the other books"
+          text="The link can be old."
           actionHref="/bookshelf"
           actionLabel="Go to the bookshelf"
           actionIcon="arrow-left"
@@ -60,25 +59,15 @@ const description = book
         />
       ) : (
         <article>
-          <nav class="breadcrumb" aria-label="Breadcrumb">
-            <a href="/">Home</a>
-            <Icon name="chevron-right" size={16} />
-            <a href="/bookshelf">Bookshelf</a>
-            <Icon name="chevron-right" size={16} />
-            <span aria-current="page">{book.title}</span>
-          </nav>
+          <a class="back-link" href="/bookshelf"><Icon name="arrow-left" size={18} /> Bookshelf</a>
 
-          <div class="reading-feature rise" style="margin-top:40px">
+          <div class="reading-feature detail-feature">
             <BookCover book={book} coverUrl={coverUrl} />
             <div>
-              <header class="detail-head" style="padding-top:0">
-                <h1>
-                  {book.is_demo && (
-                    <span class="chip chip-demo">Demo</span>
-                  )}
-                  {book.title}
-                </h1>
-                {book.author && <p class="lede" style="font-style:italic">by {book.author}</p>}
+              <header class="detail-head detail-head-flush">
+                {book.is_demo && <p class="detail-demo"><span class="chip chip-demo">Demo</span></p>}
+                <h1>{book.title}</h1>
+                {book.author && <p class="lede">by {book.author}</p>}
                 <p class="detail-meta">
                   <span class={`chip ${book.status === 'finished' ? 'chip-done' : book.status === 'reading' ? 'chip-progress' : ''}`}>
                     {BOOK_STATUS_LABELS[book.status]}
@@ -92,13 +81,13 @@ const description = book
 
               {book.status === 'reading' && (
                 <>
-                  <div class="progress-line" style="max-width:420px" role="img" aria-label={`${book.progress_percent} percent complete`}>
+                  <div class="progress-line progress-short" role="img" aria-label={`${book.progress_percent} percent complete`}>
                     <span style={`transform:scaleX(${book.progress_percent / 100})`} />
                   </div>
                   <p class="meta tnum">{book.progress_percent}% complete</p>
                 </>
               )}
-              <p class="meta" style="margin-top:16px">
+              <p class="meta detail-dates">
                 {book.started_at && (
                   <span>Started on {formatDate(book.started_at)}</span>
                 )}{' '}

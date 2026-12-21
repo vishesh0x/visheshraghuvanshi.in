@@ -35,7 +35,7 @@ const startAtCode = auth.totp_pending;
     {
       turnstile.enabled && turnstile.site_key && (
         <div class="field">
-          <span class="field-label">Spam test</span>
+          <span class="field-label">Spam check</span>
           <div
             class="turnstile-mount"
             data-turnstile
@@ -87,11 +87,7 @@ const startAtCode = auth.totp_pending;
         code works 1 time.
       </p>
       <p>
-        Do you not know the password? Use your Cloudflare access to remove
-        the admin account from D1. Then run the setup again. The system
-        keeps the site content. Read the “Account recovery” section in the README
-        for the commands. Read the <a href="/forgot-password">recovery page</a>
-        for a short form of the steps.
+        Do you not know the password? Read the <a href="/forgot-password">recovery page</a>.
       </p>
     </div>
   </details>

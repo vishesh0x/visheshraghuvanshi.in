@@ -99,7 +99,7 @@ for (const link of s.social_links) {
 
 
     <section class="settings-group" aria-labelledby="logo-heading">
-      <h2 id="logo-heading"><Icon name="star" size={22} /> Logo</h2>
+      <h2 id="logo-heading"><Icon name="sparkles" size={22} /> Logo</h2>
       <p class="group-sub">
         The top bar, footer, dashboard, and browser tab show the logo.
         The default logo is the first letter of your name in a square.
@@ -175,7 +175,7 @@ for (const link of s.social_links) {
     </section>
 
     <section class="settings-group" aria-labelledby="now-heading">
-      <h2 id="now-heading"><Icon name="sun" size={22} /> Now entries</h2>
+      <h2 id="now-heading"><Icon name="clock" size={22} /> Now entries</h2>
       <p class="group-sub">Write the current entries. An empty field does not show on the site.</p>
       <div class="field-row">
         <div class="field">
@@ -261,7 +261,7 @@ for (const link of s.social_links) {
             <input type="file" accept="image/*" data-file />
           </label>
           <div class={`upload-preview ${avatarUrl ? 'show' : ''}`} data-preview>
-            <span class="print"><span class="tape" aria-hidden="true"></span><img data-preview-img src={avatarUrl ?? undefined} alt="Avatar preview" /></span>
+            <span class="print"><img data-preview-img src={avatarUrl ?? undefined} alt="Avatar preview" /></span>
             <span class="upload-actions">
               <button class="btn btn-quiet" type="button" data-image-replace><Icon name="refresh" size={17} /> Replace</button>
               <button class="btn btn-text" type="button" data-image-remove><Icon name="trash" size={17} /> Remove</button>
@@ -276,7 +276,7 @@ for (const link of s.social_links) {
             <input type="file" accept="image/*" data-file />
           </label>
           <div class={`upload-preview ${heroUrl ? 'show' : ''}`} data-preview>
-            <span class="print"><span class="tape" aria-hidden="true"></span><img data-preview-img src={heroUrl ?? undefined} alt="Hero image preview" /></span>
+            <span class="print"><img data-preview-img src={heroUrl ?? undefined} alt="Hero image preview" /></span>
             <span class="upload-actions">
               <button class="btn btn-quiet" type="button" data-image-replace><Icon name="refresh" size={17} /> Replace</button>
               <button class="btn btn-text" type="button" data-image-remove><Icon name="trash" size={17} /> Remove</button>
@@ -291,7 +291,7 @@ for (const link of s.social_links) {
             <input type="file" accept="image/*" data-file />
           </label>
           <div class={`upload-preview ${nowUrl ? 'show' : ''}`} data-preview>
-            <span class="print"><span class="tape" aria-hidden="true"></span><img data-preview-img src={nowUrl ?? undefined} alt="Now page image preview" /></span>
+            <span class="print"><img data-preview-img src={nowUrl ?? undefined} alt="Now page image preview" /></span>
             <span class="upload-actions">
               <button class="btn btn-quiet" type="button" data-image-replace><Icon name="refresh" size={17} /> Replace</button>
               <button class="btn btn-text" type="button" data-image-remove><Icon name="trash" size={17} /> Remove</button>
@@ -443,7 +443,8 @@ for (const link of s.social_links) {
       </div>
     </section>
 
-    <div class="form-actions">
+    <div class="form-actions settings-save-bar" data-save-bar>
+      <span class="settings-unsaved" data-unsaved hidden>Unsaved changes</span>
       <button class="btn btn-primary" type="submit" data-save-settings>
         <Icon name="check" size={18} /> Save settings
       </button>
@@ -485,6 +486,24 @@ for (const link of s.social_links) {
       logo_image_key: initial.logo_image_key ?? '',
     };
     let logoPreset: string = initial.logo_preset ?? 'initial-square';
+
+    // The save bar stays at the bottom of the screen. It shows a note
+    // after a change, and the page asks before it closes with changes.
+    const unsavedNote = document.querySelector<HTMLElement>('[data-unsaved]')!;
+    let dirty = false;
+    function setDirty(value: boolean) {
+      dirty = value;
+      unsavedNote.hidden = !value;
+      document.querySelector('[data-save-bar]')?.classList.toggle('is-dirty', value);
+    }
+    form.addEventListener('input', () => setDirty(true));
+    form.addEventListener('change', () => setDirty(true));
+    form.addEventListener('click', (event) => {
+      if ((event.target as HTMLElement).closest('[data-logo-option], [data-image-remove], [data-social-remove], [data-social-add]')) setDirty(true);
+    });
+    window.addEventListener('beforeunload', (event) => {
+      if (dirty) event.preventDefault();
+    });
 
     // The link preview image. The site makes a new one after each save,
     // and once on this page if the site has none.
@@ -693,6 +712,7 @@ for (const link of s.social_links) {
           },
         });
         markSaved(saveButton);
+        setDirty(false);
         note.textContent = initial.demo_mode
           ? 'Saved. The text is your text now.'
           : 'Saved.';

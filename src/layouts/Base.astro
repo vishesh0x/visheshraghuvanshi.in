@@ -7,7 +7,8 @@ import { logoFaviconHref, logoOgImage } from '../lib/logo';
 import { mediaUrl } from '../lib/images';
 import { seoDescription, seoTitle } from '../lib/seo';
 import { visibleSocialLinks } from '../lib/socials';
-import type { AuthStatus } from '../lib/site';
+import { getStats, nowEntries, lifeInWeeks, type AuthStatus } from '../lib/site';
+import type { SiteStats } from '../lib/site';
 import type { SiteSettings } from '../lib/types';
 
 interface Props {
@@ -26,6 +27,10 @@ interface Props {
   ogType?: 'website' | 'article' | 'profile';
   /** Structured data for search engines, as JSON-LD. */
   jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+  /** The counts, if the page has them. Base gets them if not. */
+  stats?: SiteStats;
+  /** A small page with no section links and a short footer, for login pages. */
+  minimal?: boolean;
 }
 const {
   title,
@@ -38,7 +43,9 @@ const {
   noindex = false,
   ogType = 'website',
   jsonLd,
+  minimal = false,
 } = Astro.props;
+const stats = Astro.props.stats ?? (minimal ? null : await getStats(Astro.request));
 const year = new Date().getFullYear();
 const brand = settings.display_name.trim() || settings.site_title;
 const pageTitle = seoTitle(title, settings);
@@ -53,15 +60,24 @@ const ogImageIsShare = !ogImage && Boolean(shareImage);
 const ogAlt = ogImageAlt ?? (ogImage ? title : `${brand}: ${settings.tagline || settings.site_title}`);
 const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : '';
 
-const NAV = [
-  { key: 'now', href: '/now', label: 'Now', countKey: 'now', inBar: true },
-  { key: 'life', href: '/life-list', label: 'Life list', countKey: 'life', inBar: true },
-  { key: 'books', href: '/bookshelf', label: 'Bookshelf', countKey: 'books', inBar: true },
-  { key: 'sketch', href: '/sketchbook', label: 'Sketchbook', countKey: 'sketch', inBar: true },
-  { key: 'milestones', href: '/milestones', label: 'Milestones', countKey: 'milestones', inBar: true },
+// A section with no entries is not in the navigation for visitors.
+// It shows again after the first entry. The signed-in owner sees all sections.
+const nowCount = nowEntries(settings).length;
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+const s = stats;
+const contentTotal = s ? s.books_total + s.dreams_total + s.drawings_count + s.milestones_count : 0;
+const ALL_NAV = [
+  { key: 'now', href: '/now', label: 'Now', count: nowCount, countText: plural(nowCount, 'entry', 'entries'), inBar: true },
+  { key: 'life', href: '/life-list', label: 'Life list', count: s?.dreams_total ?? 0, countText: `${s?.dreams_done ?? 0} of ${plural(s?.dreams_total ?? 0, 'dream', 'dreams')} done`, inBar: true },
+  { key: 'books', href: '/bookshelf', label: 'Bookshelf', count: s?.books_total ?? 0, countText: plural(s?.books_total ?? 0, 'book', 'books'), inBar: true },
+  { key: 'sketch', href: '/sketchbook', label: 'Sketchbook', count: s?.drawings_count ?? 0, countText: plural(s?.drawings_count ?? 0, 'drawing', 'drawings'), inBar: true },
+  { key: 'milestones', href: '/milestones', label: 'Milestones', count: s?.milestones_count ?? 0, countText: plural(s?.milestones_count ?? 0, 'event', 'events'), inBar: true },
   // Stats is in the menu and the footer. The top bar stays short.
-  { key: 'stats', href: '/dashboard', label: 'Stats', countKey: '', inBar: false },
+  { key: 'stats', href: '/stats', label: 'Stats', count: lifeInWeeks(settings.birthdate ?? '') ? 1 : contentTotal, countText: '', inBar: false },
 ];
+const NAV = minimal
+  ? []
+  : ALL_NAV.filter((item) => auth.authenticated || item.count > 0 || active === item.key);
 const dashboardHref = auth.setup_required
   ? '/setup'
   : auth.authenticated
@@ -109,8 +125,8 @@ const wordmarkLength = Math.max(wordmark.length, 4);
     <meta name="twitter:image:alt" content={ogAlt} />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     {jsonLdText && <script type="application/ld+json" is:inline set:html={jsonLdText} />}
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F8F6F1" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14141A" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F5F0" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E0F14" />
     <link rel="icon" href={logoFaviconHref(settings)} />
     <link rel="preload" href="/fonts/display-v1.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/serif-v1.woff2" as="font" type="font/woff2" crossorigin />
@@ -147,7 +163,7 @@ const wordmarkLength = Math.max(wordmark.length, 4);
       // The browser chrome colour follows the active theme.
       // The values match the --paper token in each theme.
       var themeColour =
-        document.documentElement.dataset.theme === 'dark' ? '#14141A' : '#F8F6F1';
+        document.documentElement.dataset.theme === 'dark' ? '#0E0F14' : '#F7F5F0';
       document
         .querySelectorAll('meta[name="theme-color"]')
         .forEach(function (meta) { meta.setAttribute('content', themeColour); });
@@ -192,6 +208,7 @@ const wordmarkLength = Math.max(wordmark.length, 4);
               </a>
             )
           }
+          {!minimal && (
           <a
             class="say-hello"
             href="/contact"
@@ -199,6 +216,8 @@ const wordmarkLength = Math.max(wordmark.length, 4);
           >
             Contact
           </a>
+          )}
+          {!minimal && (
           <button
             class="icon-button menu-toggle"
             id="menu-open"
@@ -209,10 +228,12 @@ const wordmarkLength = Math.max(wordmark.length, 4);
           >
             <span class="menu-bars" aria-hidden="true"><span></span><span></span></span>
           </button>
+          )}
         </div>
       </div>
     </header>
 
+    {!minimal && (
     <div class="mobile-menu" id="mobile-menu" hidden>
       <nav class="mobile-menu-nav" aria-label="Site menu">
         {
@@ -223,8 +244,8 @@ const wordmarkLength = Math.max(wordmark.length, 4);
               aria-current={active === item.key ? 'page' : undefined}
             >
               <span class="mobile-menu-title">{item.label}</span>
-              {item.countKey && (
-                <span class="mobile-menu-count" data-menu-count={item.countKey} />
+              {item.count > 0 && item.countText && (
+                <span class="mobile-menu-count">{item.countText}</span>
               )}
             </a>
           ))
@@ -249,44 +270,46 @@ const wordmarkLength = Math.max(wordmark.length, 4);
       </div>
     </div>
 
+    )}
+
     <main>
       <slot />
     </main>
 
+    {minimal ? (
+      <footer class="site-footer site-footer-small">
+        <div class="container footer-base">
+          <span>© <span class="tnum">{year}</span> {brand}</span>
+          <a href="/">Go to the home page</a>
+        </div>
+      </footer>
+    ) : (
     <footer class="site-footer">
       <div class="container">
         <div class="footer-top">
-          <div class="footer-intro">
-            <a
-              class="footer-logo"
-              href="/"
-              aria-label={`${settings.display_name}, home`}
-            >
-              <Logo settings={settings} inverse size={34} />
-            </a>
-            <p class="footer-signoff">
-              {settings.footer_text || 'Notes from a personal site.'}
-            </p>
-          </div>
+          <p class="footer-signoff">
+            {settings.footer_text || settings.tagline}
+          </p>
           <div class="footer-grid">
-            <nav class="footer-col" aria-label="Site">
-              <p class="footer-head footer-col-title">Site</p>
-              {NAV.map((item) => <a href={item.href}>{item.label}</a>)}
-            </nav>
+            {NAV.length > 0 && (
+              <nav class="footer-col" aria-label="Site">
+                <p class="footer-head footer-col-title">Site</p>
+                {NAV.map((item) => <a href={item.href}>{item.label}</a>)}
+              </nav>
+            )}
             {
               visibleSocialLinks(settings.social_links).length > 0 && (
-                <nav class="footer-col" aria-label="Social links">
-                  <p class="footer-head footer-col-title">Social links</p>
+                <nav class="footer-col" aria-label="Elsewhere">
+                  <p class="footer-head footer-col-title">Elsewhere</p>
                   <SocialLinks links={settings.social_links} variant="footer" />
                 </nav>
               )
             }
-            <nav class="footer-col" aria-label="Legal pages">
-              <p class="footer-head footer-col-title">Legal pages</p>
+            <nav class="footer-col" aria-label="About">
+              <p class="footer-head footer-col-title">About</p>
               <a href="/contact">Contact</a>
               <a href="/privacy">Privacy</a>
               <a href="/terms">Terms</a>
-              <a href={dashboardHref}>{dashboardLabel}</a>
             </nav>
           </div>
         </div>
@@ -294,12 +317,13 @@ const wordmarkLength = Math.max(wordmark.length, 4);
           class="footer-wordmark"
           style={`--wm-len:${wordmarkLength}`}
           aria-hidden="true"
+          data-fit
         >
-          {wordmark}
+          <span>{wordmark}</span>
         </p>
         <div class="footer-base">
           <span>
-            © <span class="tnum">{year}</span> {settings.display_name}
+            © <span class="tnum">{year}</span> {brand}
           </span>
           {
             showClock && (
@@ -309,13 +333,14 @@ const wordmarkLength = Math.max(wordmark.length, 4);
               </span>
             )
           }
-          <span>No ads. No newsletter.</span>
+          <a class="footer-owner-link" href={dashboardHref}>{dashboardLabel}</a>
           <a class="icon-button footer-top-link" href="#top" aria-label="Back to the top" title="Back to the top">
             <Icon name="arrow-up" size={22} />
           </a>
         </div>
       </div>
     </footer>
+    )}
 
     <script is:inline>
       (function () {
@@ -351,56 +376,48 @@ const wordmarkLength = Math.max(wordmark.length, 4);
           try {
             localStorage.setItem('journal-theme', next);
           } catch (e) {}
-          var themeColour = next === 'dark' ? '#14141A' : '#F8F6F1';
+          var themeColour = next === 'dark' ? '#0E0F14' : '#F7F5F0';
           document
             .querySelectorAll('meta[name="theme-color"]')
             .forEach(function (meta) { meta.setAttribute('content', themeColour); });
           syncLabel();
         });
 
-        // The mobile menu fills the full screen.
-        // The menu loads counts from the API.
-        // The page still works after a load error.
+        // The footer wordmark fills the width of the page. The CSS size is a
+        // first guess. The script measures the name and corrects the size.
+        function fitWordmark() {
+          var mark = document.querySelector('[data-fit]');
+          var text = mark && mark.firstElementChild;
+          if (!mark || !text) return;
+          mark.style.fontSize = '';
+          var width = text.getBoundingClientRect().width;
+          var room = mark.clientWidth;
+          if (!width || !room) return;
+          var size = parseFloat(getComputedStyle(mark).fontSize) * (room / width);
+          mark.style.fontSize = Math.min(size, 240) + 'px';
+        }
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWordmark);
+        else fitWordmark();
+        var fitTimer;
+        window.addEventListener('resize', function () {
+          clearTimeout(fitTimer);
+          fitTimer = setTimeout(fitWordmark, 150);
+        });
+
+        // The phone menu opens under the top bar. While it is open, the
+        // page behind it is inert, so Tab stays in the bar and the menu.
         var menu = document.getElementById('mobile-menu');
         var openBtn = document.getElementById('menu-open');
-        var countsLoaded = false;
-        function loadCounts() {
-          if (countsLoaded) return;
-          countsLoaded = true;
-          function setCount(key, text) {
-            var el = menu.querySelector('[data-menu-count="' + key + '"]');
-            if (el && text) el.textContent = text;
-          }
-          fetch('/api/stats')
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (data) {
-              if (!data || !data.stats) return;
-              var s = data.stats;
-              setCount('life', s.dreams_done + ' of ' + s.dreams_total + (s.dreams_total === 1 ? ' dream done' : ' dreams done'));
-              setCount('books', s.books_total + (s.books_total === 1 ? ' book' : ' books'));
-              setCount('sketch', s.drawings_count + (s.drawings_count === 1 ? ' drawing' : ' drawings'));
-              setCount('milestones', s.milestones_count + (s.milestones_count === 1 ? ' event' : ' events'));
-            })
-            .catch(function () {});
-          fetch('/api/settings')
-            .then(function (r) { return r.ok ? r.json() : null; })
-            .then(function (data) {
-              if (!data || !data.settings) return;
-              var s = data.settings;
-              var n = ['now_reading', 'now_drawing', 'now_learning', 'now_obsession']
-                .filter(function (k) { return (s[k] || '').trim(); }).length;
-              setCount('now', n + (n === 1 ? ' entry' : ' entries'));
-            })
-            .catch(function () {});
-        }
+        if (!menu || !openBtn) return;
+        var behind = document.querySelectorAll('main, .site-footer');
         // 1 button opens and closes the menu. Its bars turn into a cross.
         function setMenu(open, focusButton) {
           menu.hidden = !open;
           document.body.classList.toggle('menu-open', open);
+          behind.forEach(function (el) { el.inert = open; });
           openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
           openBtn.setAttribute('aria-label', open ? 'Close the menu' : 'Open the menu');
           if (open) {
-            loadCounts();
             var first = menu.querySelector('a');
             if (first) first.focus({ preventScroll: true });
           } else if (focusButton) {

@@ -1,0 +1,65 @@
+---
+/**
+ * "Life in weeks": 90 columns (years) of 52 squares (weeks).
+ * The grid is 1 SVG with 2 patterns, not 4,680 elements. Each
+ * column is 1 year. The orange square is this week.
+ */
+import { countLabel, lifeInWeeks } from '../lib/site';
+
+interface Props {
+  birthdate: string;
+  /** The heading level of the block title. */
+  level?: 2 | 3;
+}
+const { birthdate, level = 2 } = Astro.props;
+const weeks = lifeInWeeks(birthdate);
+const Heading = level === 3 ? 'h3' : 'h2';
+const CELL = 10;
+const YEARS = 90;
+const PER_YEAR = 52;
+const done = weeks ? Math.max(weeks.livedWeeks - 1, 0) : 0;
+const fullYears = Math.floor(done / PER_YEAR);
+const partWeeks = done % PER_YEAR;
+const width = YEARS * CELL - 2;
+const height = PER_YEAR * CELL - 2;
+---
+
+{
+  weeks && (
+    <section class="weeks" aria-labelledby="weeks-heading">
+      <Heading id="weeks-heading" class="weeks-title">Life in weeks</Heading>
+      <p class="weeks-text">
+        Each column is 1 year and each square is 1 week, for 90 years.{' '}
+        <strong class="tnum">{weeks.livedWeeks.toLocaleString('en')}</strong>{' '}
+        {weeks.livedWeeks === 1 ? 'week is' : 'weeks are'} complete, at an age of{' '}
+        {countLabel(weeks.ageYears, 'year', 'years')}.
+      </p>
+      <svg
+        class="weeks-svg"
+        viewBox={`0 0 ${width} ${height}`}
+        role="img"
+        aria-label={`${weeks.livedWeeks} of ${countLabel(weeks.totalWeeks, 'week', 'weeks')} complete`}
+      >
+        <defs>
+          <pattern id="wk-lived" width={CELL} height={CELL} patternUnits="userSpaceOnUse">
+            <rect class="wk-lived" width="8" height="8" />
+          </pattern>
+          <pattern id="wk-future" width={CELL} height={CELL} patternUnits="userSpaceOnUse">
+            <rect class="wk-future" width="8" height="8" />
+          </pattern>
+        </defs>
+        <rect width={width + 2} height={height + 2} fill="url(#wk-future)" />
+        {fullYears > 0 && <rect width={fullYears * CELL} height={height + 2} fill="url(#wk-lived)" />}
+        {partWeeks > 0 && (
+          <rect x={fullYears * CELL} width={CELL} height={partWeeks * CELL} fill="url(#wk-lived)" />
+        )}
+        <rect class="wk-now" x={fullYears * CELL} y={partWeeks * CELL} width="8" height="8" />
+      </svg>
+      <p class="weeks-legend">
+        <span class="meta"><span class="dot dot-lived" /> Complete</span>
+        <span class="meta"><span class="dot dot-current" /> This week</span>
+        <span class="meta"><span class="dot dot-future" /> Future</span>
+      </p>
+    </section>
+  )
+}

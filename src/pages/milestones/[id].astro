@@ -55,9 +55,8 @@ const description = milestone
       !milestone ? (
         <EmptyState
           icon="path"
-          title="This milestone is not on this site."
-          text="The link can be old. The entry can also be removed demo data."
-          aside="see the other milestones"
+          title="This milestone is not here."
+          text="The link can be old."
           actionHref="/milestones"
           actionLabel="Go to milestones"
           actionIcon="arrow-left"
@@ -65,26 +64,16 @@ const description = milestone
         />
       ) : (
         <article>
-          <nav class="breadcrumb" aria-label="Breadcrumb">
-            <a href="/">Home</a>
-            <Icon name="chevron-right" size={16} />
-            <a href="/milestones">Milestones</a>
-            <Icon name="chevron-right" size={16} />
-            <span aria-current="page">{milestone.title}</span>
-          </nav>
+          <a class="back-link" href="/milestones"><Icon name="arrow-left" size={18} /> Milestones</a>
 
           <div class={`detail-grid ${photoUrl ? 'has-image' : ''}`}>
             <div>
-              <header class="detail-head" style="padding-top:0">
+              <header class="detail-head detail-head-flush">
                 <div class="section-icon">
-                  <Icon name={icon} size={40} class="draw-in" />
+                  <Icon name={icon} size={40} />
                 </div>
-                <h1>
-                  {milestone.is_demo && (
-                    <span class="chip chip-demo">Demo</span>
-                  )}
-                  {milestone.title}
-                </h1>
+                {milestone.is_demo && <p class="detail-demo"><span class="chip chip-demo">Demo</span></p>}
+                <h1>{milestone.title}</h1>
                 <p class="detail-meta">
                   <span class="meta">{formatDate(milestone.date)}</span>
                   {milestone.category && <span class="chip">{milestone.category}</span>}
@@ -98,7 +87,6 @@ const description = milestone
             </div>
             {photoUrl && (
               <figure class="detail-print rise">
-                <span class="tape" aria-hidden="true" />
                 <img
                   src={photoUrl}
                   srcset={imgSrcset(milestone.image_key, [480, 720, 960, 1280], Astro.request)}

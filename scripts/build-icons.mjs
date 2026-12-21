@@ -21,11 +21,11 @@ const MAP = {
   eraser: 'eraser', spinner: 'loader-2', star: 'star', heart: 'heart', bookmark: 'bookmark',
   calendar: 'calendar', clock: 'clock', alert: 'alert-circle', image: 'photo',
   camera: 'camera', stamp: 'rubber-stamp', shelf: 'books', hill: 'mountain',
-  'page-blank': 'file', taped: 'photo', home: 'home', plane: 'plane', sprout: 'seedling',
+  'page-blank': 'file', home: 'home', plane: 'plane', sprout: 'seedling',
   instagram: 'brand-instagram', github: 'brand-github', 'x-social': 'brand-x',
   linkedin: 'brand-linkedin', youtube: 'brand-youtube', globe: 'world', inbox: 'inbox',
   'mail-open': 'mail-opened', archive: 'archive', reply: 'arrow-back-up', shield: 'shield',
-  doc: 'file-text', database: 'database', 'cloud-off': 'cloud-off',
+  doc: 'file-text', database: 'database', 'cloud-off': 'cloud-off', sparkles: 'sparkles',
 };
 
 function body(name) {
@@ -50,7 +50,18 @@ const out = `/**
  * The browser helper in src/scripts/icons.ts uses the same set.
  * The viewBox is 24px. The icons use a stroke in the current colour.
  */
-export const ICON_STROKE = 1.6;
+export const ICON_STROKE = 1.75;
+
+/**
+ * The stroke changes with the icon size. A small icon gets a thicker
+ * line, so it does not look thin and grey. A large icon gets a thinner
+ * line, so it does not look heavy. The values are in viewBox units.
+ */
+export function iconStroke(size: number): number {
+  if (size <= 20) return 2;
+  if (size <= 28) return 1.75;
+  return 1.5;
+}
 
 export const ICON_PATHS: Record<string, string> = {
 ${entries.join('\n')}

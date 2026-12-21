@@ -118,7 +118,7 @@ export function initEditor(config: EditorConfig): void {
         return `<div class="field upload-field" data-image-field="${field.name}"><span class="field-label">${escapeHtml(field.label)}</span>
           <label class="drop" data-drop>${icon('upload', 28)}<span>Put an image in this area. Or select the area to choose an image.</span><span class="meta">Use a JPEG, PNG, WebP, GIF, AVIF, or SVG image. The maximum size is 10 MB. The system removes EXIF location data from JPEG, PNG, and WebP files.</span><input type="file" accept="image/*" data-file /></label>
           <div class="upload-preview" data-preview>
-            <span class="print"><span class="tape" aria-hidden="true"></span><img alt="Preview of the uploaded image" data-preview-img /></span>
+            <span class="print"><img alt="Preview of the uploaded image" data-preview-img /></span>
             <span class="upload-actions">
               <button class="btn btn-quiet" type="button" data-image-replace>${icon('refresh', 17)} Replace the image</button>
               <button class="btn btn-text" type="button" data-image-remove>${icon('trash', 17)} Remove</button>
@@ -466,7 +466,7 @@ export function initEditor(config: EditorConfig): void {
   function setFilter(next: typeof filter): void {
     filter = next;
     root.querySelectorAll<HTMLButtonElement>('[data-list-filter]').forEach((tab) => {
-      tab.setAttribute('aria-selected', String(tab.dataset.listFilter === next));
+      tab.setAttribute('aria-pressed', String(tab.dataset.listFilter === next));
     });
     renderList();
   }

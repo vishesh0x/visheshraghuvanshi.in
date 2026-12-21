@@ -60,9 +60,8 @@ const description = item
       !item ? (
         <EmptyState
           icon="hill"
-          title="This dream is not in the journal."
-          text="The link can be old. The entry can also be removed demo data."
-          aside="use a different link"
+          title="This dream is not here."
+          text="The link can be old."
           actionHref="/life-list"
           actionLabel="Go to the life list"
           actionIcon="arrow-left"
@@ -70,26 +69,16 @@ const description = item
         />
       ) : (
         <article>
-          <nav class="breadcrumb" aria-label="Breadcrumb">
-            <a href="/">Home</a>
-            <Icon name="chevron-right" size={16} />
-            <a href="/life-list">Life list</a>
-            <Icon name="chevron-right" size={16} />
-            <span aria-current="page">{item.title}</span>
-          </nav>
+          <a class="back-link" href="/life-list"><Icon name="arrow-left" size={18} /> Life list</a>
 
           <div class={`detail-grid ${coverUrl ? 'has-image' : ''}`}>
             <div>
-              <header class="detail-head" style="padding-top:0">
+              <header class="detail-head detail-head-flush">
                 <div class="section-icon">
-                  <Icon name="flag" size={40} class="draw-in" />
+                  <Icon name="flag" size={40} />
                 </div>
-                <h1>
-                  {item.is_demo && (
-                    <span class="chip chip-demo">Demo</span>
-                  )}
-                  {item.title}
-                </h1>
+                {item.is_demo && <p class="detail-demo"><span class="chip chip-demo">Demo</span></p>}
+                <h1>{item.title}</h1>
                 <p class="detail-meta">
                   <span class={`chip ${item.status === 'done' ? 'chip-done' : item.status === 'in_progress' ? 'chip-progress' : ''}`}>
                     {LIFE_STATUS_LABELS[item.status]}
@@ -144,27 +133,25 @@ const description = item
 
             {coverUrl && (
               <figure class="detail-print rise">
-                <span class="tape" aria-hidden="true" />
                 <img
                   src={coverUrl}
                   srcset={imgSrcset(item.cover_image_key, [480, 720, 960, 1280], Astro.request)}
                   sizes="(max-width: 860px) 100vw, 520px"
                   alt={item.cover_image_alt || `Cover image for ${item.title}`}
                 />
-                <figcaption>{item.is_demo ? 'Sample image. Replace the image in the dashboard.' : 'An image for motivation.'}</figcaption>
+                {item.is_demo && <figcaption>Sample image.</figcaption>}
               </figure>
             )}
           </div>
 
           {(item.proof_note || proofUrl) && (
-            <section class="detail-section" style="max-width:none" aria-labelledby="proof-heading">
+            <section class="detail-section detail-section-wide" aria-labelledby="proof-heading">
               <h2 id="proof-heading">
                 <Icon name="check-circle" size={24} /> Proof of completion
               </h2>
               <div class={`detail-proof ${proofUrl ? 'has-image' : ''}`}>
                 {proofUrl && (
-                  <figure class="detail-print" style="transform:rotate(-1deg)">
-                    <span class="tape" aria-hidden="true" />
+                  <figure class="detail-print">
                     <img
                       src={proofUrl}
                       srcset={imgSrcset(item.proof_image_key, [480, 720, 960, 1280], Astro.request)}

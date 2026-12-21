@@ -1,11 +1,11 @@
 ---
 /**
  * A Tabler line icon from src/lib/icon-paths.ts. The viewBox is 24
- * pixels. The stroke width is 1.6. The icon uses round line
+ * pixels. The stroke width changes with the size (iconStroke). The icon uses round line
  * ends and the current color. The default icon is decorative.
  * Text near the icon gives the state.
  */
-import { ICON_PATHS, ICON_STROKE } from '../lib/icon-paths';
+import { ICON_PATHS, iconStroke } from '../lib/icon-paths';
 
 interface Props {
   name: string;
@@ -24,7 +24,7 @@ const body = ICON_PATHS[name] ?? ICON_PATHS.notebook;
   viewBox="0 0 24 24"
   fill="none"
   stroke="currentColor"
-  stroke-width={ICON_STROKE}
+  stroke-width={iconStroke(size)}
   stroke-linecap="round"
   stroke-linejoin="round"
   role={label ? 'img' : undefined}

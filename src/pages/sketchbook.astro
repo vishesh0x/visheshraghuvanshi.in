@@ -21,7 +21,7 @@ const [settings, auth, drawings] = await Promise.all([
       icon="pencil"
       title="Sketchbook"
       aside={settings.aside_sketch}
-      lede="Select a drawing to see a large image."
+      lede="My drawings, with the date of each one. Select a drawing to see it large."
       demo={hasDemo(drawings)}
       loggedIn={auth.authenticated}
     />
@@ -29,10 +29,9 @@ const [settings, auth, drawings] = await Promise.all([
     {
       drawings.length === 0 ? (
         <EmptyState
-          icon="taped"
+          icon="pencil"
           title="No drawings yet."
-          text="New drawings will show here."
-          aside="the first page"
+          text="Drawings with dates will show here."
           actionHref={auth.authenticated ? '/admin/drawings' : undefined}
           actionLabel="Add a sketch"
         />
@@ -54,7 +53,6 @@ const [settings, auth, drawings] = await Promise.all([
                   aria-label={`Open a large image of ${drawing.title || 'the sketch'}`}
                 >
                   <span class="print">
-                    <span class="tape" aria-hidden="true" />
                     {thumb ? (
                       <img src={thumb} alt={drawing.image_alt || drawing.title || 'Drawing'} loading={index < 2 ? 'eager' : 'lazy'} fetchpriority={index === 0 ? 'high' : undefined} decoding="async" />
                     ) : (

@@ -26,17 +26,18 @@ const email = ownerEmail(settings);
       <SectionHead
         icon="doc"
         title="Terms"
-        aside="simple words"
-        lede="Read the journal. Link to pages. Send kind messages. Journal notes are not professional advice."
+        lede="You can read the site and link to its pages. Send kind messages. The notes on this site are not professional advice."
       />
+      {auth.authenticated && (
       <p class="legal-starter-note">
         <Icon name="pencil" size={17} />
         <span>
-          This starter text is editable in dashboard Settings. The text is
-          not legal advice. The owner must review the text. The owner must
-          add text that local law requires.
+          Only you see this note. This starter text is editable in dashboard Settings. The text is
+          not legal advice. Review the text. Add the text that
+          local law requires.
         </span>
       </p>
+      )}
       <LegalText text={settings.terms_text} settings={settings} />
       <p class="legal-contact-line">
         <Icon name="mail" size={18} />

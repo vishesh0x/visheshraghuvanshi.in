@@ -43,7 +43,7 @@ const groups = HORIZONS.map((horizon) => ({
 
 const FILTERS = [
   { key: 'all', label: 'All', icon: 'flag' },
-  { key: 'dreaming', label: 'Dreaming', icon: 'star' },
+  { key: 'dreaming', label: 'Dreaming', icon: 'sparkles' },
   { key: 'in_progress', label: 'In progress', icon: 'sprout' },
   { key: 'done', label: 'Done', icon: 'check-circle' },
 ];
@@ -57,7 +57,7 @@ const underline =
       icon="flag"
       title="Life list"
       aside={settings.aside_life}
-      lede="This list is not a task list. It shows dreams for a lifetime. The dreams are in time groups. Each dream has small steps."
+      lede="Things I want to do in my life. Each dream has small steps, and I mark each step when it is done."
       demo={hasDemo(items)}
       loggedIn={auth.authenticated}
     />
@@ -67,8 +67,7 @@ const underline =
         <EmptyState
           icon="hill"
           title="No dreams yet."
-          text="Add the first dream for your life."
-          aside="the flag is ready"
+          text="Dreams for a lifetime will show here, with the steps to each dream."
           actionHref={auth.authenticated ? '/admin/life-list' : undefined}
           actionLabel="Add a dream"
         />
@@ -86,14 +85,13 @@ const underline =
 
           <div class="with-margin-facts">
             <div>
-          <div class="filter-tabs" role="tablist" aria-label="Filter dreams by status">
+          <div class="filter-tabs" role="group" aria-label="Filter dreams by status">
             {FILTERS.map((filter, index) => (
               <button
                 class="filter-tab"
-                role="tab"
                 type="button"
                 data-filter={filter.key}
-                aria-selected={index === 0 ? 'true' : 'false'}
+                aria-pressed={index === 0 ? 'true' : 'false'}
               >
                 <Icon name={filter.icon} size={17} />
                 {filter.label}
@@ -104,10 +102,7 @@ const underline =
 
           {groups.map((group) => (
             <section class="horizon-group" data-group aria-labelledby={`horizon-${group.key}`}>
-              <h2 id={`horizon-${group.key}`}>
-                <Icon name="flag" size={24} />
-                {HORIZON_LABELS[group.key]}
-              </h2>
+              <h2 id={`horizon-${group.key}`}>{HORIZON_LABELS[group.key]}</h2>
               <p class="horizon-note">{group.note}</p>
               <div>
                 {group.items.map((item, index) => {
@@ -203,7 +198,6 @@ const underline =
           <aside class="margin-facts" aria-label="Dream counts">
             <p class="margin-facts-title">Counts</p>
             <ul>
-              <li>{countLabel(doneCount, 'dream', 'dreams')} complete</li>
               <li>{countLabel(inProgressCount, 'dream', 'dreams')} in progress</li>
               <li>{countLabel(dreamingCount, 'dream', 'dreams')} in the dreaming group</li>
             </ul>
@@ -233,7 +227,7 @@ const underline =
         });
         if (empty) empty.hidden = visible !== 0;
         tabs.forEach(function (tab) {
-          tab.setAttribute('aria-selected', tab.dataset.filter === filter ? 'true' : 'false');
+          tab.setAttribute('aria-pressed', tab.dataset.filter === filter ? 'true' : 'false');
         });
       }
       tabs.forEach(function (tab) {

@@ -19,7 +19,7 @@ interface Props {
 const { title, lede, icon = 'key', settings, auth } = Astro.props;
 ---
 
-<Base title={title} settings={settings} auth={auth} noindex>
+<Base title={title} settings={settings} auth={auth} noindex minimal>
   <div class="auth-wrap">
     <section class="auth-card rise" aria-labelledby="auth-title">
       <div class="auth-icon">

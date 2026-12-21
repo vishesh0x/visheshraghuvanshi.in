@@ -3,11 +3,11 @@
  * The icon set in src/lib/icon-paths.ts gives the paths. The browser
  * icons match the server component in src/components/Icon.astro.
  */
-import { ICON_PATHS, ICON_STROKE } from '../lib/icon-paths';
+import { ICON_PATHS, iconStroke } from '../lib/icon-paths';
 
 export function icon(name: string, size = 20): string {
   const body = ICON_PATHS[name] ?? ICON_PATHS.pencil;
-  return `<svg class="icon icon-${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${ICON_STROKE}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
+  return `<svg class="icon icon-${name}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${iconStroke(size)}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${body}</svg>`;
 }
 
 /** The function gives the square for a custom checkbox field. */

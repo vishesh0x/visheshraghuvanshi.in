@@ -22,14 +22,14 @@ const underline =
       <Icon name="search" size={18} />
       <input type="search" data-search placeholder={`Search ${plural}`} aria-label={`Search ${plural}`} />
     </div>
-    <div class="filter-tabs" role="tablist" aria-label="Filter the entries">
-      <button class="filter-tab" role="tab" type="button" data-list-filter="all" aria-selected="true">
+    <div class="filter-tabs" role="group" aria-label="Filter the entries">
+      <button class="filter-tab" type="button" data-list-filter="all" aria-pressed="true">
         All <Fragment set:html={underline} />
       </button>
-      <button class="filter-tab" role="tab" type="button" data-list-filter="mine" aria-selected="false">
-        Mine <Fragment set:html={underline} />
+      <button class="filter-tab" type="button" data-list-filter="mine" aria-pressed="false">
+        My entries <Fragment set:html={underline} />
       </button>
-      <button class="filter-tab" role="tab" type="button" data-list-filter="demo" aria-selected="false">
+      <button class="filter-tab" type="button" data-list-filter="demo" aria-pressed="false">
         Demo <Fragment set:html={underline} />
       </button>
     </div>

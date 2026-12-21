@@ -1,0 +1,87 @@
+---
+import Base from '../layouts/Base.astro';
+import EmptyState from '../components/EmptyState.astro';
+import LifeInWeeks from '../components/LifeInWeeks.astro';
+import SectionHead from '../components/SectionHead.astro';
+import { countLabel, getAuthStatus, getHome, hasDemo, lifeInWeeks } from '../lib/site';
+
+export const prerender = false;
+
+const [home, auth] = await Promise.all([
+  getHome(Astro.request),
+  getAuthStatus(Astro.request),
+]);
+const { settings, stats } = home;
+const year = new Date().getFullYear();
+const weeks = lifeInWeeks(settings.birthdate);
+const demoAnywhere =
+  settings.demo_mode ||
+  hasDemo(home.life_items) || hasDemo(home.books) ||
+  hasDemo(home.drawings) || hasDemo(home.milestones);
+
+const rows = [
+  {
+    href: '/bookshelf', title: 'Books finished this year', show: stats.books_total > 0,
+    desc: `${countLabel(stats.books_finished_total, 'book', 'books')} finished in total. ${countLabel(stats.books_reading, 'book', 'books')} in progress.`,
+    count: String(stats.books_finished_this_year),
+  },
+  {
+    href: '/life-list', title: 'Dreams complete', show: stats.dreams_total > 0,
+    desc: `${countLabel(stats.dreams_in_progress, 'dream', 'dreams')} in progress.`,
+    count: `${stats.dreams_done} of ${stats.dreams_total}`,
+  },
+  {
+    href: '/sketchbook', title: 'Drawings', show: stats.drawings_count > 0,
+    desc: 'All drawings in the sketchbook.',
+    count: String(stats.drawings_count),
+  },
+  {
+    href: '/milestones', title: 'Milestones', show: stats.milestones_count > 0,
+    desc: 'Important days on the timeline.',
+    count: String(stats.milestones_count),
+  },
+].filter((row) => row.show);
+const name = settings.display_name.trim() || settings.site_title;
+---
+
+<Base title="Stats" description={`Counts for the books, dreams, drawings and milestones of ${name}, and life in weeks.`} settings={settings} auth={auth} active="stats" stats={stats}>
+  <div class="container">
+    <SectionHead
+      icon="chart"
+      title="Stats"
+      aside={settings.aside_stats}
+      lede={`Numbers from ${year} and from all years.`}
+      demo={demoAnywhere}
+      loggedIn={auth.authenticated}
+    />
+
+    {rows.length > 0 && (
+      <ol class="contents stats-list">
+        {
+          rows.map((row) => (
+            <li>
+              <a href={row.href}>
+                <span class="contents-title"><span class="contents-title-text">{row.title}</span></span>
+                <span class="contents-desc">{row.desc}</span>
+                <span class="contents-count"><b>{row.count}</b></span>
+              </a>
+            </li>
+          ))
+        }
+      </ol>
+    )}
+
+    <LifeInWeeks birthdate={settings.birthdate ?? ''} />
+
+    {rows.length === 0 && !weeks && (
+      <EmptyState
+        icon="chart"
+        title="No numbers yet."
+        text={`The counts show here when ${name} adds books, dreams, drawings or milestones.`}
+        actionHref={auth.authenticated ? '/admin' : undefined}
+        actionLabel={auth.authenticated ? 'Open the dashboard' : undefined}
+        actionIcon="arrow-right"
+      />
+    )}
+  </div>
+</Base>

@@ -16,7 +16,7 @@ const STATIC_PATHS = [
   '/bookshelf',
   '/sketchbook',
   '/milestones',
-  '/dashboard',
+  '/stats',
   '/contact',
   '/privacy',
   '/terms',

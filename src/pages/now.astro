@@ -20,7 +20,7 @@ const NOW_ICONS: Record<string, string> = {
   now_reading: 'book',
   now_drawing: 'pencil',
   now_learning: 'sprout',
-  now_obsession: 'star',
+  now_obsession: 'sparkles',
 };
 const NOW_NOTES: Record<string, string> = {
   now_reading: 'on the desk',
@@ -34,10 +34,10 @@ const NOW_NOTES: Record<string, string> = {
   <div class="container">
     <div class="reading">
       <SectionHead
-        icon="sun"
+        icon="clock"
         title="Now"
         aside={settings.aside_now}
-        lede="This page shows current activities. It shows reading, drawing, learning, and a current interest."
+        lede="What I read, draw and learn at the moment."
         demo={settings.demo_mode}
         loggedIn={auth.authenticated}
       />
@@ -64,7 +64,6 @@ const NOW_NOTES: Record<string, string> = {
             ))}
             {heroUrl && (
               <figure class="hero-print now-print">
-                <span class="tape" aria-hidden="true" />
                 <img
                   src={heroUrl}
                   srcset={imgSrcset(nowImageKey, [480, 720, 960, 1200], Astro.request)}
@@ -74,19 +73,12 @@ const NOW_NOTES: Record<string, string> = {
                 />
               </figure>
             )}
-            {settings.bio && (
-              <section class="now-about" aria-labelledby="about-heading">
-                <h2 id="about-heading">About this journal</h2>
-                <p class="bio-text">{settings.bio}</p>
-              </section>
-            )}
           </div>
         ) : (
           <EmptyState
             icon="page-blank"
             title="No entries yet."
-            text="The first entry will show here."
-            aside="a blank page"
+            text="The current reading, drawing and learning will show here."
             actionHref={auth.authenticated ? '/admin/settings' : undefined}
             actionLabel="Write the first entry"
           />

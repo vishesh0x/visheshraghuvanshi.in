@@ -58,11 +58,7 @@ const shelves = [
       icon="book"
       title="Bookshelf"
       aside={settings.aside_books}
-      lede={
-        books.length
-          ? `${countLabel(finished.length, 'book', 'books')} ${finished.length === 1 ? 'is' : 'are'} finished${finishedThisYear ? `, and ${countLabel(finishedThisYear, 'book', 'books')} ${finishedThisYear === 1 ? 'is' : 'are'} from this year` : ''}. ${countLabel(favourites.length, 'book', 'books')} ${favourites.length === 1 ? 'is a favourite' : 'are favourites'}.`
-          : 'This page shows books in progress and finished books. It also shows books to read.'
-      }
+      lede="Books I read now, books I finished, and books I want to read, with my notes."
       demo={hasDemo(books)}
       loggedIn={auth.authenticated}
     />
@@ -72,21 +68,19 @@ const shelves = [
         <EmptyState
           icon="shelf"
           title="No books yet."
-          text="Books in progress will show here."
-          aside="space for many books"
+          text="Books in progress, finished books and books to read will show here."
           actionHref={auth.authenticated ? '/admin/books' : undefined}
           actionLabel="Add a book"
         />
       ) : (
         <div>
-          <div class="filter-tabs" role="tablist" aria-label="Filter books by status">
+          <div class="filter-tabs" role="group" aria-label="Filter books by status">
             {FILTERS.map((filter, index) => (
               <button
                 class="filter-tab"
-                role="tab"
                 type="button"
                 data-filter={filter.key}
-                aria-selected={index === 0 ? 'true' : 'false'}
+                aria-pressed={index === 0 ? 'true' : 'false'}
               >
                 <Icon name={filter.icon} size={17} />
                 {filter.label}
@@ -232,7 +226,7 @@ const shelves = [
         });
         if (empty) empty.hidden = visible !== 0;
         tabs.forEach(function (tab) {
-          tab.setAttribute('aria-selected', tab.dataset.filter === filter ? 'true' : 'false');
+          tab.setAttribute('aria-pressed', tab.dataset.filter === filter ? 'true' : 'false');
         });
       }
       tabs.forEach(function (tab) {

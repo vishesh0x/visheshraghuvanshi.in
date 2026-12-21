@@ -292,7 +292,7 @@ describe('settings for socials, contact and legal text', () => {
     expect(links.every((link: any) => link.label.includes('Sample'))).toBe(true);
     expect(settings.json.settings.privacy_text).toContain('contact');
     expect(settings.json.settings.privacy_text).toContain('{{contact_email}}');
-    expect(settings.json.settings.terms_text).toContain('starter');
+    expect(settings.json.settings.terms_text).toContain('These terms are for the personal site');
     expect(settings.json.turnstile.state).toBe('off');
     expect(settings.json.turnstile.site_key).toBeNull();
 

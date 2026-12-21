@@ -2,15 +2,13 @@
 import Icon from './Icon.astro';
 
 /**
- * An empty state with a large icon, a title, a short text, and
- * an italic note. The add button shows only for a signed-in
- * owner.
+ * An empty state for visitors: an icon, a title and a short text.
+ * The pages give an add button only to the signed-in owner.
  */
 interface Props {
   icon: string;
   title: string;
   text: string;
-  aside?: string;
   actionHref?: string;
   actionLabel?: string;
   /** The heading level. A page with no other heading uses 1. */
@@ -18,15 +16,14 @@ interface Props {
   /** The icon in the button. */
   actionIcon?: string;
 }
-const { icon, title, text, aside, actionHref, actionLabel, level = 2, actionIcon = 'plus' } = Astro.props;
+const { icon, title, text, actionHref, actionLabel, level = 2, actionIcon = 'plus' } = Astro.props;
 const Heading = level === 1 ? 'h1' : 'h2';
 ---
 
 <div class="empty-state rise">
-  <Icon name={icon} size={76} class="draw-in" />
+  <Icon name={icon} size={44} />
   <Heading>{title}</Heading>
   <p>{text}</p>
-  {aside && <p class="aside-note">{aside}</p>}
   {
     actionHref && actionLabel && (
       <a class="btn btn-primary" href={actionHref}>
