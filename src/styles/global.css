@@ -1472,7 +1472,7 @@ input:disabled, select:disabled, textarea:disabled {
   .admin-tabs {
     display: flex; overflow-x: auto; padding: 0 var(--space-8) var(--space-2) var(--space-2); gap: 2px;
     /* A fade on the right edge shows that more tabs are to the right. */
-    mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+    mask-image: linear-gradient(to right, var(--ink) calc(100% - 48px), transparent);
     scrollbar-width: none;
   }
   .admin-tabs::-webkit-scrollbar { display: none; }
