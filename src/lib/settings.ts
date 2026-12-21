@@ -183,7 +183,24 @@ export async function getSettings(db: D1Database): Promise<SiteSettings> {
     }
   }
   settings.demo_mode = demoMode;
+  settings.privacy_text = removeOldStarterNotes(settings.privacy_text);
+  settings.terms_text = removeOldStarterNotes(settings.terms_text);
   return settings;
+}
+
+/**
+ * Older sites saved the starter legal text with notes for the owner, for
+ * example "The owner must review the text". Visitors must not see these
+ * notes. The function removes these exact old sentences. Other text stays.
+ */
+const OLD_STARTER_NOTES = [
+  ' This starter text is editable in the dashboard. The text is not legal advice. The owner must review the text for the correct local rules.',
+  'These starter terms are for a personal journal site. The owner can edit the terms in the dashboard. The terms are not legal advice. The owner must review the terms. The owner must add text that local law requires. Example: the governing law.',
+];
+export function removeOldStarterNotes(text: string): string {
+  let out = text;
+  for (const note of OLD_STARTER_NOTES) out = out.replace(note, '');
+  return out.replace(/^\s+/, '');
 }
 
 function parseSocialLinks(value: string): SocialLink[] {

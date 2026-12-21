@@ -37,3 +37,11 @@ describe('seo helpers', () => {
     expect(xml).toContain('<loc>https://example.com/bad</loc></url>');
   });
 });
+
+import { removeOldStarterNotes } from '../src/lib/settings';
+describe('old starter notes', () => {
+  it('removes the owner notes from saved legal text', () => {
+    const old = 'This page tells you things. This starter text is editable in the dashboard. The text is not legal advice. The owner must review the text for the correct local rules.\n\n## Next';
+    expect(removeOldStarterNotes(old)).toBe('This page tells you things.\n\n## Next');
+  });
+});
