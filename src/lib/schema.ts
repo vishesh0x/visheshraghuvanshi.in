@@ -155,6 +155,16 @@ export const SCHEMA_STATEMENTS: string[] = [
      accepted INTEGER NOT NULL DEFAULT 0,
      created_at TEXT NOT NULL
    )`,
+  // A trusted device had a full login before. The id is the SHA-256
+  // hash of the device cookie token. A request with that cookie
+  // skips the account-wide failure lock. The per-IP lock still
+  // applies. Other people therefore cannot lock out the owner.
+  `CREATE TABLE IF NOT EXISTS trusted_devices (
+     id TEXT PRIMARY KEY,
+     admin_id TEXT NOT NULL REFERENCES admin_users(id) ON DELETE CASCADE,
+     created_at TEXT NOT NULL,
+     expires_at TEXT NOT NULL
+   )`,
   `CREATE TABLE IF NOT EXISTS login_attempts (
      id TEXT PRIMARY KEY,
      email TEXT NOT NULL,
@@ -168,6 +178,7 @@ export const SCHEMA_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_drawings_date ON drawings (drawn_date DESC, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_milestones_date ON milestones (date DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_admin ON sessions (admin_id)`,
+  `CREATE INDEX IF NOT EXISTS idx_trusted_devices_admin ON trusted_devices (admin_id)`,
   `CREATE INDEX IF NOT EXISTS idx_login_attempts_lookup
      ON login_attempts (email, ip, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_recovery_codes_admin

@@ -500,6 +500,19 @@ The API also rejects an unverifiable token.
 Verification never allows an unknown result.
 Captcha failures do not count toward login lockout.
 
+### Login lockout
+
+The login allows 5 failures for each IP address in 15 minutes.
+The login allows 10 failures for the account in 15 minutes.
+That account limit counts failures from all IP addresses.
+Thus an attacker could lock out the owner.
+A trusted device prevents that lockout.
+Each full login marks the browser as a trusted device.
+The device cookie stays for 180 days.
+A trusted device skips the account limit.
+The per-IP limit still applies to a trusted device.
+A password change or a TOTP change removes all trusted devices.
+
 Set neither key to disable Turnstile.
 No third-party Turnstile code then loads.
 The honeypot and rate limits still protect the forms.

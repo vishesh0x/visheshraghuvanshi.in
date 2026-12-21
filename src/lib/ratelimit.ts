@@ -61,13 +61,21 @@ export interface AttemptClaim {
  * The per-IP limit and the global account limit both apply.
  * IP rotation therefore gives no new global budget.
  * The scope value also serves setup and security actions.
+ *
+ * A trusted device skips the global account limit.
+ * Thus an attacker cannot lock out the owner.
+ * The per-IP limit still applies to a trusted device.
  */
 export async function claimLoginAttempt(
   db: D1Database,
   email: string,
   ip: string,
   nowMs: number = Date.now(),
+  options: { trustedDevice?: boolean } = {},
 ): Promise<AttemptClaim> {
+  const globalMax = options.trustedDevice
+    ? Number.MAX_SAFE_INTEGER
+    : LOGIN_GLOBAL_MAX_FAILURES;
   const id = crypto.randomUUID();
   const since = new Date(nowMs - LOGIN_WINDOW_MS).toISOString();
   const now = new Date(nowMs).toISOString();
@@ -93,14 +101,14 @@ export async function claimLoginAttempt(
       LOGIN_MAX_FAILURES,
       email,
       since,
-      LOGIN_GLOBAL_MAX_FAILURES,
+      globalMax,
     )
     .run();
   await cleanupLoginAttempts(db);
   if ((result.meta?.changes ?? 0) > 0) {
     return { allowed: true, id, retryAfterSeconds: 0 };
   }
-  const decision = await checkLoginRateLimit(db, email, ip, nowMs);
+  const decision = await checkLoginRateLimit(db, email, ip, nowMs, globalMax);
   return {
     allowed: false,
     id: null,
@@ -125,6 +133,7 @@ export async function checkLoginRateLimit(
   email: string,
   ip: string,
   nowMs: number = Date.now(),
+  globalMax: number = LOGIN_GLOBAL_MAX_FAILURES,
 ): Promise<RateLimitDecision> {
   const since = new Date(nowMs - LOGIN_WINDOW_MS).toISOString();
   const perIp = await db
@@ -151,7 +160,7 @@ export async function checkLoginRateLimit(
   return evaluateLoginRateLimit(
     global.results.map((row) => Date.parse(row.created_at)),
     nowMs,
-    LOGIN_GLOBAL_MAX_FAILURES,
+    globalMax,
   );
 }
 

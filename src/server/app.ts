@@ -18,9 +18,14 @@ import {
   createAdmin,
   createPendingLogin,
   createSession,
+  createTrustedDevice,
   deleteRecoveryCodes,
   destroyAllPendingLogins,
   destroyAllSessions,
+  destroyAllTrustedDevices,
+  deviceCookieName,
+  deviceCookieOptions,
+  isTrustedDevice,
   destroyPendingLogin,
   destroySession,
   getAdmin,
@@ -702,6 +707,14 @@ async function startSession(c: ApiContext, adminId: string): Promise<void> {
     ip: clientIp(c),
   });
   setCookie(c, sessionCookieName(c.req.url), token, sessionCookieOptions(c.req.url));
+  // A full login marks this browser as a trusted device.
+  const device = await createTrustedDevice(c.env.DB, adminId);
+  setCookie(c, deviceCookieName(c.req.url), device, deviceCookieOptions(c.req.url));
+}
+
+/** The function tells if the request comes from a trusted device. */
+async function fromTrustedDevice(c: ApiContext, email: string): Promise<boolean> {
+  return isTrustedDevice(c.env.DB, getCookie(c, deviceCookieName(c.req.url)), email);
 }
 
 /**
@@ -712,6 +725,7 @@ async function startSession(c: ApiContext, adminId: string): Promise<void> {
 async function rotateSession(c: ApiContext, adminId: string): Promise<void> {
   await destroyAllSessions(c.env.DB, adminId);
   await destroyAllPendingLogins(c.env.DB, adminId);
+  await destroyAllTrustedDevices(c.env.DB, adminId);
   await startSession(c, adminId);
 }
 
@@ -848,7 +862,10 @@ app.post('/auth/login', async (c) => {
 
   // 1 atomic claim records the attempt before verification.
   // Per-IP and global account limits both apply.
-  const claim = await claimLoginAttempt(c.env.DB, email, ip);
+  // A trusted device skips the global account limit only.
+  const claim = await claimLoginAttempt(c.env.DB, email, ip, Date.now(), {
+    trustedDevice: await fromTrustedDevice(c, email),
+  });
   if (!claim.allowed) {
     return rateLimited(
       c,
@@ -972,7 +989,9 @@ app.post('/auth/login/totp', async (c) => {
       'You entered too many incorrect codes. Enter the password again.',
     );
   }
-  const claim = await claimLoginAttempt(c.env.DB, admin.email, ip);
+  const claim = await claimLoginAttempt(c.env.DB, admin.email, ip, Date.now(), {
+    trustedDevice: await fromTrustedDevice(c, admin.email),
+  });
   if (!claim.allowed) {
     return rateLimited(
       c,

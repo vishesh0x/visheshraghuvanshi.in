@@ -47,6 +47,18 @@ export function pendingLoginCookieName(requestUrl: string): string {
     ? PENDING_LOGIN_COOKIE
     : LEGACY_PENDING_LOGIN_COOKIE;
 }
+// The device cookie marks a browser with a full login before.
+export const DEVICE_COOKIE = '__Host-device';
+export const LEGACY_DEVICE_COOKIE = 'device';
+export const DEVICE_TTL_MS = 180 * 24 * 60 * 60 * 1000;
+
+/** The function gives the device cookie name for a request URL. */
+export function deviceCookieName(requestUrl: string): string {
+  return new URL(requestUrl).protocol === 'https:'
+    ? DEVICE_COOKIE
+    : LEGACY_DEVICE_COOKIE;
+}
+
 export const PENDING_LOGIN_TTL_MS = 5 * 60 * 1000;
 export const PENDING_LOGIN_MAX_ATTEMPTS = 5;
 
@@ -449,4 +461,77 @@ export async function deleteRecoveryCodes(
   adminId: string,
 ): Promise<void> {
   await db.prepare(`DELETE FROM recovery_codes WHERE admin_id = ?`).bind(adminId).run();
+}
+
+// ------------------------------------------------------------------
+// Trusted devices. A full login marks the browser as trusted.
+// A trusted browser skips the account-wide failure lock.
+// ------------------------------------------------------------------
+
+/** The function stores a new trusted device and gives its token. */
+export async function createTrustedDevice(
+  db: D1Database,
+  adminId: string,
+): Promise<string> {
+  const token = randomToken();
+  await db
+    .prepare(
+      `INSERT INTO trusted_devices (id, admin_id, created_at, expires_at)
+       VALUES (?, ?, ?, ?)`,
+    )
+    .bind(
+      await sha256Hex(token),
+      adminId,
+      nowIso(),
+      new Date(Date.now() + DEVICE_TTL_MS).toISOString(),
+    )
+    .run();
+  await db
+    .prepare(`DELETE FROM trusted_devices WHERE expires_at < ?`)
+    .bind(nowIso())
+    .run();
+  return token;
+}
+
+/**
+ * The function tells if a device token belongs to the admin with
+ * this email address. An unknown or expired token gives false.
+ */
+export async function isTrustedDevice(
+  db: D1Database,
+  token: string | undefined,
+  email: string,
+): Promise<boolean> {
+  if (!token || !email) return false;
+  const row = await db
+    .prepare(
+      `SELECT d.expires_at AS expires_at
+       FROM trusted_devices d JOIN admin_users a ON a.id = d.admin_id
+       WHERE d.id = ? AND a.email = ?`,
+    )
+    .bind(await sha256Hex(token), email)
+    .first<{ expires_at: string }>();
+  return Boolean(row && Date.parse(row.expires_at) > Date.now());
+}
+
+/** The function removes each trusted device of the admin. */
+export async function destroyAllTrustedDevices(
+  db: D1Database,
+  adminId: string,
+): Promise<void> {
+  await db
+    .prepare(`DELETE FROM trusted_devices WHERE admin_id = ?`)
+    .bind(adminId)
+    .run();
+}
+
+/** The function gives the device cookie options. */
+export function deviceCookieOptions(requestUrl: string) {
+  return {
+    httpOnly: true,
+    sameSite: 'Strict' as const,
+    secure: new URL(requestUrl).protocol === 'https:',
+    path: '/',
+    maxAge: Math.floor(DEVICE_TTL_MS / 1000),
+  };
 }
