@@ -1218,7 +1218,8 @@ input:disabled, select:disabled, textarea:disabled {
 .item-thumb { width: 44px; height: 44px; object-fit: cover; outline: 1px solid var(--line); outline-offset: -1px; }
 .item-main { flex: 1; min-width: 0; }
 .item-title { font-weight: var(--weight-strong); color: var(--ink); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item-sub { color: var(--ink3); font-size: 13px; }
+.item-sub { display: block; color: var(--ink3); font-size: 13px; }
+.item-sub-part + .item-sub-part::before { content: "·"; margin: 0 var(--space-2); color: var(--line2); }
 .row-actions { display: flex; gap: 2px; margin-left: auto; }
 .editor-form-panel { border-top: var(--rule-heavy) solid var(--ink); padding-top: var(--space-6); }
 .editor-form-panel h2 { display: flex; align-items: center; gap: var(--space-3); font-size: 32px; margin-bottom: var(--space-2); }

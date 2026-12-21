@@ -432,7 +432,7 @@ export function initEditor(config: EditorConfig): void {
           ${thumb ? `<img class="item-thumb" src="${escapeHtml(thumb)}" alt="" loading="lazy" />` : ''}
           <span class="item-main">
             <span class="item-title">${escapeHtml(config.titleOf(item))}</span>
-            <span class="item-sub" style="display:block">${[config.subOf(item)]
+            <span class="item-sub">${[config.subOf(item)]
               .flat()
               .filter(Boolean)
               .map((part) => `<span class="item-sub-part">${escapeHtml(part)}</span>`)
