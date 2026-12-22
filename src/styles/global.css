@@ -1810,7 +1810,7 @@ input:disabled, select:disabled, textarea:disabled {
 }
 .home-name {
   font-family: var(--font-display); font-weight: var(--display-weight);
-  font-size: var(--fs-display); line-height: 0.95;
+  font-size: var(--fs-2xl); line-height: 0.95;
   letter-spacing: var(--tracking-display); text-wrap: balance;
 }
 .home-tagline { font-family: var(--font-body); font-size: var(--fs-lg); line-height: 1.35; color: var(--ink2); margin-top: var(--space-5); max-width: 30ch; }
