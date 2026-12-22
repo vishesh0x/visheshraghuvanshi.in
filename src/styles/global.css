@@ -1786,3 +1786,64 @@ input:disabled, select:disabled, textarea:disabled {
 .stat-tile a { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-5); color: var(--ink); text-decoration: none; }
 .stat-value { font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1; }
 .stat-label { font-family: var(--font-text); font-size: 14px; color: var(--ink2); }
+
+/* ---------- Home: the name and a status line, with cards for the latest entries ---------- */
+.home-hero { display: grid; gap: var(--space-12); padding: var(--space-16) 0 var(--space-8); align-items: start; }
+@media (min-width: 1081px) {
+  .home-hero.has-cards { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--space-16); }
+  .home-hero.has-cards .home-intro { position: sticky; top: 96px; }
+}
+.home-name {
+  font-family: var(--font-display); font-weight: var(--display-weight);
+  font-size: clamp(2.75rem, 5.4vw, 5rem); line-height: 0.95;
+  letter-spacing: var(--tracking-display); text-wrap: balance;
+}
+.home-tagline { font-family: var(--font-body); font-size: clamp(1.25rem, 2vw, 1.5rem); line-height: 1.35; color: var(--ink2); margin-top: var(--space-5); max-width: 30ch; }
+.home-bio { color: var(--ink2); margin-top: var(--space-3); max-width: 52ch; }
+.home-status {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3);
+  margin-top: var(--space-6); font-family: var(--font-text); font-size: 15px; color: var(--ink2);
+}
+.home-status b { color: var(--ink); font-weight: var(--weight-strong); }
+.home-status em { font-style: normal; color: var(--ink3); }
+.home-status .avatar { width: 40px; height: 40px; border-radius: var(--r-pill); object-fit: cover; }
+.home-demo-note { margin-top: var(--space-4); }
+.bento { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); align-items: start; }
+.bento-card {
+  min-width: 0; margin: 0; padding: var(--space-5);
+  border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface, var(--paper));
+  transition: border-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+.bento-card.card-link:hover { border-color: var(--ink3); }
+.bento-card.card-link:active { transform: scale(0.99); }
+.bento-photo { grid-column: 1 / -1; padding: 0; overflow: hidden; }
+.bento-photo img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.bento-book { grid-column: 1 / -1; display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+.bento-book .book-cover { width: 76px; border-radius: var(--r-small); }
+.bento-book .cloth-cover { padding: var(--space-2); }
+.bento-book .cloth-title { font-size: 12px; }
+.bento-book .cloth-author { display: none; }
+.bento-kind {
+  display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2);
+  font-family: var(--font-text); font-size: 13px; font-weight: var(--weight-medium); color: var(--ink3);
+}
+.bento-kind a { color: inherit; text-decoration: none; }
+.bento-title {
+  font-family: var(--font-display); font-weight: var(--display-weight); font-size: 22px; line-height: 1.1;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.bento-title a { color: var(--ink); text-decoration: none; }
+.bento-sub {
+  font-size: 15px; color: var(--ink2); margin-top: var(--space-2);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.bento-card .progress-line { margin: var(--space-3) 0 var(--space-2); }
+.bento-now { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.bento-now li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: var(--space-3); font-size: 15px; }
+.bento-now .icon { color: var(--ink3); margin-top: 3px; }
+.bento-now small { display: block; font-family: var(--font-text); font-size: 12px; color: var(--ink3); }
+.bento-sketch img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-tile); margin-bottom: var(--space-3); }
+@media (max-width: 640px) {
+  .home-hero { padding-top: var(--space-10); }
+  .bento { grid-template-columns: minmax(0, 1fr); }
+}
