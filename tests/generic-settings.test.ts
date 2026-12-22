@@ -19,13 +19,13 @@ describe('generic settings', () => {
   it('uses empty location and time zone values by default', () => {
     expect(DEFAULT_SETTINGS.location).toBe('');
     expect(DEFAULT_SETTINGS.time_zone).toBe('');
-    expect(DEFAULT_SETTINGS.hero_suffix).toBe('notes.');
+    expect(DEFAULT_SETTINGS.hero_suffix).toBe('');
   });
 
   it('uses generic sample location and time zone values', () => {
     expect(DEMO_SETTINGS.location).toBe('Sample City');
     expect(DEMO_SETTINGS.time_zone).toBe('UTC');
-    expect(DEMO_SETTINGS.hero_suffix).toBe('notes.');
+    expect(DEMO_SETTINGS.hero_suffix).toBe('');
   });
 
   it('has no personal strings in default or sample settings', () => {
