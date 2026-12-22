@@ -1024,7 +1024,9 @@ input:disabled, select:disabled, textarea:disabled {
 .contact-success h2 { margin: var(--space-4) 0 var(--space-3); }
 .contact-success p { color: var(--ink2); max-width: 52ch; }
 .honeypot { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
-.turnstile-mount { margin: var(--space-5) 0; min-height: 0; }
+.turnstile-mount { margin: var(--space-5) 0; min-height: 0; max-width: 100%; overflow: hidden; }
+.turnstile-mount iframe { max-width: 100%; }
+.contact-grid > * { min-width: 0; }
 .turnstile-status {
   display: flex; gap: var(--space-4); align-items: flex-start;
   border: 1px solid var(--line2); padding: var(--space-4) var(--space-5); margin-top: var(--space-2);
