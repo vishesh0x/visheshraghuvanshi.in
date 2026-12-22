@@ -200,7 +200,7 @@ app.use('*', async (c, next) => {
 });
 
 // The body size limit runs before JSON or multipart parsing.
-// Contact allows 32 KB. Settings allows 128 KB for legal text.
+// Contact allows 32 KB. Settings allows 128 KB for legal text. Notes allow 256 KB for long text.
 // Other JSON routes allow 64 KB. Upload allows 11 MB in total.
 app.use('*', async (c, next) => {
   if (!['POST', 'PUT', 'PATCH'].includes(c.req.method)) {
@@ -214,7 +214,9 @@ app.use('*', async (c, next) => {
       ? 32 * 1024
       : path === '/admin/settings'
         ? 128 * 1024
-        : 64 * 1024;
+        : path.startsWith('/admin/notes')
+          ? 256 * 1024
+          : 64 * 1024;
   const declared = Number(c.req.header('content-length') ?? '');
   if (Number.isFinite(declared) && declared > limit) {
     return fail(c, 413, 'too_large', 'The request body is too large.');

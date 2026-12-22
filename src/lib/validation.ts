@@ -397,7 +397,8 @@ export function validateNote(
   let slug: string | undefined;
   if (rawSlug !== undefined) {
     slug = slugify(rawSlug || title || '');
-    if (!slug && (rawSlug || title)) c.errors.push('slug must have a letter or a digit.');
+    if (!slug && rawSlug) c.errors.push('slug must have a letter (a to z) or a digit.');
+    // A title with no a to z letters gives no address. The server then makes one.
     if (!slug) slug = undefined;
   } else if (!partial && title) {
     slug = slugify(title);
