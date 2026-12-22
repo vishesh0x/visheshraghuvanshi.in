@@ -87,7 +87,11 @@ export function initEditor(config: EditorConfig): void {
     formPanel.classList.add('is-open');
     backdrop.hidden = false;
     document.body.classList.add('sheet-open');
-    window.setTimeout(() => form.querySelector<HTMLElement>('input, select, textarea')?.focus({ preventScroll: true }), 60);
+    // On a touch screen, a focused field opens the keyboard over the form.
+    // So the close button gets the focus there, and the first field gets it elsewhere.
+    const touch = window.matchMedia('(pointer: coarse)').matches;
+    const target = touch ? closeButton : form.querySelector<HTMLElement>('input, select, textarea');
+    window.setTimeout(() => target?.focus({ preventScroll: true }), 60);
   }
   function closeSheet(): void {
     formPanel.classList.remove('is-open');
@@ -387,9 +391,9 @@ export function initEditor(config: EditorConfig): void {
     }
     draftNote.textContent = item
       ? item.is_demo
-        ? 'This entry is a demo entry. Save the entry to keep the entry.'
+        ? 'Sample entry. Save it to keep it.'
         : ''
-      : 'This entry is new. Select Save to save the entry.';
+      : 'New entry';
   }
 
   let dateErrors: string[] = [];

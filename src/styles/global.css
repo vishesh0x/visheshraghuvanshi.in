@@ -1316,7 +1316,9 @@ input:disabled, select:disabled, textarea:disabled {
 .editor-panel-titles { min-width: 0; }
 .editor-close { display: none; flex: none; }
 .editor-backdrop { display: none; }
-.editor-actions { position: sticky; bottom: 0; z-index: 5; background: var(--paper); padding: var(--space-4) 0; margin-top: var(--space-6); }
+.editor-actions { position: sticky; bottom: 0; z-index: 5; background: var(--paper); padding: var(--space-4) 0; margin-top: var(--space-6); flex-wrap: nowrap; gap: var(--space-3); }
+.editor-actions .draft-note { flex: 1 1 auto; min-width: 0; font-size: var(--fs-xs); line-height: 1.3; }
+.editor-actions .btn { flex: none; }
 /* Below 1280px the form opens as a sheet over the list. */
 @media (max-width: 1279px) {
   .editor-form-panel {
