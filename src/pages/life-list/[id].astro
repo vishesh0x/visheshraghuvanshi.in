@@ -40,7 +40,8 @@ const description = item
   ? (item.status === 'done' && item.proof_note) ||
     item.next_rung ||
     item.plan_notes.slice(0, 160) ||
-    `${LIFE_STATUS_LABELS[item.status]}, ${HORIZON_LABELS[item.horizon].toLowerCase()}.`
+    `${item.title}: a dream on the life list of ${settings.display_name}. ${LIFE_STATUS_LABELS[item.status]}, ${HORIZON_LABELS[item.horizon].toLowerCase()}.` +
+      (item.ladder.length ? ` ${item.ladder.filter((step) => step.done).length} of ${item.ladder.length} steps done.` : '')
   : 'This dream is not in the journal.';
 const origin = (Astro.site ?? Astro.url).origin;
 const pageSchema: PageSchema | undefined = item

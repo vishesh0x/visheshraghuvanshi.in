@@ -32,7 +32,10 @@ const prev = index > 0 ? books[index - 1] : null;
 const next = index >= 0 && index < books.length - 1 ? books[index + 1] : null;
 const coverUrl = book ? img(book.cover_image_key, 720, Astro.request) : null;
 const description = book
-  ? book.note || `${BOOK_STATUS_LABELS[book.status]}${book.author ? `, by ${book.author}` : ''}.`
+  ? book.note ||
+    `${book.title}${book.author ? ` by ${book.author}` : ''}, on the bookshelf of ${settings.display_name}. ` +
+      `${BOOK_STATUS_LABELS[book.status]}${book.status === 'reading' ? `: ${bookProgressText(book)}` : ''}` +
+      `${book.rating !== null ? `. Rating: ${book.rating} of 5` : ''}.`
   : 'This book is not on the bookshelf.';
 const origin = (Astro.site ?? Astro.url).origin;
 const pageSchema: PageSchema | undefined = book
