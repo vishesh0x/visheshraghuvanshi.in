@@ -6,8 +6,6 @@ import EmptyState from '../components/EmptyState.astro';
 import Stars from '../components/Stars.astro';
 import BookCover from '../components/BookCover.astro';
 import {
-  BOOK_STATUS_LABELS,
-  countLabel,
   formatDateShort,
   getAuthStatus,
   getList,
@@ -32,24 +30,24 @@ const restReading = reading.slice(1);
 const finished = books.filter((book) => book.status === 'finished');
 const favourites = books.filter((book) => book.favourite);
 const want = books.filter((book) => book.status === 'want');
-const finishedThisYear = finished.filter(
-  (book) => book.finished_at?.startsWith(String(new Date().getFullYear())),
-).length;
 
-const FILTERS = [
-  { key: 'all', label: 'All books', icon: 'book' },
-  { key: 'reading', label: 'Reading now', icon: 'bookmark' },
-  { key: 'finished', label: 'Finished', icon: 'check-circle' },
-  { key: 'favourite', label: 'Favourites', icon: 'heart' },
-  { key: 'want', label: 'Want to read', icon: 'star' },
-];
-const underline =
-  '<svg class="tab-underline" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 4 C 30 1.5, 65 5, 99 2.5"/></svg>';
+// A filter shows only when it has books. The row shows only when 2 or more groups have books.
+const GROUP_FILTERS = [
+  { key: 'reading', label: 'Reading now', count: reading.length },
+  { key: 'finished', label: 'Finished', count: finished.length },
+  { key: 'want', label: 'Want to read', count: want.length },
+].filter((filter) => filter.count > 0);
+const FILTERS = GROUP_FILTERS.length >= 2
+  ? [
+      { key: 'all', label: 'All', count: books.length },
+      ...GROUP_FILTERS,
+      ...(favourites.length > 0 ? [{ key: 'favourite', label: 'Favourites', count: favourites.length }] : []),
+    ]
+  : [];
 
 const shelves = [
   { key: 'reading', title: 'More books in progress', icon: 'bookmark', items: restReading },
   { key: 'finished', title: 'Finished', icon: 'check-circle', items: finished },
-  { key: 'want', title: 'Want to read', icon: 'star', items: want },
 ].filter((shelf) => shelf.items.length > 0);
 ---
 
@@ -75,40 +73,36 @@ const shelves = [
         />
       ) : (
         <div>
-          <div class="filter-tabs" role="group" aria-label="Filter books by status">
-            {FILTERS.map((filter, index) => (
-              <button
-                class="filter-tab"
-                type="button"
-                data-filter={filter.key}
-                aria-pressed={index === 0 ? 'true' : 'false'}
-              >
-                <Icon name={filter.icon} size={17} />
-                {filter.label}
-                <Fragment set:html={underline} />
-              </button>
-            ))}
-          </div>
+          {FILTERS.length > 0 && (
+            <div class="filter-tabs" role="group" aria-label="Filter books by status">
+              {FILTERS.map((filter, index) => (
+                <button
+                  class="filter-tab"
+                  type="button"
+                  data-filter={filter.key}
+                  aria-pressed={index === 0 ? 'true' : 'false'}
+                >
+                  {filter.label}
+                  <span class="tab-count">{filter.count}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
-
-          <div class="with-margin-facts">
-            <div>
           {featured && (
             <section class="shelf-reading" data-shelf="reading" aria-labelledby="reading-heading">
               <h2 id="reading-heading" class="reading-heading">
                 <Icon name="bookmark" size={24} />
                 <span>Reading now</span>
               </h2>
-              <article class="reading-feature rise" data-book data-status="reading" data-favourite={featured.favourite ? '1' : '0'}>
-                <a class="book-cover-link" href={`/bookshelf/${featured.id}`} aria-label={`Open ${featured.title}`}>
-                  <BookCover book={featured} coverUrl={img(featured.cover_image_key, 480, Astro.request)} />
-                </a>
+              <article class="reading-feature card-link rise" data-book data-status="reading" data-favourite={featured.favourite ? '1' : '0'}>
+                <BookCover book={featured} coverUrl={img(featured.cover_image_key, 480, Astro.request)} decorative />
                 <div>
                   <h3>
                     {featured.is_demo && (
                       <span class="chip chip-demo">Demo</span>
                     )}
-                    <a href={`/bookshelf/${featured.id}`}>{featured.title}</a>
+                    <a class="stretched" href={`/bookshelf/${featured.id}`}>{featured.title}</a>
                   </h3>
                   {featured.author && (
                     <p class="reading-author">by {featured.author}</p>
@@ -143,21 +137,19 @@ const shelves = [
               <div class="shelf">
                 {shelf.items.map((book, index) => (
                   <article
-                    class="book rise"
+                    class="book card-link rise"
                     style={`--d:${Math.min(index, 6) * 40}ms`}
                     data-book
                     data-status={book.status}
                     data-favourite={book.favourite ? '1' : '0'}
                   >
-                    <a class="book-cover-link" href={`/bookshelf/${book.id}`} aria-label={`Open ${book.title}`}>
-                      <BookCover book={book} coverUrl={img(book.cover_image_key, 400, Astro.request)} />
-                    </a>
+                    <BookCover book={book} coverUrl={img(book.cover_image_key, 400, Astro.request)} decorative />
                     <div class="shelf-board" aria-hidden="true" />
                     <h3>
                       {book.is_demo && (
                         <span class="chip chip-demo">Demo</span>
                       )}
-                      <a href={`/bookshelf/${book.id}`}>{book.title}</a>
+                      <a class="stretched" href={`/bookshelf/${book.id}`}>{book.title}</a>
                     </h3>
                     {book.author && <p class="book-author">by {book.author}</p>}
                     {book.status === 'reading' && (
@@ -177,7 +169,6 @@ const shelves = [
                       {book.finished_at && (
                         <span class="meta">Finished on {formatDateShort(book.finished_at)}</span>
                       )}
-                      {book.status === 'want' && <span class="chip">{BOOK_STATUS_LABELS.want}</span>}
                     </p>
                   </article>
                 ))}
@@ -185,21 +176,33 @@ const shelves = [
             </section>
           ))}
 
+          {want.length > 0 && (
+            <section class="shelf-group" data-shelf="want" aria-labelledby="shelf-want">
+              <h2 id="shelf-want">
+                <Icon name="star" size={24} />
+                Want to read
+                <span class="group-count tnum">{want.length}</span>
+              </h2>
+              <ul class="want-list">
+                {want.map((book) => (
+                  <li data-book data-status="want" data-favourite={book.favourite ? '1' : '0'}>
+                    <a href={`/bookshelf/${book.id}`}>
+                      <span class="want-title">
+                        {book.is_demo && <span class="chip chip-demo">Demo</span>}
+                        {book.title}
+                      </span>
+                      {book.author && <span class="want-author">{book.author}</span>}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <p class="empty-filter" data-filter-empty hidden>
             <span>No books match the filter.</span>
             <button class="btn btn-text" type="button" data-clear-filter>Show all books</button>
           </p>
-            </div>
-          <aside class="margin-facts" aria-label="Book counts">
-            <p class="margin-facts-title">Counts</p>
-            <ul>
-              <li>{countLabel(reading.length, 'book', 'books')} in progress</li>
-              <li>{countLabel(finished.length, 'book', 'books')} finished</li>
-              <li>{countLabel(favourites.length, 'favourite', 'favourites')}</li>
-              <li>{countLabel(want.length, 'book', 'books')} to read</li>
-            </ul>
-          </aside>
-          </div>
         </div>
       )
     }
