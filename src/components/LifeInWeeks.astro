@@ -2,7 +2,7 @@
 /**
  * "Life in weeks": 90 columns (years) of 52 squares (weeks).
  * The grid is 1 SVG with 2 patterns, not 4,680 elements. Each
- * column is 1 year. The orange square is this week.
+ * column is 1 year. The orange square with a ring is this week.
  */
 import { countLabel, lifeInWeeks } from '../lib/site';
 
@@ -25,6 +25,9 @@ const height = PER_YEAR * CELL - 2;
 // On a phone the grid turns: 1 row for each year, 52 squares in a row.
 const tallWidth = PER_YEAR * CELL - 2;
 const tallHeight = YEARS * CELL - 2;
+// A label shows the age every 10 years. The labels need space on 1 side of the grid.
+const LABEL = 16;
+const DECADES = [0, 10, 20, 30, 40, 50, 60, 70, 80];
 ---
 
 {
@@ -39,7 +42,7 @@ const tallHeight = YEARS * CELL - 2;
       </p>
       <svg
         class="weeks-svg weeks-svg-wide"
-        viewBox={`0 0 ${width} ${height}`}
+        viewBox={`0 0 ${width} ${height + LABEL}`}
         role="img"
         aria-label={`${weeks.livedWeeks} of ${countLabel(weeks.totalWeeks, 'week', 'weeks')} complete`}
       >
@@ -51,16 +54,22 @@ const tallHeight = YEARS * CELL - 2;
             <rect class="wk-future" width="8" height="8" />
           </pattern>
         </defs>
-        <rect width={width + 2} height={height + 2} fill="url(#wk-future)" />
-        {fullYears > 0 && <rect width={fullYears * CELL} height={height + 2} fill="url(#wk-lived)" />}
-        {partWeeks > 0 && (
-          <rect x={fullYears * CELL} width={CELL} height={partWeeks * CELL} fill="url(#wk-lived)" />
-        )}
-        <rect class="wk-now" x={fullYears * CELL} y={partWeeks * CELL} width="8" height="8" />
+        {DECADES.map((age) => (
+          <text class="wk-age" x={age * CELL} y="10">{age === 0 ? 'Age 0' : age}</text>
+        ))}
+        <g transform={`translate(0 ${LABEL})`}>
+          <rect width={width + 2} height={height + 2} fill="url(#wk-future)" />
+          {fullYears > 0 && <rect width={fullYears * CELL} height={height + 2} fill="url(#wk-lived)" />}
+          {partWeeks > 0 && (
+            <rect x={fullYears * CELL} width={CELL} height={partWeeks * CELL} fill="url(#wk-lived)" />
+          )}
+          <rect class="wk-now" x={fullYears * CELL} y={partWeeks * CELL} width="8" height="8" />
+          <rect class="wk-ring" x={fullYears * CELL - 3} y={partWeeks * CELL - 3} width="14" height="14" rx="2" />
+        </g>
       </svg>
       <svg
         class="weeks-svg weeks-svg-tall"
-        viewBox={`0 0 ${tallWidth} ${tallHeight}`}
+        viewBox={`0 0 ${tallWidth + LABEL + 8} ${tallHeight}`}
         aria-hidden="true"
       >
         <defs>
@@ -71,12 +80,18 @@ const tallHeight = YEARS * CELL - 2;
             <rect class="wk-future" width="8" height="8" />
           </pattern>
         </defs>
-        <rect width={tallWidth + 2} height={tallHeight + 2} fill="url(#wk-future-t)" />
-        {fullYears > 0 && <rect width={tallWidth + 2} height={fullYears * CELL} fill="url(#wk-lived-t)" />}
-        {partWeeks > 0 && (
-          <rect y={fullYears * CELL} width={partWeeks * CELL} height={CELL} fill="url(#wk-lived-t)" />
-        )}
-        <rect class="wk-now" x={partWeeks * CELL} y={fullYears * CELL} width="8" height="8" />
+        {DECADES.map((age) => (
+          <text class="wk-age" x={LABEL + 2} y={age * CELL + 8} text-anchor="end">{age}</text>
+        ))}
+        <g transform={`translate(${LABEL + 8} 0)`}>
+          <rect width={tallWidth + 2} height={tallHeight + 2} fill="url(#wk-future-t)" />
+          {fullYears > 0 && <rect width={tallWidth + 2} height={fullYears * CELL} fill="url(#wk-lived-t)" />}
+          {partWeeks > 0 && (
+            <rect y={fullYears * CELL} width={partWeeks * CELL} height={CELL} fill="url(#wk-lived-t)" />
+          )}
+          <rect class="wk-now" x={partWeeks * CELL} y={fullYears * CELL} width="8" height="8" />
+          <rect class="wk-ring" x={partWeeks * CELL - 3} y={fullYears * CELL - 3} width="14" height="14" rx="2" />
+        </g>
       </svg>
       <p class="weeks-legend">
         <span class="meta"><span class="dot dot-lived" /> Complete</span>

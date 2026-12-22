@@ -3,7 +3,7 @@ import Base from '../layouts/Base.astro';
 import EmptyState from '../components/EmptyState.astro';
 import LifeInWeeks from '../components/LifeInWeeks.astro';
 import SectionHead from '../components/SectionHead.astro';
-import { countLabel, getAuthStatus, getHome, hasDemo, lifeInWeeks } from '../lib/site';
+import { getAuthStatus, getHome, hasDemo, lifeInWeeks } from '../lib/site';
 
 export const prerender = false;
 
@@ -19,28 +19,56 @@ const demoAnywhere =
   hasDemo(home.life_items) || hasDemo(home.books) ||
   hasDemo(home.drawings) || hasDemo(home.milestones);
 
-const rows = [
+// Numbers come from the entries. A number that is 0 does not show.
+const { books, life_items: dreams } = home;
+const thisYear = String(year);
+const finishedBooks = books.filter((book) => book.status === 'finished');
+const finishedThisYear = finishedBooks.filter((book) => book.finished_at?.startsWith(thisYear)).length;
+const wantBooks = books.filter((book) => book.status === 'want').length;
+const favouriteBooks = books.filter((book) => book.favourite).length;
+const rated = books.filter((book) => book.rating);
+const averageRating = rated.length
+  ? (rated.reduce((sum, book) => sum + (book.rating ?? 0), 0) / rated.length).toFixed(1)
+  : '';
+const pagesRead = books.reduce((sum, book) => {
+  if (book.status === 'finished' && book.total_pages) return sum + book.total_pages;
+  if (book.status === 'reading' && book.current_page) return sum + book.current_page;
+  return sum;
+}, 0);
+const steps = dreams.flatMap((dream) => dream.ladder);
+const stepsDone = steps.filter((step) => step.done).length;
+
+type Tile = { value: string; label: string; href: string };
+const groups: { title: string; tiles: Tile[] }[] = [
   {
-    href: '/bookshelf', title: 'Books finished this year', show: stats.books_total > 0,
-    desc: `${countLabel(stats.books_finished_total, 'book', 'books')} finished in total. ${countLabel(stats.books_reading, 'book', 'books')} in progress.`,
-    count: String(stats.books_finished_this_year),
+    title: 'Books',
+    tiles: [
+      { value: String(finishedThisYear), label: `finished in ${year}`, href: '/bookshelf' },
+      { value: String(stats.books_finished_total), label: stats.books_finished_total === 1 ? 'book finished' : 'books finished', href: '/bookshelf' },
+      { value: String(stats.books_reading), label: 'in progress', href: '/bookshelf' },
+      { value: String(wantBooks), label: wantBooks === 1 ? 'book to read' : 'books to read', href: '/bookshelf' },
+      { value: pagesRead ? pagesRead.toLocaleString('en') : '0', label: 'pages read', href: '/bookshelf' },
+      { value: String(favouriteBooks), label: favouriteBooks === 1 ? 'favourite' : 'favourites', href: '/bookshelf' },
+      { value: averageRating || '0', label: 'average rating of 5', href: '/bookshelf' },
+    ].filter((tile) => tile.value !== '0'),
   },
   {
-    href: '/life-list', title: 'Dreams complete', show: stats.dreams_total > 0,
-    desc: `${countLabel(stats.dreams_in_progress, 'dream', 'dreams')} in progress.`,
-    count: `${stats.dreams_done} of ${stats.dreams_total}`,
+    title: 'Life list',
+    tiles: [
+      { value: `${stats.dreams_done} of ${stats.dreams_total}`, label: 'dreams done', href: '/life-list' },
+      { value: String(stats.dreams_in_progress), label: 'in progress', href: '/life-list' },
+      { value: steps.length ? `${stepsDone} of ${steps.length}` : '0', label: 'steps done', href: '/life-list' },
+    ].filter((tile) => tile.value !== '0' && tile.value !== '0 of 0'),
   },
   {
-    href: '/sketchbook', title: 'Drawings', show: stats.drawings_count > 0,
-    desc: 'All drawings in the sketchbook.',
-    count: String(stats.drawings_count),
+    title: 'Sketchbook and milestones',
+    tiles: [
+      { value: String(stats.drawings_count), label: stats.drawings_count === 1 ? 'drawing' : 'drawings', href: '/sketchbook' },
+      { value: String(stats.milestones_count), label: stats.milestones_count === 1 ? 'milestone' : 'milestones', href: '/milestones' },
+    ].filter((tile) => tile.value !== '0'),
   },
-  {
-    href: '/milestones', title: 'Milestones', show: stats.milestones_count > 0,
-    desc: 'Important days on the timeline.',
-    count: String(stats.milestones_count),
-  },
-].filter((row) => row.show);
+].filter((group) => group.tiles.length > 0);
+const rows = groups;
 const name = settings.display_name.trim() || settings.site_title;
 ---
 
@@ -55,21 +83,21 @@ const name = settings.display_name.trim() || settings.site_title;
       loggedIn={auth.authenticated}
     />
 
-    {rows.length > 0 && (
-      <ol class="contents stats-list">
-        {
-          rows.map((row) => (
-            <li>
-              <a href={row.href}>
-                <span class="contents-title"><span class="contents-title-text">{row.title}</span></span>
-                <span class="contents-desc">{row.desc}</span>
-                <span class="contents-count"><b>{row.count}</b></span>
+    {groups.map((group) => (
+      <section class="stat-group" aria-label={group.title}>
+        <h2 class="stat-group-title">{group.title}</h2>
+        <ul class="stat-tiles">
+          {group.tiles.map((tile) => (
+            <li class="stat-tile card-link">
+              <a class="stretched" href={tile.href}>
+                <span class="stat-value tnum">{tile.value}</span>
+                <span class="stat-label">{tile.label}</span>
               </a>
             </li>
-          ))
-        }
-      </ol>
-    )}
+          ))}
+        </ul>
+      </section>
+    ))}
 
     <LifeInWeeks birthdate={settings.birthdate ?? ''} />
 

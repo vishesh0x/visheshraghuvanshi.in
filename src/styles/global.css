@@ -923,6 +923,8 @@ input:disabled, select:disabled, textarea:disabled {
 .wk-lived { fill: var(--ink); }
 .wk-future { fill: var(--paper3); }
 .wk-now { fill: var(--accent); }
+.wk-ring { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.wk-age { font-family: var(--font-text); font-size: 9px; fill: var(--ink3); font-variant-numeric: tabular-nums; }
 .weeks-legend { display: flex; gap: var(--space-6); flex-wrap: wrap; }
 .weeks-legend .dot { margin-right: var(--space-2); vertical-align: 0; }
 .dot { display: inline-block; width: 9px; height: 9px; }
@@ -1459,9 +1461,6 @@ input:disabled, select:disabled, textarea:disabled {
 .margin-col .hero-print { grid-column: 1 / -1; justify-self: center; max-width: 720px; }
 .empty-state { text-align: center; margin-left: auto; margin-right: auto; }
 .empty-state > .icon { display: block; margin-left: auto; margin-right: auto; }
-.weeks { text-align: center; }
-.weeks-text, .weeks-svg { margin-left: auto; margin-right: auto; }
-.weeks-legend { justify-content: center; }
 .dateline { justify-content: center; }
 .now-entry { grid-template-columns: minmax(0, 1fr); justify-items: center; text-align: center; gap: var(--space-2); }
 .now-print { margin-left: auto; margin-right: auto; }
@@ -1770,3 +1769,20 @@ input:disabled, select:disabled, textarea:disabled {
 .want-title { font-family: var(--font-text); font-size: 16px; font-weight: var(--weight-strong); line-height: 1.3; }
 .want-title .chip { margin-right: var(--space-2); }
 .want-author { font-family: var(--font-text); font-size: 14px; color: var(--ink3); }
+
+/* Stats: groups of number tiles. */
+.stat-group { margin-top: var(--space-10); }
+.stat-group-title { font-size: clamp(1.75rem, 3vw, 2.25rem); margin-bottom: var(--space-4); }
+.stat-tiles {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(180px, 46%), 1fr)); gap: var(--space-3);
+}
+.stat-tile {
+  border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface, var(--paper));
+  transition: border-color var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out);
+}
+.stat-tile:hover { border-color: var(--ink3); }
+.stat-tile:active { transform: scale(0.98); }
+.stat-tile a { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-5); color: var(--ink); text-decoration: none; }
+.stat-value { font-family: var(--font-display); font-weight: var(--display-weight); font-size: clamp(2rem, 4vw, 2.75rem); line-height: 1; }
+.stat-label { font-family: var(--font-text); font-size: 14px; color: var(--ink2); }
