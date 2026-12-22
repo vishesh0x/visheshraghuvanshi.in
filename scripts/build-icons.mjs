@@ -26,6 +26,7 @@ const MAP = {
   linkedin: 'brand-linkedin', youtube: 'brand-youtube', globe: 'world', inbox: 'inbox',
   'mail-open': 'mail-opened', archive: 'archive', reply: 'arrow-back-up', shield: 'shield',
   doc: 'file-text', database: 'database', 'cloud-off': 'cloud-off', sparkles: 'sparkles',
+  dots: 'dots', menu: 'menu-2', user: 'user', 'player-play': 'player-play',
 };
 
 function body(name) {

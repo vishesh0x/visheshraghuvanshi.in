@@ -94,7 +94,7 @@ export function setSaving(button: HTMLButtonElement, saving: boolean): void {
     button.dataset.original = button.innerHTML;
     button.disabled = true;
     button.classList.add('is-saving');
-    button.innerHTML = `${icon('spinner', 19)}<span>The system saves the data.</span>`;
+    button.innerHTML = `${icon('spinner', 19)}<span>Saving…</span>`;
   } else {
     button.disabled = false;
     button.classList.remove('is-saving');
@@ -103,7 +103,7 @@ export function setSaving(button: HTMLButtonElement, saving: boolean): void {
 }
 
 /** The function shows a check mark and a success label on a button. */
-export function markSaved(button: HTMLButtonElement, label = 'The system saved the data.'): void {
+export function markSaved(button: HTMLButtonElement, label = 'Saved'): void {
   const original = button.dataset.original ?? button.innerHTML;
   button.disabled = false;
   button.classList.remove('is-saving');
