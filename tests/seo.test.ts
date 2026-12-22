@@ -45,3 +45,29 @@ describe('old starter notes', () => {
     expect(removeOldStarterNotes(old)).toBe('This page tells you things.\n\n## Next');
   });
 });
+
+describe('llms.txt', () => {
+  it('lists the sections and the real entries, and leaves out demo entries', async () => {
+    const { llmsTxt } = await import('../src/lib/seo');
+    const { DEFAULT_SETTINGS } = await import('../src/lib/settings');
+    const base = { sort_order: 0, created_at: '2026-01-01', updated_at: '2026-01-02', cover_image_key: null, cover_image_url: null, cover_image_alt: '' };
+    const text = llmsTxt('https://example.com', {
+      settings: { ...DEFAULT_SETTINGS, display_name: 'Test Person', tagline: 'Notes [about] life.', bio: '', location: 'Indore', social_links: [{ label: 'GitHub', url: 'https://github.com/example' }] },
+      books: [
+        { ...base, id: 'b1', title: 'Real Book', author: 'An Author', status: 'finished', progress_percent: 100, current_page: null, total_pages: null, rating: 4, note: '', favourite: true, started_at: null, finished_at: null, is_demo: false },
+        { ...base, id: 'b2', title: 'Demo Book', author: '', status: 'want', progress_percent: 0, current_page: null, total_pages: null, rating: null, note: '', favourite: false, started_at: null, finished_at: null, is_demo: true },
+      ],
+      lifeItems: [],
+      milestones: [],
+      drawings: [],
+      now: [],
+    });
+    expect(text.startsWith('# Test Person\n\n> Notes \\[about\\] life.\n')).toBe(true);
+    expect(text).toContain('Location: Indore.');
+    expect(text).toContain('- [Bookshelf](https://example.com/bookshelf): 1 book, with ratings and notes');
+    expect(text).toContain('- [Real Book](https://example.com/bookshelf/b1): by An Author, Finished, rated 4 of 5, a favourite');
+    expect(text).not.toContain('Demo Book');
+    expect(text).not.toContain('Life list');
+    expect(text).toContain('- [GitHub](https://github.com/example)');
+  });
+});
