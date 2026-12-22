@@ -115,7 +115,7 @@ export function initEditor(config: EditorConfig): void {
             (star) =>
               `<button type="button" role="radio" aria-checked="false" aria-label="Rating ${star} of 5" data-star="${star}">${icon('star', 26)}</button>`,
           )
-          .join('')}<button type="button" class="btn btn-text" data-rating-clear style="min-height:44px">Remove the rating</button></div>${hint}</div>`;
+          .join('')}<button type="button" class="btn btn-text rating-clear" data-rating-clear>Remove the rating</button></div>${hint}</div>`;
       case 'ladder':
         return `<div class="field"><span class="field-label">${escapeHtml(field.label)}</span><div class="ladder-editor" data-ladder></div><button class="btn btn-quiet" type="button" data-ladder-add style="margin-top:10px">${icon('plus', 17)} Add a step</button>${hint}</div>`;
       case 'image':
