@@ -41,14 +41,23 @@ const groups = HORIZONS.map((horizon) => ({
   items: items.filter((item) => item.horizon === horizon.key),
 })).filter((group) => group.items.length > 0);
 
-const FILTERS = [
-  { key: 'all', label: 'All', icon: 'flag' },
-  { key: 'dreaming', label: 'Dreaming', icon: 'sparkles' },
-  { key: 'in_progress', label: 'In progress', icon: 'sprout' },
-  { key: 'done', label: 'Done', icon: 'check-circle' },
-];
-const underline =
-  '<svg class="tab-underline" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 4 C 30 1.5, 65 5, 99 2.5"/></svg>';
+// A filter shows only for a status that has dreams.
+// The filter row shows only when 2 or more statuses have dreams.
+const STATUS_FILTERS = [
+  { key: 'in_progress', label: 'In progress', count: inProgressCount },
+  { key: 'dreaming', label: 'Dreaming', count: dreamingCount },
+  { key: 'done', label: 'Done', count: doneCount },
+].filter((filter) => filter.count > 0);
+const FILTERS = STATUS_FILTERS.length >= 2
+  ? [{ key: 'all', label: 'All', count: items.length }, ...STATUS_FILTERS]
+  : [];
+// A dream shows 5 steps at most. The list starts 1 step before the first open step.
+const STEP_LIMIT = 5;
+function stepWindow(item: LifeItem) {
+  const next = item.ladder.findIndex((step) => !step.done);
+  const first = next < 0 ? Math.max(0, item.ladder.length - STEP_LIMIT) : Math.max(0, Math.min(next - 1, item.ladder.length - STEP_LIMIT));
+  return item.ladder.slice(first, first + STEP_LIMIT);
+}
 ---
 
 <Base title="Life list" description={`The life list of ${settings.display_name}: dreams for a lifetime, with steps and proof.`} settings={settings} auth={auth} active="life">
@@ -75,40 +84,37 @@ const underline =
         <div>
           <p class="life-summary">
             <strong class="tnum">{doneCount} of {items.length}</strong>{' '}
-            {items.length === 1 ? 'dream is' : 'dreams are'} complete.
-            {doneCount === 0 && ' The first completed dream is a good start.'}
+            {items.length === 1 ? 'dream' : 'dreams'} done
+            {inProgressCount > 0 && <span>, {inProgressCount} in progress</span>}.
           </p>
           <div class="progress-line" role="img" aria-label={`${doneCount} of ${countLabel(items.length, 'dream', 'dreams')} done`}>
             <span style={`transform:scaleX(${progress / 100})`} />
           </div>
 
-
-          <div class="with-margin-facts">
-            <div>
-          <div class="filter-tabs" role="group" aria-label="Filter dreams by status">
-            {FILTERS.map((filter, index) => (
-              <button
-                class="filter-tab"
-                type="button"
-                data-filter={filter.key}
-                aria-pressed={index === 0 ? 'true' : 'false'}
-              >
-                <Icon name={filter.icon} size={17} />
-                {filter.label}
-                <Fragment set:html={underline} />
-              </button>
-            ))}
-          </div>
+          {FILTERS.length > 0 && (
+            <div class="filter-tabs" role="group" aria-label="Filter dreams by status">
+              {FILTERS.map((filter, index) => (
+                <button
+                  class="filter-tab"
+                  type="button"
+                  data-filter={filter.key}
+                  aria-pressed={index === 0 ? 'true' : 'false'}
+                >
+                  {filter.label}
+                  <span class="tab-count">{filter.count}</span>
+                </button>
+              ))}
+            </div>
+          )}
 
           {groups.map((group) => (
             <section class="horizon-group" data-group aria-labelledby={`horizon-${group.key}`}>
               <h2 id={`horizon-${group.key}`}>{HORIZON_LABELS[group.key]}</h2>
               <p class="horizon-note">{group.note}</p>
               <div>
-                {group.items.map((item, index) => {
+                {group.items.map((item) => {
                   const proofUrl = img(item.proof_image_key, 640, Astro.request);
                   const coverUrl = img(item.cover_image_key, 720, Astro.request);
-                  const nextRungIndex = item.ladder.findIndex((step) => !step.done);
                   return (
                     <article
                       class={`life-item ${item.status === 'done' ? 'done' : ''}`}
@@ -159,18 +165,28 @@ const underline =
                             </span>
                           </p>
                         )}
-                        {item.ladder.length > 0 && (
-                          <ol class="ladder" aria-label={`Steps for ${item.title}`}>
-                            {item.ladder.map((step, stepIndex) => (
-                              <li class={step.done ? 'rung-done' : stepIndex === nextRungIndex ? 'rung-next' : ''}>
-                                {step.label}
-                                {step.done && <span class="sr-only"> (done)</span>}
-                                {!step.done && stepIndex === nextRungIndex && (
-                                  <span class="chip">Next</span>
-                                )}
-                              </li>
-                            ))}
-                          </ol>
+                        {item.ladder.length > 0 && item.status !== 'done' && (
+                          <div class="dream-steps">
+                            <p class="dream-steps-count">
+                              <span class="tnum">{item.ladder.filter((step) => step.done).length} of {countLabel(item.ladder.length, 'step', 'steps')}</span> done
+                            </p>
+                            <div class="progress-line progress-small" aria-hidden="true">
+                              <span style={`transform:scaleX(${item.ladder.filter((step) => step.done).length / item.ladder.length})`} />
+                            </div>
+                            <ol class="ladder" aria-label={`Steps for ${item.title}`}>
+                              {stepWindow(item).map((step) => (
+                                <li class={step.done ? 'rung-done' : ''}>
+                                  {step.label}
+                                  {step.done && <span class="sr-only"> (done)</span>}
+                                </li>
+                              ))}
+                            </ol>
+                            {item.ladder.length > STEP_LIMIT && (
+                              <a class="dream-steps-all" href={`/life-list/${item.id}`}>
+                                See all {item.ladder.length} steps <Icon name="arrow-right" size={16} />
+                              </a>
+                            )}
+                          </div>
                         )}
                         {item.status === 'done' && (item.proof_note || proofUrl) && (
                           <div class="life-proof">
@@ -194,15 +210,6 @@ const underline =
             <span>No dreams match the filter.</span>
             <button class="btn btn-text" type="button" data-clear-filter>Show all dreams</button>
           </p>
-            </div>
-          <aside class="margin-facts" aria-label="Dream counts">
-            <p class="margin-facts-title">Counts</p>
-            <ul>
-              <li>{countLabel(inProgressCount, 'dream', 'dreams')} in progress</li>
-              <li>{countLabel(dreamingCount, 'dream', 'dreams')} in the dreaming group</li>
-            </ul>
-          </aside>
-          </div>
         </div>
       )
     }

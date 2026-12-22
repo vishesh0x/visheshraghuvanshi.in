@@ -32,7 +32,6 @@ const prev = index > 0 ? items[index - 1] : null;
 const next = index >= 0 && index < items.length - 1 ? items[index + 1] : null;
 const coverUrl = item ? img(item.cover_image_key, 960, Astro.request) : null;
 const proofUrl = item ? img(item.proof_image_key, 960, Astro.request) : null;
-const nextRungIndex = item ? item.ladder.findIndex((step) => !step.done) : -1;
 const planParagraphs = item
   ? item.plan_notes.split(/\n\s*\n/).map((part) => part.trim()).filter(Boolean)
   : [];
@@ -109,12 +108,14 @@ const description = item
                   <h2 id="ladder-heading">
                     <Icon name="path" size={24} /> The steps
                   </h2>
-                  <ol class="ladder" aria-label={`Steps for ${item.title}`}>
-                    {item.ladder.map((step, stepIndex) => (
-                      <li class={step.done ? 'rung-done' : stepIndex === nextRungIndex ? 'rung-next' : ''}>
+                  <p class="dream-steps-count">
+                    <span class="tnum">{item.ladder.filter((step) => step.done).length} of {item.ladder.length}</span> done
+                  </p>
+                  <ol class={`ladder ${item.ladder.length > 12 ? 'ladder-grid' : ''}`} aria-label={`Steps for ${item.title}`}>
+                    {item.ladder.map((step) => (
+                      <li class={step.done ? 'rung-done' : ''}>
                         {step.label}
                         {step.done && <span class="sr-only"> (done)</span>}
-                        {!step.done && stepIndex === nextRungIndex && <span class="chip">Next</span>}
                       </li>
                     ))}
                   </ol>
