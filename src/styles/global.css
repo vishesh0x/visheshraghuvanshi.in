@@ -78,14 +78,17 @@
   --radius-md: 0;
   --radius-lg: 0;
   --radius-pill: 0;
-  --r-card: 0;
-  --r-panel: 0;
-  --r-tile: 0;
+  /* Soft corners on the things that you touch. Photos and drawings stay square. */
+  --r-small: 6px;
+  --r-control: 10px;
+  --r-card: 16px;
+  --r-panel: 16px;
+  --r-tile: 12px;
   --r-row: 0;
-  --r-input: 0;
-  --r-pill: 0;
+  --r-input: 10px;
+  --r-pill: 999px;
   --rule-hair: 1px;
-  --rule-heavy: 4px;
+  --rule-heavy: 2px;
 
   /* Space scale. One step is 4px. Token number times 4 gives px. */
   --space-1: 4px;
@@ -1090,7 +1093,8 @@ input:disabled, select:disabled, textarea:disabled {
 .checkbox-field input:focus-visible + .box-draw { outline: 2px solid var(--focus); outline-offset: 3px; }
 .range-field { display: flex; align-items: center; gap: var(--space-4); }
 .range-field input[type='range'] { flex: 1; accent-color: var(--ink); min-height: 44px; }
-.range-field output { font-family: var(--font-text); font-size: 14px; min-width: 44px; text-align: right; font-variant-numeric: lining-nums tabular-nums; }
+.range-number { display: inline-flex; align-items: center; gap: var(--space-1); font-family: var(--font-text); font-size: 15px; }
+.field .range-number input[type='number'] { width: 84px; min-height: 44px; text-align: right; }
 .rating-input { display: flex; align-items: center; gap: var(--space-1); }
 .rating-input button {
   background: none; border: 0; padding: var(--space-2); color: var(--line2);
@@ -1256,32 +1260,89 @@ input:disabled, select:disabled, textarea:disabled {
 .toolbar-actions .btn { min-height: 44px; padding: 0 var(--space-4); font-size: 14px; }
 .item-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
 .item-row {
-  display: flex; align-items: center; gap: var(--space-4); padding: var(--space-2);
-  border-bottom: 1px solid var(--line); font-size: 15px; min-height: 60px;
+  position: relative; display: flex; align-items: center; gap: var(--space-3);
+  padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--line); font-size: 15px; min-height: 64px;
 }
 .item-row:hover { background: var(--paper2); }
+.item-row:active { background: var(--paper3); }
 .item-row.selected { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
-.item-row .grip { color: var(--ink3); display: inline-flex; }
-.item-thumb { width: 44px; height: 44px; object-fit: cover; outline: 1px solid var(--line); outline-offset: -1px; }
+/* The full row opens the entry. The button covers the row, under the menu. */
+.item-open { position: absolute; inset: 0; z-index: 1; background: none; border: 0; padding: 0; cursor: pointer; }
+.item-open:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.item-thumb { width: 44px; height: 44px; object-fit: cover; border-radius: var(--r-small); flex: none; }
 .item-main { flex: 1; min-width: 0; }
-.item-title { font-weight: var(--weight-strong); color: var(--ink); display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.item-sub { display: block; color: var(--ink3); font-size: 13px; }
-.item-sub-part + .item-sub-part::before { content: "·"; margin: 0 var(--space-2); color: var(--line2); }
-.row-actions { display: flex; gap: 2px; margin-left: auto; }
-/* On a phone the row buttons go on their own line under the entry. */
-@media (max-width: 560px) {
-  .item-row { flex-wrap: wrap; gap: var(--space-2) var(--space-3); padding: var(--space-3) var(--space-2); }
-  .item-row .grip { display: none; }
-  .item-main { flex-basis: calc(100% - 60px); }
-  .row-actions { width: 100%; justify-content: flex-end; border-top: 1px dashed var(--line); padding-top: var(--space-1); }
+.item-title {
+  font-weight: var(--weight-strong); color: var(--ink); display: -webkit-box;
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.3;
 }
+.item-sub { display: block; color: var(--ink3); font-size: 13px; margin-top: 2px; }
+.item-sub-part + .item-sub-part::before { content: "·"; margin: 0 var(--space-2); color: var(--line2); }
+.item-row .chip { flex: none; }
+/* 1 "More actions" button for each row. */
+.row-menu { position: relative; z-index: 2; flex: none; }
+.row-menu > summary { list-style: none; cursor: pointer; border-radius: var(--r-control); }
+.row-menu > summary::-webkit-details-marker { display: none; }
+.row-menu[open] > summary { background: var(--paper3); }
+.row-menu-list {
+  position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; min-width: 180px;
+  display: grid; padding: var(--space-1); background: var(--surface);
+  border: 1px solid var(--line2); border-radius: var(--r-card);
+  box-shadow: 0 12px 32px color-mix(in oklab, var(--ink) 16%, transparent);
+}
+.row-menu-list button {
+  display: flex; align-items: center; gap: var(--space-2); min-height: 44px; width: 100%;
+  padding: 0 var(--space-3); background: none; border: 0; border-radius: var(--r-small);
+  font-family: var(--font-text); font-size: 15px; color: var(--ink); text-align: left;
+}
+.row-menu-list button:hover { background: var(--paper2); }
+.row-menu-list button.danger { color: var(--danger); }
+@media (max-width: 560px) {
+  .item-row .chip:not(.chip-demo) { display: none; }
+}
+/* Loading: grey shapes, not a sentence. */
+.skeleton-row { pointer-events: none; }
+.skeleton-bar {
+  display: block; height: 12px; width: 70%; border-radius: 6px;
+  background: linear-gradient(90deg, var(--paper2), var(--paper3), var(--paper2));
+  background-size: 200% 100%; animation: skeleton 1.2s linear infinite;
+}
+.skeleton-bar.short { width: 40%; margin-top: var(--space-2); height: 10px; }
+.item-row.skeleton-row { flex-direction: column; align-items: flex-start; justify-content: center; }
+.recent-list .skeleton-row { padding: var(--space-4) 0; }
+@keyframes skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
 .editor-form-panel { border-top: 1px solid var(--ink); padding-top: var(--space-6); margin-top: var(--space-10); }
 .editor-count { margin-bottom: var(--space-3); }
-/* On a wide screen the list and the form are side by side. */
+.editor-panel-head { display: flex; align-items: flex-start; gap: var(--space-3); margin-bottom: var(--space-4); }
+.editor-panel-titles { min-width: 0; }
+.editor-close { display: none; flex: none; }
+.editor-backdrop { display: none; }
+.editor-actions { position: sticky; bottom: 0; z-index: 5; background: var(--paper); padding: var(--space-4) 0; margin-top: var(--space-6); }
+/* Below 1280px the form opens as a sheet over the list. */
+@media (max-width: 1279px) {
+  .editor-form-panel {
+    position: fixed; z-index: 90; inset: auto 0 0 0; margin: 0; max-height: 92vh;
+    overflow-y: auto; overscroll-behavior: contain; background: var(--paper);
+    border-top: 0; border-radius: 20px 20px 0 0; padding: var(--space-4) var(--space-5) 0;
+    box-shadow: 0 -16px 48px color-mix(in oklab, var(--ink) 22%, transparent);
+    transform: translateY(105%); visibility: hidden;
+    transition: transform var(--dur-mid) var(--ease-out), visibility 0s linear var(--dur-mid);
+  }
+  .editor-form-panel.is-open { transform: none; visibility: visible; transition: transform var(--dur-mid) var(--ease-out); }
+  .editor-panel-head { position: sticky; top: calc(-1 * var(--space-4)); z-index: 6; background: var(--paper); padding: var(--space-3) 0; margin: 0 0 var(--space-3); border-bottom: 1px solid var(--line); }
+  .editor-close { display: inline-grid; }
+  .editor-backdrop:not([hidden]) { display: block; position: fixed; inset: 0; z-index: 85; background: var(--backdrop-soft); }
+  body.sheet-open { overflow: hidden; }
+}
+/* On a tablet the sheet is a side panel on the right. */
+@media (min-width: 900px) and (max-width: 1279px) {
+  .editor-form-panel { inset: 0 0 0 auto; width: 520px; max-height: none; border-radius: 20px 0 0 20px; transform: translateX(105%); }
+}
+/* At 1280px and more the list and the form are side by side, with no inner scroll. */
 @media (min-width: 1280px) {
-  .editor-layout { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: var(--space-10); align-items: start; }
-  .editor-layout .item-sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .editor-form-panel { margin-top: 0; position: sticky; top: var(--space-6); max-height: calc(100vh - var(--space-12)); overflow-y: auto; padding-right: var(--space-2); }
+  .editor-layout { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr); gap: var(--space-10); align-items: start; }
+  .editor-form-panel { margin-top: 0; }
   .editor-form-panel .field-row { grid-template-columns: minmax(0, 1fr); gap: 0; }
 }
 .editor-form-panel h2 { display: flex; align-items: center; gap: var(--space-3); font-size: 32px; margin-bottom: var(--space-2); }
@@ -1577,3 +1638,19 @@ input:disabled, select:disabled, textarea:disabled {
   position: absolute; right: 0; bottom: 0; width: 1px; min-height: 0; height: 1px;
   opacity: 0; pointer-events: none; border: 0; padding: 0;
 }
+
+/* Dashboard overview: quick actions, foot note and a link-style button. */
+.quick-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-8); }
+.quick-actions .btn { min-height: 44px; padding: 0 var(--space-4); font-size: 14px; }
+.btn-link {
+  background: none; border: 0; padding: var(--space-2) 0; min-height: 44px;
+  font: inherit; color: var(--ink); cursor: pointer;
+  text-decoration: underline; text-decoration-color: var(--line2); text-underline-offset: 4px;
+}
+.btn-link:hover { text-decoration-color: var(--accent); }
+.admin-foot-note { margin-top: var(--space-8); color: var(--ink3); }
+.admin-foot-note a { color: var(--ink); }
+
+/* Now editor. */
+.now-editor { display: grid; gap: var(--space-5); max-width: 640px; }
+.now-editor-field label { display: inline-flex; align-items: center; gap: var(--space-2); }

@@ -1,0 +1,89 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import Icon from '../../components/Icon.astro';
+import { formatDate, getAdminShell } from '../../lib/site';
+
+export const prerender = false;
+
+const shell = await getAdminShell(Astro.request);
+if (shell.redirect) return Astro.redirect(shell.redirect);
+const s = shell.settings;
+const fields = [
+  { name: 'now_reading', label: 'Reading', icon: 'book', placeholder: 'The book that you read now' },
+  { name: 'now_drawing', label: 'Drawing', icon: 'pencil', placeholder: 'What you draw now' },
+  { name: 'now_learning', label: 'Learning', icon: 'sprout', placeholder: 'What you learn now' },
+  { name: 'now_obsession', label: 'Current interest', icon: 'sparkles', placeholder: 'What you think about this week' },
+] as const;
+const updated = s.now_updated_at ? formatDate(s.now_updated_at) : '';
+---
+
+<AdminLayout
+  title="Now"
+  lede="What you do at the moment. The Now page and the home page show these lines. An empty line does not show."
+  active="now"
+  shell={shell}
+>
+  <div class="form-message" data-now-message role="alert"></div>
+  <form class="now-editor" data-now-form novalidate>
+    {
+      fields.map((field) => (
+        <div class="field now-editor-field">
+          <label for={field.name}><Icon name={field.icon} size={18} /> {field.label}</label>
+          <input id={field.name} name={field.name} type="text" maxlength="300" value={(s as any)[field.name] ?? ''} placeholder={field.placeholder} />
+        </div>
+      ))
+    }
+    <div class="form-actions settings-save-bar">
+      <button class="btn btn-primary" type="submit" data-now-save>
+        <Icon name="check" size={18} /> Save
+      </button>
+      <span class="draft-note" data-now-note>{updated ? `Last change: ${updated}` : ''}</span>
+      <a class="btn btn-text" href="/now">See the Now page</a>
+    </div>
+  </form>
+  <p class="meta admin-foot-note">The picture on the Now page is in <a href="/admin/settings#images-heading">Settings, Images</a>.</p>
+
+  <script>
+    import {
+      api,
+      applyValidationErrors,
+      clearFieldErrors,
+      clearFormMessage,
+      markSaved,
+      setSaving,
+      showFormError,
+      toast,
+    } from '../../scripts/api';
+
+    const form = document.querySelector<HTMLFormElement>('[data-now-form]')!;
+    const message = document.querySelector<HTMLElement>('[data-now-message]')!;
+    const button = document.querySelector<HTMLButtonElement>('[data-now-save]')!;
+    const note = document.querySelector<HTMLElement>('[data-now-note]')!;
+    form.addEventListener('input', () => { note.textContent = 'Unsaved changes'; });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearFieldErrors(form);
+      clearFormMessage(message);
+      const value = (name: string) => form.querySelector<HTMLInputElement>(`[name="${name}"]`)?.value ?? '';
+      setSaving(button, true);
+      try {
+        await api('/api/admin/settings', {
+          method: 'PUT',
+          body: {
+            now_reading: value('now_reading'),
+            now_drawing: value('now_drawing'),
+            now_learning: value('now_learning'),
+            now_obsession: value('now_obsession'),
+          },
+        });
+        markSaved(button);
+        note.textContent = 'Saved.';
+        toast('Saved.');
+      } catch (error) {
+        setSaving(button, false);
+        applyValidationErrors(form, error);
+        showFormError(message, error);
+      }
+    });
+  </script>
+</AdminLayout>

@@ -178,30 +178,6 @@ for (const link of s.social_links) {
       </div>
     </section>
 
-    <section class="settings-group" aria-labelledby="now-heading">
-      <h2 id="now-heading"><Icon name="clock" size={22} /> Now entries</h2>
-      <p class="group-sub">Write the current entries. An empty field does not show on the site.</p>
-      <div class="field-row">
-        <div class="field">
-          <label for="now_reading">Reading</label>
-          <input id="now_reading" name="now_reading" type="text" value={s.now_reading} />
-        </div>
-        <div class="field">
-          <label for="now_drawing">Drawing</label>
-          <input id="now_drawing" name="now_drawing" type="text" value={s.now_drawing} />
-        </div>
-      </div>
-      <div class="field-row">
-        <div class="field">
-          <label for="now_learning">Learning</label>
-          <input id="now_learning" name="now_learning" type="text" value={s.now_learning} />
-        </div>
-        <div class="field">
-          <label for="now_obsession">Main interest</label>
-          <input id="now_obsession" name="now_obsession" type="text" value={s.now_obsession} />
-        </div>
-      </div>
-    </section>
 
 
     <section class="settings-group aside-fields" aria-labelledby="asides-heading">
@@ -686,10 +662,6 @@ for (const link of s.social_links) {
             bio: value('bio'),
             footer_text: value('footer_text'),
             birthdate: dmyToIso(value('birthdate')) ?? value('birthdate'),
-            now_reading: value('now_reading'),
-            now_drawing: value('now_drawing'),
-            now_learning: value('now_learning'),
-            now_obsession: value('now_obsession'),
             avatar_image_key: imageKeys.avatar_image_key,
             avatar_image_alt: value('avatar_image_alt'),
             hero_image_key: imageKeys.hero_image_key,

@@ -18,6 +18,7 @@ const demoTotal =
 
 const NAV = [
   { key: 'overview', href: '/admin', label: 'Overview', icon: 'compass', count: null },
+  { key: 'now', href: '/admin/now', label: 'Now', icon: 'clock', count: null },
   { key: 'life', href: '/admin/life-list', label: 'Life list', icon: 'flag', count: stats.dreams_total },
   { key: 'books', href: '/admin/books', label: 'Books', icon: 'book', count: stats.books_total },
   { key: 'drawings', href: '/admin/drawings', label: 'Drawings', icon: 'pencil', count: stats.drawings_count },
@@ -168,7 +169,7 @@ const NAV2 = [
           </header>
 
           {
-            demoTotal > 0 && (
+            demoTotal > 0 && active === 'overview' && (
               <div class="demo-bar" data-demo-bar>
                 <Icon name="pencil" size={20} />
                 <span>
@@ -185,7 +186,7 @@ const NAV2 = [
                     data-clear-all-demo
                     data-demo-counts={JSON.stringify(demo)}
                   >
-                    <Icon name="eraser" size={17} /> Remove all demo data
+                    <Icon name="eraser" size={17} /> Remove demo data
                   </button>
                 </span>
               </div>
@@ -234,6 +235,11 @@ const NAV2 = [
         });
       });
 
+      // On a phone the tab strip shows the active tab.
+      document
+        .querySelector<HTMLElement>('.admin-tabs .admin-nav-link.active')
+        ?.scrollIntoView({ block: 'nearest', inline: 'center' });
+
       // The button in the demo bar removes all demo data.
       const clearButton = document.querySelector<HTMLButtonElement>(
         '[data-clear-all-demo]',
@@ -241,8 +247,8 @@ const NAV2 = [
       clearButton?.addEventListener('click', async () => {
         const demo = JSON.parse(clearButton.dataset.demoCounts ?? '{}');
         const done = await confirmAction({
-          title: 'Remove all demo data?',
-          body: 'The system removes demo entries and demo settings with no edits. The system keeps entries and settings with your edits. You cannot restore the demo data from this action.',
+          title: 'Remove demo data?',
+          body: 'This removes the sample entries and sample text that you did not edit. Your own entries and edits stay. You cannot undo this.',
           counts: [
             { label: 'Life list', count: demo.life_items ?? 0 },
             { label: 'Books', count: demo.books ?? 0 },
@@ -250,8 +256,8 @@ const NAV2 = [
             { label: 'Milestones', count: demo.milestones ?? 0 },
             { label: 'Inbox messages', count: demo.contact_messages ?? 0 },
           ],
-          confirmLabel: 'Remove the demo data',
-          successMessage: 'The system removed the demo data.',
+          confirmLabel: 'Remove demo data',
+          successMessage: 'Demo data removed.',
           action: async () => {
             await api('/api/admin/demo/clear', {
               method: 'POST',
@@ -260,7 +266,7 @@ const NAV2 = [
           },
         });
         if (done) {
-          toast('The system removed the demo data.');
+          toast('Demo data removed.');
           window.setTimeout(() => window.location.reload(), 600);
         }
       });

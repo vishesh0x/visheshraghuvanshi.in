@@ -145,6 +145,8 @@ export interface SiteSettings {
   logo_image_key: string;
   /** A 1200 x 630 PNG for link previews. The Settings page makes it. */
   share_image_key: string;
+  /** The date (yyyy-mm-dd) of the last change to a Now entry. The server sets it. */
+  now_updated_at: string;
   /**
    * Custom letter or short text for the logo.
    * An empty value uses the first letter of display_name.

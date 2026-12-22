@@ -12,7 +12,7 @@ const [settings, auth] = await Promise.all([
   getAuthStatus(Astro.request),
 ]);
 const now = nowEntries(settings);
-const today = formatDate(new Date().toISOString().slice(0, 10));
+const updated = settings.now_updated_at ? formatDate(settings.now_updated_at) : '';
 const nowImageKey = settings.now_image_key || settings.hero_image_key;
 const heroUrl = img(nowImageKey, 1200, Astro.request);
 const heroAlt = settings.now_image_key ? settings.now_image_alt : settings.hero_image_alt;
@@ -41,10 +41,14 @@ const NOW_NOTES: Record<string, string> = {
         demo={settings.demo_mode}
         loggedIn={auth.authenticated}
       />
-      <p class="dateline">
-        <Icon name="calendar" size={18} />
-        <span>{today}</span>
-      </p>
+      {
+        updated && now.length > 0 && (
+          <p class="dateline">
+            <Icon name="calendar" size={18} />
+            <span>Updated on {updated}</span>
+          </p>
+        )
+      }
       {
         now.length ? (
           <div>

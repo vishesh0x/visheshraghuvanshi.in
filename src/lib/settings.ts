@@ -53,6 +53,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   aside_milestones: 'Important dates and events.',
   aside_stats: 'Counts and dates.',
   aside_contact: 'Send a message.',
+  now_updated_at: '',
   demo_mode: false,
 };
 
@@ -114,6 +115,7 @@ export const DEMO_SETTINGS: SiteSettings = {
   aside_milestones: 'Sample events.',
   aside_stats: 'Sample counts.',
   aside_contact: 'Sample messages.',
+  now_updated_at: '',
   demo_mode: true,
 };
 
@@ -153,6 +155,7 @@ const TEXT_KEYS = [
   'aside_milestones',
   'aside_stats',
   'aside_contact',
+  'now_updated_at',
 ] as const;
 
 interface SettingRow {
@@ -265,6 +268,15 @@ export async function updateSettings(
   db: D1Database,
   input: SettingsInput,
 ): Promise<SiteSettings> {
+  // A change to a Now entry sets the date that the Now page shows.
+  const nowKeys = ['now_reading', 'now_drawing', 'now_learning', 'now_obsession'];
+  if (Object.keys(input).some((key) => nowKeys.includes(key))) {
+    const current = await getSettings(db);
+    const changed = nowKeys.some(
+      (key) => key in input && (input as Record<string, unknown>)[key] !== (current as unknown as Record<string, unknown>)[key],
+    );
+    if (changed) await upsertSetting(db, 'now_updated_at', new Date().toISOString().slice(0, 10), false);
+  }
   for (const [key, value] of Object.entries(input)) {
     if (value === undefined) continue;
     const stored =

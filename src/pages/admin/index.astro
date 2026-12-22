@@ -7,60 +7,34 @@ export const prerender = false;
 
 const shell = await getAdminShell(Astro.request);
 if (shell.redirect) return Astro.redirect(shell.redirect);
-const { settings, stats, demo, security, inbox } = shell;
+const { settings, stats, demo, inbox } = shell;
 const demoTotal =
   demo.life_items + demo.books + demo.drawings + demo.milestones + demo.contact_messages;
 const today = formatDate(new Date().toISOString().slice(0, 10));
 
 const rows = [
-  { href: '/admin/life-list', icon: 'flag', title: 'Life list', desc: `${stats.dreams_done} done. ${stats.dreams_in_progress} in progress.`, count: countLabel(stats.dreams_total, 'dream', 'dreams') },
-  { href: '/admin/books', icon: 'book', title: 'Books', desc: `${countLabel(stats.books_finished_this_year, 'book', 'books')} finished this year.`, count: countLabel(stats.books_total, 'book', 'books') },
+  { href: '/admin/now', icon: 'clock', title: 'Now', desc: 'What you read, draw and learn now.', count: countLabel(['now_reading', 'now_drawing', 'now_learning', 'now_obsession'].filter((key) => String((settings as any)[key] ?? '').trim()).length, 'entry', 'entries') },
+  { href: '/admin/life-list', icon: 'flag', title: 'Life list', desc: stats.dreams_in_progress > 0 ? `${stats.dreams_in_progress} in progress.` : 'Dreams for a lifetime.', count: countLabel(stats.dreams_total, 'dream', 'dreams') },
+  { href: '/admin/books', icon: 'book', title: 'Books', desc: stats.books_reading > 0 ? `${countLabel(stats.books_reading, 'book', 'books')} in progress.` : 'Books that you read.', count: countLabel(stats.books_total, 'book', 'books') },
   { href: '/admin/drawings', icon: 'pencil', title: 'Drawings', desc: 'Drawings in the sketchbook.', count: countLabel(stats.drawings_count, 'drawing', 'drawings') },
-  { href: '/admin/milestones', icon: 'path', title: 'Milestones', desc: 'Important dates.', count: countLabel(stats.milestones_count, 'milestone', 'milestones') },
+  { href: '/admin/milestones', icon: 'path', title: 'Milestones', desc: 'Important days.', count: countLabel(stats.milestones_count, 'milestone', 'milestones') },
   {
     href: '/admin/inbox', icon: 'inbox', title: 'Inbox',
-    desc: inbox.unread > 0 ? `${countLabel(inbox.unread, 'message', 'messages')} ${inbox.unread === 1 ? 'needs' : 'need'} a reply.` : 'Messages from the contact page.',
+    desc: 'Messages from the contact page.',
     count: inbox.unread > 0 ? countLabel(inbox.unread, 'unread message', 'unread messages') : countLabel(inbox.total, 'message', 'messages'),
-  },
-  { href: '/admin/settings', icon: 'sliders', title: 'Settings', desc: 'Name, tagline, Now text, social links, contact text, and legal text.', count: 'Site text' },
-  {
-    href: '/admin/security', icon: 'key', title: 'Security',
-    desc: security?.totp_enabled
-      ? `Two-factor authentication is active. ${countLabel(security.recovery_codes_remaining, 'recovery code', 'recovery codes')} ${security.recovery_codes_remaining === 1 ? 'remains' : 'remain'}.`
-      : 'Password and two-factor authentication.',
-    count: security?.totp_enabled ? '2FA active' : '2FA inactive',
   },
 ];
 ---
 
-<AdminLayout title="Overview" lede={`${today}. Edit each part of the site from this page.`} active="overview" shell={shell}>
-  {
-    demoTotal > 0 && (
-      <section class="welcome-panel" data-welcome>
-        <h2>Start with your content</h2>
-        <ol>
-          <li>Edit an entry. The system keeps the entry when you remove the demo data.</li>
-          <li>Remove all demo data with 1 click. Start with empty lists.</li>
-          <li>Change the site name in Settings.</li>
-          <li>Change the tagline, Now text, and links in Settings.</li>
-        </ol>
-        <div class="welcome-actions">
-          <button class="btn btn-primary" type="button" data-welcome-clear>
-            <Icon name="eraser" size={17} /> Remove the demo data
-          </button>
-          <a class="btn btn-quiet" href="/admin/settings">
-            <Icon name="sliders" size={17} /> Open settings
-          </a>
-          <button class="btn btn-text" type="button" data-welcome-dismiss>
-            Keep the demo data
-          </button>
-        </div>
-      </section>
-    )
-  }
+<AdminLayout title="Overview" lede={`Today is ${today}.`} active="overview" shell={shell}>
+  <div class="quick-actions">
+    <a class="btn btn-primary" href="/admin/now"><Icon name="clock" size={18} /> Edit Now</a>
+    <a class="btn btn-quiet" href="/admin/books#add"><Icon name="plus" size={18} /> Add a book</a>
+    <a class="btn btn-quiet" href="/admin/life-list#add"><Icon name="plus" size={18} /> Add a dream</a>
+  </div>
 
   <section class="admin-section" aria-labelledby="counts-heading">
-    <h2 id="counts-heading"><Icon name="notebook" size={22} /> Site sections</h2>
+    <h2 id="counts-heading">Site sections</h2>
     <ol class="contents">
       {
         rows.map((row) => (
@@ -80,73 +54,41 @@ const rows = [
   </section>
 
   <section class="admin-section" aria-labelledby="recent-heading">
-    <h2 id="recent-heading"><Icon name="clock" size={22} /> Recent edits</h2>
-    <div data-recent>
-      <p class="loading-note"><Icon name="spinner" size={20} /> The system loads the recent edits.</p>
+    <h2 id="recent-heading">Recent edits</h2>
+    <div data-recent aria-busy="true">
+      <ul class="recent-list" aria-hidden="true">
+        <li class="skeleton-row"><span class="skeleton-bar"></span></li>
+        <li class="skeleton-row"><span class="skeleton-bar"></span></li>
+        <li class="skeleton-row"><span class="skeleton-bar"></span></li>
+      </ul>
     </div>
   </section>
 
-  <section class="admin-section" aria-labelledby="demo-heading">
-    <h2 id="demo-heading"><Icon name="refresh" size={22} /> Demo data</h2>
-    <p style="color:var(--ink2);max-width:62ch;margin-bottom:20px">
-      {
-        demoTotal > 0
-          ? `${countLabel(demoTotal, 'demo entry', 'demo entries')} ${demoTotal === 1 ? 'shows' : 'show'} on the site. Remove the demo entries when your content is ready. The system keeps your entries.`
-          : 'No demo data shows on the site. Add the sample entries again from this page. The system keeps your content.'
-      }
-    </p>
-    <div style="display:flex;gap:10px;flex-wrap:wrap">
-      {
-        demoTotal === 0 && (
-          <button class="btn btn-quiet" type="button" data-reseed>
-            <Icon name="refresh" size={17} /> Add demo data again
-          </button>
-        )
-      }
-      <a class="btn btn-quiet" href="/">
-        <Icon name="eye" size={17} /> View the site
-      </a>
-    </div>
-    <p class="meta" style="margin-top:16px">
-      You use the account {shell.auth.admin?.email}. The site title is {settings.site_title}.
-    </p>
-  </section>
+  {
+    demoTotal === 0 && (
+      <p class="meta admin-foot-note">
+        The sample entries are gone.{' '}
+        <button class="btn-link" type="button" data-reseed>Add the sample entries again</button>
+      </p>
+    )
+  }
 
   <script>
     import { api, confirmAction, escapeHtml, formatDmy, toast } from '../../scripts/api';
     import { icon } from '../../scripts/icons';
 
-    // The welcome panel stays hidden for this browser session after dismissal.
-    const welcome = document.querySelector<HTMLElement>('[data-welcome]');
-    if (welcome && sessionStorage.getItem('welcome-dismissed') === '1') {
-      welcome.hidden = true;
-    }
-    document
-      .querySelector('[data-welcome-dismiss]')
-      ?.addEventListener('click', () => {
-        sessionStorage.setItem('welcome-dismissed', '1');
-        if (welcome) welcome.hidden = true;
-      });
-    document
-      .querySelector('[data-welcome-clear]')
-      ?.addEventListener('click', () => {
-        document
-          .querySelector<HTMLButtonElement>('[data-clear-all-demo]')
-          ?.click();
-      });
-
     document.querySelector('[data-reseed]')?.addEventListener('click', async () => {
       const done = await confirmAction({
         title: 'Add the demo data again?',
-        body: 'The system adds the sample entries again. Each sample entry has a demo mark. The system keeps your entries and text.',
+        body: 'This adds the sample entries again, each with a Demo mark. Your own entries and text stay.',
         confirmLabel: 'Add demo data',
-        successMessage: 'The system added the demo data.',
+        successMessage: 'Sample entries added.',
         action: async () => {
           await api('/api/admin/demo/reseed', { method: 'POST', body: {} });
         },
       });
       if (done) {
-        toast('The system added the demo data.');
+        toast('Sample entries added.');
         window.setTimeout(() => window.location.reload(), 600);
       }
     });
@@ -171,16 +113,17 @@ const rows = [
           .sort((a, b) => b.updated.localeCompare(a.updated))
           .slice(0, 6);
         if (entries.length === 0) {
-          container.innerHTML = `<p style="color:var(--ink2)">No edits exist. The system shows new edits in this list.</p>`;
+          container.innerHTML = `<p class="meta">No edits yet.</p>`;
           return;
         }
+        container.setAttribute('aria-busy', 'false');
         container.innerHTML = `<ul class="recent-list">${entries
           .map(
-            (entry) => `<li>${icon(entry.icon, 18)}<a class="recent-title" href="${entry.href}" style="color:var(--ink)">${escapeHtml(entry.title)}</a>${entry.demo ? '<span class="chip chip-demo">Demo</span>' : ''}<span class="meta"><span>${escapeHtml(entry.kind)}</span> <span>${formatDmy(entry.updated)}</span></span></li>`,
+            (entry) => `<li>${icon(entry.icon, 18)}<a class="recent-title" href="${entry.href}">${escapeHtml(entry.title)}</a>${entry.demo ? '<span class="chip chip-demo">Demo</span>' : ''}<span class="meta"><span>${escapeHtml(entry.kind)}</span> <span>${formatDmy(entry.updated)}</span></span></li>`,
           )
           .join('')}</ul>`;
       } catch {
-        container.innerHTML = `<p style="color:var(--ink2)">The system cannot load the recent edits. Reload the page.</p>`;
+        container.innerHTML = `<p class="meta">The recent edits did not load. Reload the page.</p>`;
       }
     })();
   </script>
