@@ -10,6 +10,7 @@ import {
   img,
   nowEntries,
   bookProgressText,
+  BOOK_STATUS_LABELS,
   countLabel,
   LIFE_STATUS_LABELS,
 } from '../lib/site';
@@ -62,7 +63,7 @@ const dreamStepsDone = dreamSteps.filter((step) => step.done).length;
 // "On this site": each section that has entries, with a summary
 // and its newest entries as plain text links. All text comes from the entries.
 type IndexEntry = { title: string; href: string; note?: string };
-type IndexBlock = { key: string; title: string; href: string; summary: string; entries: IndexEntry[]; more: string };
+type IndexBlock = { key: string; title: string; href: string; summary: string; line: string; entries: IndexEntry[]; more: string };
 const byNewest = (a?: string | null, b?: string | null) => (b ?? '').localeCompare(a ?? '');
 const finishedBooks = books
   .filter((book) => book.status === 'finished')
@@ -81,10 +82,11 @@ const indexBlocks: IndexBlock[] = ([
     title: 'Bookshelf',
     href: '/bookshelf',
     summary: `${countLabel(books.length, 'book', 'books')}${bookParts.length ? `: ${bookParts.join(', ')}` : ''}.`,
-    entries: [...readingBooks, ...finishedBooks].slice(0, 6).map((book) => ({
+    line: `${countLabel(books.length, 'book', 'books')} on the bookshelf${bookParts.length ? `: ${bookParts.join(', ')}` : ''}.`,
+    entries: [...readingBooks, ...finishedBooks, ...wantBooks].slice(0, 6).map((book) => ({
       title: book.title,
       href: `/bookshelf/${book.id}`,
-      note: [book.author, book.status === 'reading' ? 'reading now' : ''].filter(Boolean).join(', '),
+      note: [book.author, BOOK_STATUS_LABELS[book.status].toLowerCase()].filter(Boolean).join(', '),
     })),
     more: 'All books',
   },
@@ -93,6 +95,7 @@ const indexBlocks: IndexBlock[] = ([
     title: 'Life list',
     href: '/life-list',
     summary: `${countLabel(life_items.length, 'dream', 'dreams')}, ${lifeDone} done.`,
+    line: `${countLabel(life_items.length, 'dream', 'dreams')} on the life list, ${lifeDone} done.`,
     entries: life_items.slice(0, 6).map((item) => {
       const done = item.ladder.filter((step) => step.done).length;
       return {
@@ -110,6 +113,7 @@ const indexBlocks: IndexBlock[] = ([
     title: 'Milestones',
     href: '/milestones',
     summary: `${countLabel(stats.milestones_count || milestones.length, 'milestone', 'milestones')}. The newest is first.`,
+    line: `${countLabel(stats.milestones_count || milestones.length, 'milestone', 'milestones')}.`,
     entries: milestones.slice(0, 5).map((milestone) => ({
       title: milestone.title,
       href: `/milestones/${milestone.id}`,
@@ -122,6 +126,7 @@ const indexBlocks: IndexBlock[] = ([
     title: 'Sketchbook',
     href: '/sketchbook',
     summary: `${countLabel(stats.drawings_count || drawings.length, 'drawing', 'drawings')}. The newest is first.`,
+    line: `${countLabel(stats.drawings_count || drawings.length, 'drawing', 'drawings')} in the sketchbook.`,
     entries: drawings.slice(0, 5).map((drawing) => ({
       title: drawing.title || 'A drawing with no title',
       href: '/sketchbook',
@@ -148,7 +153,7 @@ const pageSchema: PageSchema = {
 };
 const hasCards = Boolean(now.length || readingBook || nextDream || latestSketch || latestMilestone || heroUrl);
 // The meta description: the tagline, then what the site holds now.
-const homeSummary = indexBlocks.map((block) => `${block.title}: ${block.summary}`).join(' ');
+const homeSummary = indexBlocks.map((block) => block.line).join(' ');
 const homeDescription = [settings.tagline, homeSummary || settings.bio].filter(Boolean).join(' ');
 const name = settings.display_name.trim() || settings.site_title;
 ---
