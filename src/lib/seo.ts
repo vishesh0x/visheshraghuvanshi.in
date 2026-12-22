@@ -2,7 +2,7 @@
  * Helpers for search engines and link previews: page titles,
  * descriptions, robots.txt, sitemap.xml and llms.txt.
  */
-import type { Book, Drawing, LifeItem, Milestone, SiteSettings } from './types';
+import type { Book, Drawing, LifeItem, Milestone, Note, SiteSettings } from './types';
 
 type TitleSettings = Pick<SiteSettings, 'display_name' | 'site_title'>;
 
@@ -87,6 +87,8 @@ export interface LlmsData {
   lifeItems: LifeItem[];
   milestones: Milestone[];
   drawings: Drawing[];
+  /** Published notes, the newest first. */
+  notes?: Note[];
   /** The Now entries, as label and text. */
   now: { label: string; text: string }[];
 }
@@ -114,6 +116,7 @@ export function llmsTxt(origin: string, data: LlmsData): string {
   const life = real(data.lifeItems);
   const milestones = real(data.milestones);
   const drawings = real(data.drawings);
+  const notes = real(data.notes ?? []).filter((note) => note.status === 'published');
   const name = settings.display_name.trim() || settings.site_title.trim();
   const link = (label: string, path: string, note?: string) =>
     `- [${mdText(label)}](${new URL(path, origin).href})${note ? `: ${mdText(note)}` : ''}`;
@@ -127,6 +130,7 @@ export function llmsTxt(origin: string, data: LlmsData): string {
   if (about.length) lines.push(mdText(about.join(' ')), '');
 
   const sections: string[] = [link('Home', '/')];
+  if (notes.length) sections.push(link('Notes', '/notes', `${notes.length} ${notes.length === 1 ? 'note' : 'notes'} that I write`));
   if (data.now.length) sections.push(link('Now', '/now', 'What I read, draw and learn at the moment'));
   if (life.length) sections.push(link('Life list', '/life-list', `${life.length} ${life.length === 1 ? 'dream' : 'dreams'}, with steps`));
   if (books.length) sections.push(link('Bookshelf', '/bookshelf', `${books.length} ${books.length === 1 ? 'book' : 'books'}, with ratings and notes`));
@@ -135,6 +139,14 @@ export function llmsTxt(origin: string, data: LlmsData): string {
   sections.push(link('Contact', '/contact'));
   lines.push('## Sections', '', ...sections, '');
 
+  if (notes.length) {
+    lines.push('## Notes', '');
+    for (const note of notes) {
+      const facts = [note.published_at ? note.published_at.slice(0, 10) : '', note.summary.trim()].filter(Boolean);
+      lines.push(link(note.title, `/notes/${encodeURIComponent(note.slug)}`, facts.join('. ')));
+    }
+    lines.push('');
+  }
   if (data.now.length) {
     lines.push('## Now', '', ...data.now.map((entry) => `- ${mdText(entry.label)}: ${mdText(entry.text)}`), '');
   }

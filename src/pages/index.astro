@@ -23,6 +23,7 @@ const [home, auth] = await Promise.all([
   getAuthStatus(Astro.request),
 ]);
 const { settings, stats, life_items, books, drawings, milestones } = home;
+const notes = home.notes ?? [];
 const now = nowEntries(settings);
 const avatarUrl = img(settings.avatar_image_key, 160, Astro.request);
 const heroUrl = img(settings.hero_image_key, 960, Astro.request);
@@ -77,6 +78,19 @@ const bookParts = [
 ].filter(Boolean);
 const lifeDone = life_items.filter((item) => item.status === 'done').length;
 const indexBlocks: IndexBlock[] = ([
+  notes.length > 0 && {
+    key: 'notes',
+    title: 'Notes',
+    href: '/notes',
+    summary: `${countLabel(stats.notes_count || notes.length, 'note', 'notes')}. The newest is first.`,
+    line: `${countLabel(stats.notes_count || notes.length, 'note', 'notes')}, the newest: ${notes[0].title}.`,
+    entries: notes.slice(0, 5).map((note) => ({
+      title: note.title,
+      href: `/notes/${note.slug}`,
+      note: [formatDateShort(note.published_at), note.summary].filter(Boolean).join(' · '),
+    })),
+    more: 'All notes',
+  },
   books.length > 0 && {
     key: 'books',
     title: 'Bookshelf',
