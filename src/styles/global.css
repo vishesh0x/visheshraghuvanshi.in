@@ -1654,3 +1654,24 @@ input:disabled, select:disabled, textarea:disabled {
 /* Now editor. */
 .now-editor { display: grid; gap: var(--space-5); max-width: 640px; }
 .now-editor-field label { display: inline-flex; align-items: center; gap: var(--space-2); }
+
+/* Settings: an index of the groups and closed extra parts. */
+.settings-index {
+  position: sticky; top: var(--admin-sticky-top, 0px); z-index: 15;
+  display: flex; gap: var(--space-2); overflow-x: auto; scrollbar-width: none;
+  padding: var(--space-3) 0; margin-bottom: var(--space-6);
+  background: var(--paper);
+}
+.settings-index::-webkit-scrollbar { display: none; }
+.settings-index .chip { flex: none; text-decoration: none; }
+.settings-group { scroll-margin-top: 80px; }
+.settings-group h2 { scroll-margin-top: 80px; }
+.more-platforms, .legal-edit { margin: var(--space-4) 0; }
+.more-platforms > summary, .legal-edit > summary {
+  cursor: pointer; min-height: 44px; display: inline-flex; align-items: center;
+  font-family: var(--font-text); font-weight: var(--weight-strong);
+}
+.more-platforms[open] > summary, .legal-edit[open] > summary { margin-bottom: var(--space-3); }
+.social-hint { margin: var(--space-1) 0 var(--space-5); }
+.settings-index .chip { min-height: 36px; padding: 0 var(--space-3); color: var(--ink); }
+@media (max-width: 900px) { .settings-index { position: static; } }

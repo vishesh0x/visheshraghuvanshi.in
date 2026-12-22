@@ -17,7 +17,17 @@ const nowUrl = img(s.now_image_key, 720, Astro.request);
 const logoUrl = img(s.logo_image_key, 320, Astro.request);
 const shareUrl = s.share_image_key ? mediaUrl(s.share_image_key) : null;
 const turnstile = shell.turnstile;
+const groups = [
+  { id: 'identity', label: 'Identity' },
+  { id: 'logo', label: 'Logo' },
+  { id: 'asides', label: 'Margin notes' },
+  { id: 'images', label: 'Images' },
+  { id: 'links', label: 'Social links' },
+  { id: 'contact', label: 'Contact' },
+  { id: 'legal', label: 'Legal' },
+];
 // Each known platform has 1 fixed row.
+// Rows with a link show first. Empty rows go under "More platforms".
 // Other saved links go in custom rows.
 // The first link for a platform uses the fixed row.
 // Extra links for the platform go in custom rows.
@@ -32,15 +42,20 @@ for (const link of s.social_links) {
     customLinks.push({ label: link.label, url: link.url });
   }
 }
+const usedPlatforms = SOCIAL_PLATFORMS.filter((platform) => platformUrls[platform.kind]);
+const unusedPlatforms = SOCIAL_PLATFORMS.filter((platform) => !platformUrls[platform.kind]);
 ---
 
 <AdminLayout
   title="Settings"
-  lede="Edit all public site text here. Save sample text to make the text your text. The clear-demo action does not delete saved text."
+  lede="Text, pictures and links for the public site."
   active="settings"
   shell={shell}
 >
   <div class="form-message" data-settings-message role="alert"></div>
+  <nav class="settings-index" aria-label="Settings groups">
+    {groups.map((group) => <a class="chip" href={`#${group.id}-heading`}>{group.label}</a>)}
+  </nav>
   <form data-settings-form novalidate>
     <section class="settings-group" aria-labelledby="identity-heading">
       <h2 id="identity-heading"><Icon name="notebook" size={22} /> Identity</h2>
@@ -65,7 +80,7 @@ for (const link of s.social_links) {
       <div class="field">
         <label for="bio">Bio</label>
         <textarea id="bio" name="bio" rows="4">{s.bio}</textarea>
-        <p class="hint">Write a short text about the site. The home page and Now page show the text.</p>
+        <p class="hint">Optional. The home page shows the text under your name.</p>
       </div>
       <div class="field-row">
         <div class="field">
@@ -75,14 +90,10 @@ for (const link of s.social_links) {
         </div>
         <div class="field">
           <label for="time_zone">Time zone</label>
-          <input id="time_zone" name="time_zone" type="text" value={s.time_zone} placeholder="Europe/London" />
-          <p class="hint">Write an IANA time zone name, for example Europe/London. Leave the field empty to hide the clock.</p>
+          <input id="time_zone" name="time_zone" type="text" list="time-zones" autocomplete="off" value={s.time_zone} placeholder="Asia/Kolkata" />
+          <datalist id="time-zones" data-time-zones><option value="Asia/Kolkata"></option></datalist>
+          <p class="hint">Type a city to find the time zone. Leave the field empty to hide the clock.</p>
         </div>
-      </div>
-      <div class="field">
-        <label for="hero_suffix">Hero suffix</label>
-        <input id="hero_suffix" name="hero_suffix" type="text" maxlength="60" value={s.hero_suffix} placeholder="notes." />
-        <p class="hint">Write short text for the home page title. The text comes after your name.</p>
       </div>
       <div class="field-row">
         <div class="field">
@@ -298,13 +309,10 @@ for (const link of s.social_links) {
     <section class="settings-group" aria-labelledby="links-heading">
       <h2 id="links-heading"><Icon name="link" size={22} /> Social links</h2>
       <p class="group-sub">
-        The footer and contact page show these links with icons.
-        Write a URL for each link that you use.
-        An empty field does not show on the site.
-        Each URL starts with https://, http://, or mailto:.
+        The footer and the contact page show these links. An empty field does not show.
       </p>
       {
-        SOCIAL_PLATFORMS.map((platform) => (
+        usedPlatforms.map((platform) => (
           <div class="social-platform-row">
             <span class="social-platform-name">
               <Icon name={platform.icon} size={21} />
@@ -322,9 +330,32 @@ for (const link of s.social_links) {
           </div>
         ))
       }
-      <p class="hint" style="margin:4px 0 20px">
-        Use the website field for a personal website.
-        Write mailto:you@example.com in the email field.
+      {
+        unusedPlatforms.length > 0 && (
+          <details class="more-platforms">
+            <summary>More platforms ({unusedPlatforms.length})</summary>
+            {unusedPlatforms.map((platform) => (
+          <div class="social-platform-row">
+            <span class="social-platform-name">
+              <Icon name={platform.icon} size={21} />
+              {platform.label}
+            </span>
+            <input
+              type="text"
+              inputmode="url"
+              data-platform-url={platform.kind}
+              data-platform-label={platform.label}
+              value={platformUrls[platform.kind] ?? ''}
+              placeholder={platform.placeholder}
+              aria-label={`${platform.label} URL`}
+            />
+          </div>
+            ))}
+          </details>
+        )
+      }
+      <p class="hint social-hint">
+        For email, write mailto:you@example.com.
       </p>
       <span class="field-label">Custom links</span>
       <div data-social-rows></div>
@@ -413,14 +444,17 @@ for (const link of s.social_links) {
         The site replaces {'{{display_name}}'}, {'{{site_title}}'}, and
         {'{{contact_email}}'} with Settings values.
       </p>
-      <div class="field">
-        <label for="privacy_text">Privacy policy text</label>
-        <textarea id="privacy_text" name="privacy_text" rows="14">{s.privacy_text}</textarea>
-      </div>
-      <div class="field">
-        <label for="terms_text">Terms text</label>
-        <textarea id="terms_text" name="terms_text" rows="12">{s.terms_text}</textarea>
-      </div>
+      <details class="legal-edit">
+        <summary>Edit the legal texts</summary>
+        <div class="field">
+          <label for="privacy_text">Privacy policy text</label>
+          <textarea id="privacy_text" name="privacy_text" rows="14">{s.privacy_text}</textarea>
+        </div>
+        <div class="field">
+          <label for="terms_text">Terms text</label>
+          <textarea id="terms_text" name="terms_text" rows="12">{s.terms_text}</textarea>
+        </div>
+      </details>
     </section>
 
     <div class="form-actions settings-save-bar" data-save-bar>
@@ -502,6 +536,13 @@ for (const link of s.social_links) {
     if (!initial.share_image_key) void updateShareImage(initial);
 
     // Custom social link rows.
+    // The time zone field suggests each IANA zone. India is first.
+    const zoneList = document.querySelector<HTMLDataListElement>('[data-time-zones]');
+    const supported = (Intl as unknown as { supportedValuesOf?: (key: string) => string[] }).supportedValuesOf;
+    if (zoneList && supported) {
+      const zones = supported('timeZone').filter((zone) => zone !== 'Asia/Kolkata');
+      zoneList.insertAdjacentHTML('beforeend', zones.map((zone) => `<option value="${zone}"></option>`).join(''));
+    }
     const rowsEl = document.querySelector<HTMLElement>('[data-social-rows]')!;
     function addSocialRow(label = '', url = '') {
       const row = document.createElement('div');
@@ -657,7 +698,6 @@ for (const link of s.social_links) {
             site_title: value('site_title'),
             location: value('location'),
             time_zone: value('time_zone'),
-            hero_suffix: value('hero_suffix'),
             tagline: value('tagline'),
             bio: value('bio'),
             footer_text: value('footer_text'),
