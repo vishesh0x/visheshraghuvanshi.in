@@ -6,7 +6,7 @@ import SocialLinks from '../components/SocialLinks.astro';
 import { logoFaviconHref, logoOgImage } from '../lib/logo';
 import { mediaUrl } from '../lib/images';
 import { seoDescription, seoTitle } from '../lib/seo';
-import { visibleSocialLinks } from '../lib/socials';
+import { socialIcon, visibleSocialLinks } from '../lib/socials';
 import { getStats, nowEntries, lifeInWeeks, type AuthStatus } from '../lib/site';
 import type { SiteStats } from '../lib/site';
 import type { SiteSettings } from '../lib/types';
@@ -86,16 +86,38 @@ const dashboardHref = auth.setup_required
 const clockLocation = (settings.location ?? '').trim();
 const clockTimeZone = (settings.time_zone ?? '').trim();
 const showClock = Boolean(clockLocation && clockTimeZone);
-const dashboardLabel = auth.setup_required
-  ? 'Set up'
-  : auth.authenticated
-    ? 'Open dashboard'
-    : 'Dashboard';
+const dashboardLabel = auth.setup_required ? 'Set up' : 'Open dashboard';
+// Only the owner sees the dashboard link. A visitor has no use for it.
+const showDashboard = auth.authenticated || auth.setup_required;
+// The server writes the time, so the clock never shows an empty value.
+let clockTime = '';
+if (showClock) {
+  try {
+    clockTime = new Intl.DateTimeFormat('en-GB', {
+      hour: '2-digit', minute: '2-digit', hour12: false, timeZone: clockTimeZone,
+    }).format(new Date());
+  } catch {
+    clockTime = '';
+  }
+}
+const footerSocials = visibleSocialLinks(settings.social_links);
+const signoff = (settings.footer_text || settings.tagline || '').trim();
 
-// The footer ends with the full name as a large serif wordmark.
-// The size fits the name to the page width.
-const wordmark = settings.display_name.trim() || settings.site_title;
-const wordmarkLength = Math.max(wordmark.length, 4);
+// On a phone and a tablet, a bar at the bottom of the screen holds the sections.
+// It has 5 places at most. "More" opens the full menu when the sections do not fit,
+// and for the owner, because the menu has the dashboard link.
+const SECTION_ICONS: Record<string, string> = {
+  now: 'clock', life: 'flag', books: 'book', sketch: 'pencil', milestones: 'path', stats: 'chart',
+};
+const barSections = NAV.filter((item) => item.inBar).map((item) => ({
+  key: item.key, href: item.href, label: item.key === 'books' ? 'Books' : item.key === 'sketch' ? 'Sketches' : item.label, icon: SECTION_ICONS[item.key],
+}));
+const homeItem = { key: 'home', href: '/', label: 'Home', icon: 'home' };
+const contactItem = { key: 'contact', href: '/contact', label: 'Contact', icon: 'mail' };
+const allBarItems = [homeItem, ...barSections, contactItem];
+const needMore = allBarItems.length > 5 || showDashboard;
+const bottomItems = needMore ? allBarItems.slice(0, 4) : allBarItems;
+const activeKey = active || (Astro.url.pathname === '/' ? 'home' : '');
 ---
 
 <!doctype html>
@@ -169,7 +191,7 @@ const wordmarkLength = Math.max(wordmark.length, 4);
         .forEach(function (meta) { meta.setAttribute('content', themeColour); });
     </script>
   </head>
-  <body id="top">
+  <body id="top" class={minimal ? 'minimal-page' : undefined}>
     <header class="topbar">
       <div class="topbar-inner">
         <a
@@ -217,18 +239,6 @@ const wordmarkLength = Math.max(wordmark.length, 4);
             Contact
           </a>
           )}
-          {!minimal && (
-          <button
-            class="icon-button menu-toggle"
-            id="menu-open"
-            type="button"
-            aria-expanded="false"
-            aria-controls="mobile-menu"
-            aria-label="Open the menu"
-          >
-            <span class="menu-bars" aria-hidden="true"><span></span><span></span></span>
-          </button>
-          )}
         </div>
       </div>
     </header>
@@ -258,18 +268,45 @@ const wordmarkLength = Math.max(wordmark.length, 4);
         </a>
       </nav>
       <div class="mobile-menu-foot">
-        <a href={dashboardHref}>{dashboardLabel}</a>
+        {showDashboard && <a href={dashboardHref}>{dashboardLabel}</a>}
         {
-          showClock && (
+          clockTime && (
             <span class="clock">
               {clockLocation}{' '}
-              <b data-clock data-time-zone={clockTimeZone}>--:--</b>
+              <b data-clock data-time-zone={clockTimeZone}>{clockTime}</b>
             </span>
           )
         }
       </div>
     </div>
 
+    )}
+
+    {!minimal && (
+      <nav class="bottom-bar" aria-label="Sections">
+        {bottomItems.map((item) => (
+          <a
+            class="bottom-link"
+            href={item.href}
+            aria-current={activeKey === item.key ? 'page' : undefined}
+          >
+            <Icon name={item.icon} size={22} />
+            <span>{item.label}</span>
+          </a>
+        ))}
+        {needMore && (
+          <button
+            class="bottom-link"
+            id="menu-open"
+            type="button"
+            aria-expanded="false"
+            aria-controls="mobile-menu"
+          >
+            <Icon name="dots" size={22} />
+            <span>More</span>
+          </button>
+        )}
+      </nav>
     )}
 
     <main>
@@ -285,55 +322,38 @@ const wordmarkLength = Math.max(wordmark.length, 4);
       </footer>
     ) : (
     <footer class="site-footer">
-      <div class="container">
-        <div class="footer-top">
-          <p class="footer-signoff">
-            {settings.footer_text || settings.tagline}
-          </p>
-          <div class="footer-grid">
-            {NAV.length > 0 && (
-              <nav class="footer-col" aria-label="Site">
-                <p class="footer-head footer-col-title">Site</p>
-                {NAV.map((item) => <a href={item.href}>{item.label}</a>)}
-              </nav>
-            )}
-            {
-              visibleSocialLinks(settings.social_links).length > 0 && (
-                <nav class="footer-col" aria-label="Elsewhere">
-                  <p class="footer-head footer-col-title">Elsewhere</p>
-                  <SocialLinks links={settings.social_links} variant="footer" />
-                </nav>
-              )
-            }
-            <nav class="footer-col" aria-label="About">
-              <p class="footer-head footer-col-title">About</p>
-              <a href="/contact">Contact</a>
-              <a href="/privacy">Privacy</a>
-              <a href="/terms">Terms</a>
+      <div class="container footer-stack">
+        {signoff && <p class="footer-signoff">{signoff}</p>}
+        {
+          footerSocials.length > 0 && (
+            <nav class="footer-social" aria-label="Elsewhere">
+              {footerSocials.map((link) => (
+                <a class="footer-social-link" href={link.url} rel="me noopener" aria-label={link.label} title={link.label}>
+                  <Icon name={socialIcon(link)} size={22} />
+                </a>
+              ))}
             </nav>
-          </div>
-        </div>
-        <p
-          class="footer-wordmark"
-          style={`--wm-len:${wordmarkLength}`}
-          aria-hidden="true"
-          data-fit
-        >
-          <span>{wordmark}</span>
-        </p>
+          )
+        }
+        <nav class="footer-links" aria-label="About">
+          <a href="/contact">Contact</a>
+          {NAV.some((item) => item.key === 'stats') && <a href="/stats">Stats</a>}
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          {showDashboard && <a href={dashboardHref}>{dashboardLabel}</a>}
+        </nav>
         <div class="footer-base">
           <span>
             © <span class="tnum">{year}</span> {brand}
           </span>
           {
-            showClock && (
+            clockTime && (
               <span class="clock footer-clock">
                 {clockLocation}{' '}
-                <b data-clock data-time-zone={clockTimeZone}>--:--</b>
+                <b data-clock data-time-zone={clockTimeZone}>{clockTime}</b>
               </span>
             )
           }
-          <a class="footer-owner-link" href={dashboardHref}>{dashboardLabel}</a>
           <a class="icon-button footer-top-link" href="#top" aria-label="Back to the top" title="Back to the top">
             <Icon name="arrow-up" size={22} />
           </a>
@@ -383,27 +403,6 @@ const wordmarkLength = Math.max(wordmark.length, 4);
           syncLabel();
         });
 
-        // The footer wordmark fills the width of the page. The CSS size is a
-        // first guess. The script measures the name and corrects the size.
-        function fitWordmark() {
-          var mark = document.querySelector('[data-fit]');
-          var text = mark && mark.firstElementChild;
-          if (!mark || !text) return;
-          mark.style.fontSize = '';
-          var width = text.getBoundingClientRect().width;
-          var room = mark.clientWidth;
-          if (!width || !room) return;
-          var size = parseFloat(getComputedStyle(mark).fontSize) * (room / width);
-          mark.style.fontSize = Math.min(size, 240) + 'px';
-        }
-        if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitWordmark);
-        else fitWordmark();
-        var fitTimer;
-        window.addEventListener('resize', function () {
-          clearTimeout(fitTimer);
-          fitTimer = setTimeout(fitWordmark, 150);
-        });
-
         // The phone menu opens under the top bar. While it is open, the
         // page behind it is inert, so Tab stays in the bar and the menu.
         var menu = document.getElementById('mobile-menu');
@@ -416,7 +415,6 @@ const wordmarkLength = Math.max(wordmark.length, 4);
           document.body.classList.toggle('menu-open', open);
           behind.forEach(function (el) { el.inert = open; });
           openBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-          openBtn.setAttribute('aria-label', open ? 'Close the menu' : 'Open the menu');
           if (open) {
             var first = menu.querySelector('a');
             if (first) first.focus({ preventScroll: true });
