@@ -1,0 +1,67 @@
+---
+import AdminLayout from '../../layouts/AdminLayout.astro';
+import EditorShell from '../../components/EditorShell.astro';
+import { getAdminShell } from '../../lib/site';
+
+export const prerender = false;
+const shell = await getAdminShell(Astro.request);
+if (shell.redirect) return Astro.redirect(shell.redirect);
+---
+
+<AdminLayout
+  title="Notes"
+  lede="Write notes and articles. A draft is private. Visitors see a note after you publish it."
+  active="notes"
+  shell={shell}
+>
+  <EditorShell singular="note" plural="notes" icon="notebook" />
+  <script>
+    import { initEditor } from '../../scripts/editor';
+    import { formatDmy } from '../../scripts/api';
+
+    initEditor({
+      collection: 'notes',
+      listPath: '/api/admin/notes',
+      singular: 'note',
+      plural: 'notes',
+      icon: 'notebook',
+      defaults: { title: '', slug: '', summary: '', body: '', status: 'draft', published_at: '' },
+      fields: [
+        { name: 'title', label: 'Title', type: 'text', placeholder: 'Write the title.' },
+        {
+          name: 'status', label: 'Status', type: 'select', half: true,
+          options: [
+            { value: 'draft', label: 'Draft (private)' },
+            { value: 'published', label: 'Published' },
+          ],
+        },
+        {
+          name: 'published_at', label: 'Publish date', type: 'date', half: true,
+          hint: 'If this is empty, the site uses the date of the first publish.',
+        },
+        {
+          name: 'summary', label: 'Summary', type: 'textarea', rows: 2,
+          placeholder: 'Write 1 or 2 sentences about the note.',
+          hint: 'The note list, search results and link previews show the summary.',
+        },
+        {
+          name: 'body', label: 'Text', type: 'textarea', rows: 18,
+          placeholder: 'Write the note.',
+          hint: 'A blank line starts a paragraph. "## " starts a heading. "- " starts a list item. "> " starts a quote. [Link text](https://example.com) makes a link.',
+        },
+        {
+          name: 'slug', label: 'Address', type: 'text',
+          placeholder: 'my-first-note',
+          hint: 'The note is at /notes/address. If this is empty, the site makes it from the title. A change breaks old links.',
+        },
+      ],
+      titleOf: (item) => item.title,
+      subOf: (item) => [
+        item.status === 'published' ? 'Published' : 'Draft',
+        item.published_at ? formatDmy(`${item.published_at}T00:00:00`) : '',
+        `/notes/${item.slug}`,
+      ].filter(Boolean),
+      chipOf: (item) => (item.status === 'draft' ? { label: 'Draft', className: '' } : null),
+    });
+  </script>
+</AdminLayout>

@@ -13,6 +13,7 @@ const demoTotal =
 const today = formatDate(new Date().toISOString().slice(0, 10));
 
 const rows = [
+  { href: '/admin/notes', icon: 'notebook', title: 'Notes', desc: 'Articles that you write. A draft is private.', count: countLabel(stats.notes_count, 'published note', 'published notes') },
   { href: '/admin/now', icon: 'clock', title: 'Now', desc: 'What you read, draw and learn now.', count: countLabel(['now_reading', 'now_drawing', 'now_learning', 'now_obsession'].filter((key) => String((settings as any)[key] ?? '').trim()).length, 'entry', 'entries') },
   { href: '/admin/life-list', icon: 'flag', title: 'Life list', desc: stats.dreams_in_progress > 0 ? `${stats.dreams_in_progress} in progress.` : 'Dreams for a lifetime.', count: countLabel(stats.dreams_total, 'dream', 'dreams') },
   { href: '/admin/books', icon: 'book', title: 'Books', desc: stats.books_reading > 0 ? `${countLabel(stats.books_reading, 'book', 'books')} in progress.` : 'Books that you read.', count: countLabel(stats.books_total, 'book', 'books') },

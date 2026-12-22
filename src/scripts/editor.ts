@@ -48,6 +48,8 @@ export interface FieldDef {
 
 export interface EditorConfig {
   collection: string;
+  /** The list address. The default is the public list. Notes use the dashboard list, which has drafts. */
+  listPath?: string;
   singular: string;
   plural: string;
   icon: string;
@@ -109,7 +111,7 @@ export function initEditor(config: EditorConfig): void {
   let imageKeys: Record<string, string | null> = {};
   let ratingValue: number | null = null;
 
-  const listPath = `/api/${config.collection}`;
+  const listPath = config.listPath ?? `/api/${config.collection}`;
   const adminPath = `/api/admin/${config.collection}`;
 
   // ---------------------------------------------------------------
