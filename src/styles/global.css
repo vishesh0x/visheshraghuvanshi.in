@@ -1860,6 +1860,40 @@ input:disabled, select:disabled, textarea:disabled {
 .bento-now .icon { color: var(--ink3); margin-top: 3px; }
 .bento-now small { display: block; font-family: var(--font-text); font-size: var(--fs-2xs); color: var(--ink3); }
 .bento-sketch img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--r-tile); margin-bottom: var(--space-3); }
+/* "On this site": each section with entries, as text links. Heads are centered, lists are left. */
+.home-index { padding: var(--space-16) 0 var(--space-8); }
+.home-index-title {
+  font-size: var(--fs-2xl); line-height: 0.95; text-align: center;
+  border-top: var(--rule-heavy) solid var(--ink); padding-top: var(--space-5); margin-bottom: var(--space-10);
+}
+.home-index-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: var(--space-12) var(--space-10); }
+.index-block { min-width: 0; }
+.index-title { font-size: var(--fs-xl); line-height: 1; }
+.index-title a { color: var(--ink); }
+.index-title a:hover { color: var(--accent-text); }
+.index-summary { margin-top: var(--space-2); font-family: var(--font-text); font-size: var(--fs-sm); color: var(--ink3); }
+.index-list { list-style: none; margin: var(--space-5) 0 0; padding: 0; }
+.index-list li {
+  display: grid; gap: var(--space-1); padding: var(--space-3) 0;
+  border-top: 1px solid var(--line); min-width: 0;
+}
+.index-list li:last-child { border-bottom: 1px solid var(--line); }
+.index-list a {
+  font-family: var(--font-text); font-weight: var(--weight-strong); font-size: var(--fs-md);
+  line-height: 1.3; color: var(--ink); overflow-wrap: break-word;
+}
+.index-list a:hover { color: var(--accent-text); }
+.index-note { font-family: var(--font-text); font-size: var(--fs-xs); color: var(--ink3); overflow-wrap: break-word; }
+.index-more {
+  display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; margin-top: var(--space-3);
+  font-family: var(--font-text); font-size: var(--fs-sm); font-weight: var(--weight-medium); color: var(--accent-text);
+}
+.index-more:hover { color: var(--ink); }
+@media (hover: hover) and (pointer: fine) {
+  .index-more:hover .icon { transform: translateX(2px); }
+}
+.index-more .icon { transition: transform var(--dur-short) var(--ease-out); }
+
 @media (max-width: 640px) {
   .home-hero { padding-top: var(--space-10); }
   .bento { grid-template-columns: minmax(0, 1fr); }

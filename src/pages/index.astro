@@ -10,9 +10,10 @@ import {
   img,
   nowEntries,
   bookProgressText,
+  countLabel,
+  LIFE_STATUS_LABELS,
 } from '../lib/site';
-import { mediaUrl } from '../lib/images';
-import { visibleSocialLinks } from '../lib/socials';
+import { itemList, personName as getPersonName, type JsonLdNode, type PageSchema } from '../lib/structured-data';
 
 export const prerender = false;
 
@@ -58,43 +59,101 @@ if (place && zone) {
 const dreamSteps = nextDream ? nextDream.ladder : [];
 const dreamStepsDone = dreamSteps.filter((step) => step.done).length;
 
-// Structured data: search engines read the name, the profiles and the site.
+// "On this site": each section that has entries, with a summary
+// and its newest entries as plain text links. All text comes from the entries.
+type IndexEntry = { title: string; href: string; note?: string };
+type IndexBlock = { key: string; title: string; href: string; summary: string; entries: IndexEntry[]; more: string };
+const byNewest = (a?: string | null, b?: string | null) => (b ?? '').localeCompare(a ?? '');
+const finishedBooks = books
+  .filter((book) => book.status === 'finished')
+  .sort((a, b) => byNewest(a.finished_at, b.finished_at));
+const readingBooks = books.filter((book) => book.status === 'reading');
+const wantBooks = books.filter((book) => book.status === 'want');
+const bookParts = [
+  readingBooks.length ? `${readingBooks.length} in progress` : '',
+  finishedBooks.length ? `${finishedBooks.length} finished` : '',
+  wantBooks.length ? `${wantBooks.length} to read` : '',
+].filter(Boolean);
+const lifeDone = life_items.filter((item) => item.status === 'done').length;
+const indexBlocks: IndexBlock[] = ([
+  books.length > 0 && {
+    key: 'books',
+    title: 'Bookshelf',
+    href: '/bookshelf',
+    summary: `${countLabel(books.length, 'book', 'books')}${bookParts.length ? `: ${bookParts.join(', ')}` : ''}.`,
+    entries: [...readingBooks, ...finishedBooks].slice(0, 6).map((book) => ({
+      title: book.title,
+      href: `/bookshelf/${book.id}`,
+      note: [book.author, book.status === 'reading' ? 'reading now' : ''].filter(Boolean).join(', '),
+    })),
+    more: 'All books',
+  },
+  life_items.length > 0 && {
+    key: 'life',
+    title: 'Life list',
+    href: '/life-list',
+    summary: `${countLabel(life_items.length, 'dream', 'dreams')}, ${lifeDone} done.`,
+    entries: life_items.slice(0, 6).map((item) => {
+      const done = item.ladder.filter((step) => step.done).length;
+      return {
+        title: item.title,
+        href: `/life-list/${item.id}`,
+        note: item.ladder.length
+          ? `${done} of ${item.ladder.length} steps done`
+          : LIFE_STATUS_LABELS[item.status],
+      };
+    }),
+    more: 'The full life list',
+  },
+  milestones.length > 0 && {
+    key: 'milestones',
+    title: 'Milestones',
+    href: '/milestones',
+    summary: `${countLabel(stats.milestones_count || milestones.length, 'milestone', 'milestones')}. The newest is first.`,
+    entries: milestones.slice(0, 5).map((milestone) => ({
+      title: milestone.title,
+      href: `/milestones/${milestone.id}`,
+      note: formatDateShort(milestone.date),
+    })),
+    more: 'All milestones',
+  },
+  drawings.length > 0 && {
+    key: 'sketch',
+    title: 'Sketchbook',
+    href: '/sketchbook',
+    summary: `${countLabel(stats.drawings_count || drawings.length, 'drawing', 'drawings')}. The newest is first.`,
+    entries: drawings.slice(0, 5).map((drawing) => ({
+      title: drawing.title || 'A drawing with no title',
+      href: '/sketchbook',
+      note: drawing.drawn_date ? formatDateShort(drawing.drawn_date) : '',
+    })),
+    more: 'The sketchbook',
+  },
+] as (IndexBlock | false)[]).filter((block): block is IndexBlock => Boolean(block));
+
+// Structured data: the home page is the profile page of the person.
+// The graph also lists the sections of the site.
 const origin = (Astro.site ?? Astro.url).origin;
-const personName = settings.display_name.trim() || settings.site_title;
-const personImageKey = settings.avatar_image_key || settings.hero_image_key;
-const personImage = personImageKey ? mediaUrl(personImageKey) : null;
-const sameAs = visibleSocialLinks(settings.social_links)
-  .map((link) => link.url.trim())
-  .filter((link) => /^https:\/\//i.test(link));
-const jsonLd = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    '@id': `${origin}/#website`,
-    url: `${origin}/`,
-    name: settings.site_title || personName,
-    description: settings.tagline || undefined,
-    inLanguage: 'en',
-    publisher: { '@id': `${origin}/#person` },
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    '@id': `${origin}/#person`,
-    name: personName,
-    url: `${origin}/`,
-    description: settings.bio || settings.tagline || undefined,
-    image: personImage ? new URL(personImage, origin).href : undefined,
-    homeLocation: settings.location ? { '@type': 'Place', name: settings.location } : undefined,
-    sameAs: sameAs.length ? sameAs : undefined,
-  },
+const sectionNodes: JsonLdNode[] = [
+  ...(now.length ? [{ '@type': 'WebPage', name: 'Now', url: `${origin}/now` }] : []),
+  ...indexBlocks.map((block) => ({ '@type': 'WebPage', name: block.title, url: `${origin}${block.href}`, description: block.summary })),
 ];
-const homeDescription = [settings.tagline, settings.bio].filter(Boolean).join(' ');
+const pageSchema: PageSchema = {
+  type: 'ProfilePage',
+  dateModified: [settings.now_updated_at, ...books.map((book) => book.updated_at), ...life_items.map((item) => item.updated_at)]
+    .filter(Boolean)
+    .sort()
+    .at(-1),
+  extra: sectionNodes.length ? [itemList(`Sections of the site of ${getPersonName(settings)}`, `${origin}/`, sectionNodes)] : [],
+};
 const hasCards = Boolean(now.length || readingBook || nextDream || latestSketch || latestMilestone || heroUrl);
+// The meta description: the tagline, then what the site holds now.
+const homeSummary = indexBlocks.map((block) => `${block.title}: ${block.summary}`).join(' ');
+const homeDescription = [settings.tagline, homeSummary || settings.bio].filter(Boolean).join(' ');
 const name = settings.display_name.trim() || settings.site_title;
 ---
 
-<Base title={settings.site_title} description={homeDescription} settings={settings} auth={auth} ogType="profile" jsonLd={jsonLd} stats={stats}>
+<Base title={settings.site_title} description={homeDescription} settings={settings} auth={auth} ogType="profile" schema={pageSchema} stats={stats}>
   <div class="container">
     <section class={`home-hero ${hasCards ? 'has-cards' : ''}`}>
       <div class="home-intro">
@@ -200,6 +259,29 @@ const name = settings.display_name.trim() || settings.site_title;
         </div>
       )}
     </section>
+
+    {indexBlocks.length > 0 && (
+      <section class="home-index" aria-labelledby="home-index-title">
+        <h2 id="home-index-title" class="home-index-title">On this site</h2>
+        <div class="home-index-grid">
+          {indexBlocks.map((block) => (
+            <section class="index-block" aria-labelledby={`index-${block.key}`}>
+              <h3 id={`index-${block.key}`} class="index-title"><a href={block.href}>{block.title}</a></h3>
+              <p class="index-summary">{block.summary}</p>
+              <ul class="index-list">
+                {block.entries.map((entry) => (
+                  <li>
+                    <a href={entry.href}>{entry.title}</a>
+                    {entry.note && <span class="index-note">{entry.note}</span>}
+                  </li>
+                ))}
+              </ul>
+              <a class="index-more" href={block.href}>{block.more} <Icon name="arrow-right" size={16} /></a>
+            </section>
+          ))}
+        </div>
+      </section>
+    )}
 
     {
       !hasCards && (
