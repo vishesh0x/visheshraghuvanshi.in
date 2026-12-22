@@ -86,10 +86,10 @@ describe('count grammar', () => {
 
 describe('book cloth colours', () => {
   const allowed = new Set([
-    '#EEEBE4',
+    '#F2F2F4',
     '#F9EACA',
     '#FCE7CF',
-    '#E5E1D9',
+    '#E6E6EA',
     '#0C0D12',
     '#F08A1C',
   ]);

@@ -146,7 +146,7 @@ const activeKey = active || (Astro.url.pathname === '/' ? 'home' : '');
     <meta name="twitter:image:alt" content={ogAlt} />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     {jsonLdText && <script type="application/ld+json" is:inline set:html={jsonLdText} />}
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F5F0" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E0F14" />
     <link rel="icon" href={logoFaviconHref(settings)} />
     <link rel="preload" href="/fonts/display-v1.woff2" as="font" type="font/woff2" crossorigin />
@@ -184,7 +184,7 @@ const activeKey = active || (Astro.url.pathname === '/' ? 'home' : '');
       // The browser chrome colour follows the active theme.
       // The values match the --paper token in each theme.
       var themeColour =
-        document.documentElement.dataset.theme === 'dark' ? '#0E0F14' : '#F7F5F0';
+        document.documentElement.dataset.theme === 'dark' ? '#0E0F14' : '#FFFFFF';
       document
         .querySelectorAll('meta[name="theme-color"]')
         .forEach(function (meta) { meta.setAttribute('content', themeColour); });
@@ -395,7 +395,7 @@ const activeKey = active || (Astro.url.pathname === '/' ? 'home' : '');
           try {
             localStorage.setItem('journal-theme', next);
           } catch (e) {}
-          var themeColour = next === 'dark' ? '#0E0F14' : '#F7F5F0';
+          var themeColour = next === 'dark' ? '#0E0F14' : '#FFFFFF';
           document
             .querySelectorAll('meta[name="theme-color"]')
             .forEach(function (meta) { meta.setAttribute('content', themeColour); });

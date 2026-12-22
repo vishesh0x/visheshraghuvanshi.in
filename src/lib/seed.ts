@@ -39,8 +39,8 @@ function thisYearDaysAgo(days: number): string {
  * change needs a change in this list too.
  */
 export const SAMPLE_PALETTE = {
-  paper: '#F7F5F0',
-  surface: '#FBFAF7',
+  paper: '#FFFFFF',
+  surface: '#FFFFFF',
   ink: '#0C0D12',
   ink2: '#2A2B31',
   accent: '#F08A1C',

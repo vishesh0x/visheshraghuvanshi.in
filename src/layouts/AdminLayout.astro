@@ -38,7 +38,7 @@ const NAV2 = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F7F5F0" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E0F14" />
     <title>{title} · Dashboard · {settings.site_title}</title>
     <link rel="icon" href={logoFaviconHref(settings)} />
@@ -55,7 +55,7 @@ const NAV2 = [
         document.documentElement.dataset.theme = 'light';
       }
       var themeColour =
-        document.documentElement.dataset.theme === 'dark' ? '#0E0F14' : '#F7F5F0';
+        document.documentElement.dataset.theme === 'dark' ? '#0E0F14' : '#FFFFFF';
       document
         .querySelectorAll('meta[name="theme-color"]')
         .forEach(function (meta) { meta.setAttribute('content', themeColour); });
@@ -218,7 +218,7 @@ const NAV2 = [
           try {
             localStorage.setItem('journal-theme', next);
           } catch {}
-          const themeColour = next === 'dark' ? '#0E0F14' : '#F7F5F0';
+          const themeColour = next === 'dark' ? '#0E0F14' : '#FFFFFF';
           document
             .querySelectorAll('meta[name="theme-color"]')
             .forEach((meta) => meta.setAttribute('content', themeColour));

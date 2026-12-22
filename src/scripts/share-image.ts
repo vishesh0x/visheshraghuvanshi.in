@@ -14,7 +14,7 @@ const HEIGHT = 630;
 const PAD = 72;
 // The values match the tokens --ink, --paper, --accent and the
 // dark theme --ink2 in global.css. A canvas cannot read CSS variables.
-const COLOURS = { ink: '#0C0D12', paper: '#F7F5F0', accent: '#F08A1C', ink2: '#CDCAC5' };
+const COLOURS = { ink: '#0C0D12', paper: '#FFFFFF', accent: '#F08A1C', ink2: '#CCCDD2' };
 const DISPLAY = '"Journal Display", "Journal Display Fallback", sans-serif';
 const SERIF = '"Journal Serif", "Journal Serif Fallback", serif';
 const UI = '"Journal UI", system-ui, sans-serif';

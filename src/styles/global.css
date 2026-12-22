@@ -1,7 +1,8 @@
 /* Hallmark stamp. Version 2.0.0. theme: editorial (dealt 1/3). genre: editorial. redesign: full.
    Critique before fix: P3 H3 E2 S3 R3 V2. Cream, a serif head and a terracotta accent (gate 65).
    Critique after fix: P4 H4 E4 S4 R4 V4.
-   Direction (1, final): a contemporary magazine. Warm white stock. Printed black ink.
+   Direction (1, final): a contemporary magazine. Plain white stock, neutral greys. Printed black ink.
+   No cream or warm paper: an AI search check read the cream (247, 245, 240) as a default look.
    The journal leftovers (tape, hand-drawn lines, rotated prints) are gone. Do not add them back.
    Journal Display (Bricolage Grotesque 800, width 75) sets every head.
    Journal Serif (Source Serif 4) sets reading text and standfirsts.
@@ -19,15 +20,15 @@
 
 :root {
   /* Colour roles. The accent is the orange of the VR logo. */
-  --paper: #F7F5F0;
-  --paper2: #EEEBE4;
-  --paper3: #E5E1D9;
-  --surface: #FBFAF7;
+  --paper: #FFFFFF;
+  --paper2: #F2F2F4;
+  --paper3: #E6E6EA;
+  --surface: #FFFFFF;
   --ink: #0C0D12;
   --ink2: #2A2B31;
-  --ink3: #5B5752;
-  --line: #D4D1CA;
-  --line2: #8F8C85;
+  --ink3: #55565D;
+  --line: #D9DADF;
+  --line2: #8A8B92;
   --line-dark: var(--ink);
   --accent: #F08A1C;
   --accent-text: #A14F00;
@@ -40,26 +41,26 @@
   --sample-soft: #F9EACA;
   --sample-text: #664610;
   --on-accent: #0C0D12;
-  --on-ink: #F7F5F0;
-  --inverse-bg: #F7F5F0;
+  --on-ink: #FFFFFF;
+  --inverse-bg: #FFFFFF;
   --inverse-text: #0C0D12;
-  --inverse-muted: #C0BDB8;
-  --field-edge: #7A7770;
+  --inverse-muted: #BFC0C5;
+  --field-edge: #75767D;
   --focus: #C2620A;
   --focus-on-ink: #F5A24A;
   --footer-bg: #0C0D12;
-  --footer-text: #F4F1ED;
-  --footer-muted: #BAB7B2;
-  --footer-faint: #A19E99;
-  --footer-icon: #BAB7B2;
+  --footer-text: #F3F3F5;
+  --footer-muted: #B9BAC0;
+  --footer-faint: #A0A1A7;
+  --footer-icon: #B9BAC0;
   --footer-line: #323238;
   --footer-hover: #F5A24A;
   --sidebar-bg: #0C0D12;
-  --sidebar-text: #F4F1ED;
-  --sidebar-muted: #9A9893;
-  --sidebar-nav: #CDCAC5;
+  --sidebar-text: #F3F3F5;
+  --sidebar-muted: #9A9BA1;
+  --sidebar-nav: #CCCDD2;
   --sidebar-hover-bg: #1C1C23;
-  --sidebar-hover-text: #FAF8F4;
+  --sidebar-hover-text: #FAFAFB;
   --sidebar-line: #2D2D33;
   --backdrop: oklch(16% 0.012 280 / 0.72);
   --backdrop-soft: oklch(16% 0.012 280 / 0.6);

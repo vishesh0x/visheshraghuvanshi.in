@@ -69,7 +69,7 @@ function escapeXml(value: string): string {
  */
 export const LOGO_COLOURS = {
   ink: '#0C0D12',
-  paper: '#F7F5F0',
+  paper: '#FFFFFF',
   accent: '#F08A1C',
 } as const;
 
