@@ -158,3 +158,18 @@ describe('optional images and plan notes', () => {
     expect(validateSettings({ now_image_key: '/etc/passwd' }).ok).toBe(false);
   });
 });
+
+describe('book pages', () => {
+  it('computes the percentage from the pages', () => {
+    const result = validateBook({ title: 'B', status: 'reading', current_page: 120, total_pages: 300 }, false);
+    expect(result.ok).toBe(true);
+    if (result.ok) expect(result.data.progress_percent).toBe(40);
+  });
+  it('keeps the percentage when the pages are empty', () => {
+    const result = validateBook({ title: 'B', status: 'reading', progress_percent: 55 }, false);
+    expect(result.ok && result.data.progress_percent).toBe(55);
+  });
+  it('refuses a current page after the last page', () => {
+    expect(validateBook({ title: 'B', current_page: 301, total_pages: 300 }, false).ok).toBe(false);
+  });
+});

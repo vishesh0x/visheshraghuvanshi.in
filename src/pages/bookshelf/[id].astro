@@ -12,6 +12,7 @@ import {
   getList,
   getSettings,
   img,
+  bookProgressText,
 } from '../../lib/site';
 import type { Book } from '../../lib/types';
 
@@ -84,7 +85,7 @@ const description = book
                   <div class="progress-line progress-short" role="img" aria-label={`${book.progress_percent} percent complete`}>
                     <span style={`transform:scaleX(${book.progress_percent / 100})`} />
                   </div>
-                  <p class="meta tnum">{book.progress_percent}% complete</p>
+                  <p class="meta tnum">{bookProgressText(book)}</p>
                 </>
               )}
               <p class="meta detail-dates">

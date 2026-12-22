@@ -195,6 +195,10 @@ export interface Book {
   author: string;
   status: BookStatus;
   progress_percent: number;
+  /** The page the owner is on, if the owner wrote it. */
+  current_page: number | null;
+  /** The number of pages in the book, if the owner wrote it. */
+  total_pages: number | null;
   rating: number | null;
   note: string;
   favourite: boolean;

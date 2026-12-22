@@ -220,6 +220,9 @@ const ADDED_COLUMNS: { table: string; column: string; definition: string }[] = [
   { table: 'books', column: 'cover_image_alt', definition: "TEXT NOT NULL DEFAULT ''" },
   { table: 'drawings', column: 'image_alt', definition: "TEXT NOT NULL DEFAULT ''" },
   { table: 'milestones', column: 'image_alt', definition: "TEXT NOT NULL DEFAULT ''" },
+  // Migration 0007 adds optional page numbers for books.
+  { table: 'books', column: 'current_page', definition: 'INTEGER' },
+  { table: 'books', column: 'total_pages', definition: 'INTEGER' },
 ];
 
 async function addMissingColumns(db: D1Database): Promise<void> {
@@ -246,7 +249,7 @@ async function addMissingColumns(db: D1Database): Promise<void> {
  * A database with this value in settings skips the full schema check.
  * Thus a new Worker instance needs 1 small query, not 10 or more.
  */
-export const SCHEMA_VERSION = '2026-12-21.1';
+export const SCHEMA_VERSION = '2026-12-22.1';
 const SCHEMA_VERSION_KEY = '_schema_version';
 
 async function schemaIsCurrent(db: D1Database): Promise<boolean> {

@@ -254,6 +254,8 @@ export interface BookInput {
   author?: string;
   status?: BookStatus;
   progress_percent?: number | null;
+  current_page?: number | null;
+  total_pages?: number | null;
   rating?: number | null;
   note?: string;
   favourite?: boolean;
@@ -273,6 +275,8 @@ export function validateBook(input: unknown, partial: boolean): Validation<BookI
     author: c.string('author', { max: 200 }),
     status: c.enumValue('status', ['reading', 'finished', 'want'], 'want'),
     progress_percent: c.integer('progress_percent', { min: 0, max: 100, fallback: 0 }),
+    current_page: c.integer('current_page', { min: 0, max: 100000, fallback: null }),
+    total_pages: c.integer('total_pages', { min: 1, max: 100000, fallback: null }),
     rating: c.integer('rating', { min: 1, max: 5, fallback: null }),
     note: c.string('note', { max: 2000 }),
     favourite: c.boolean('favourite'),
@@ -282,6 +286,14 @@ export function validateBook(input: unknown, partial: boolean): Validation<BookI
     cover_image_alt: c.string('cover_image_alt', { max: 300 }),
     sort_order: c.integer('sort_order', { min: -100000, max: 100000, fallback: 0 }),
   };
+  // With both page numbers, the percentage comes from the pages.
+  if (typeof data.current_page === 'number' && typeof data.total_pages === 'number') {
+    if (data.current_page > data.total_pages) {
+      c.errors.push('current_page The current page is more than the total pages.');
+    } else {
+      data.progress_percent = Math.round((data.current_page / data.total_pages) * 100);
+    }
+  }
   if (data.status === 'finished') {
     if (data.progress_percent === 0 && !partial) data.progress_percent = 100;
     if (data.finished_at === null && !partial) {

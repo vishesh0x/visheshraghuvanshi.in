@@ -39,6 +39,8 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
         favourite: false,
         started_at: null,
         finished_at: null,
+        current_page: null,
+        total_pages: null,
         cover_image_key: null,
         cover_image_alt: '',
       },
@@ -49,7 +51,9 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
           name: 'status', label: 'Status', type: 'select', half: true,
           options: Object.entries(STATUSES).map(([value, label]) => ({ value, label })),
         },
-        { name: 'progress_percent', label: 'Reading progress', type: 'range', hint: 'Set the progress for a book with the Reading status. The progress for a finished book is 100%.' },
+        { name: 'current_page', label: 'Current page', type: 'number', half: true, placeholder: 'For example 120' },
+        { name: 'total_pages', label: 'Total pages', type: 'number', half: true, placeholder: 'For example 300' },
+        { name: 'progress_percent', label: 'Reading progress', type: 'range', hint: 'Write the pages, and the progress follows them. Or set the percentage here if you do not know the pages.' },
         { name: 'rating', label: 'Rating', type: 'rating' },
         { name: 'favourite', label: 'Favourite', type: 'checkbox', hint: 'The site shows a heart for a favourite book. The site also has a filter for favourite books.' },
         { name: 'started_at', label: 'Start date', type: 'date', half: true },
@@ -66,7 +70,11 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
         [
           item.author,
           STATUSES[item.status] ?? item.status,
-          item.status === 'reading' ? `${item.progress_percent}% complete` : '',
+          item.status === 'reading'
+            ? item.current_page !== null && item.total_pages
+              ? `Page ${item.current_page} of ${item.total_pages}`
+              : `${item.progress_percent}% complete`
+            : '',
           item.rating ? `${item.rating} of 5` : '',
         ].filter(Boolean),
       chipOf: (item) =>

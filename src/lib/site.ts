@@ -204,6 +204,14 @@ export const LIFE_STATUS_LABELS: Record<LifeItem['status'], string> = {
   done: 'Done',
 };
 
+/** "Page 120 of 300 · 40%" with page numbers, or "40% complete" without. */
+export function bookProgressText(book: Pick<Book, 'progress_percent' | 'current_page' | 'total_pages'>): string {
+  if (book.current_page !== null && book.current_page !== undefined && book.total_pages) {
+    return `Page ${book.current_page} of ${book.total_pages} · ${book.progress_percent}%`;
+  }
+  return `${book.progress_percent}% complete`;
+}
+
 export const BOOK_STATUS_LABELS: Record<Book['status'], string> = {
   reading: 'Reading now',
   finished: 'Finished',

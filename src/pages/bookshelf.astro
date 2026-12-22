@@ -14,6 +14,7 @@ import {
   getSettings,
   hasDemo,
   img,
+  bookProgressText,
 } from '../lib/site';
 import type { Book } from '../lib/types';
 
@@ -116,7 +117,7 @@ const shelves = [
                     <span style={`transform:scaleX(${featured.progress_percent / 100})`} />
                   </div>
                   <p class="meta tnum">
-                    <span>{featured.progress_percent}% complete</span>{' '}
+                    <span>{bookProgressText(featured)}</span>{' '}
                     {featured.started_at && (
                       <span>Started on {formatDateShort(featured.started_at)}</span>
                     )}
@@ -164,7 +165,7 @@ const shelves = [
                         <div class="progress-line" role="img" aria-label={`${book.progress_percent} percent complete`}>
                           <span style={`transform:scaleX(${book.progress_percent / 100})`} />
                         </div>
-                        <p class="meta tnum">{book.progress_percent}% complete</p>
+                        <p class="meta tnum">{bookProgressText(book)}</p>
                       </>
                     )}
                     {book.note && <p class="book-note">{book.note}</p>}

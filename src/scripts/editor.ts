@@ -28,6 +28,7 @@ export type FieldType =
   | 'select'
   | 'date'
   | 'range'
+  | 'number'
   | 'checkbox'
   | 'rating'
   | 'ladder'
@@ -104,6 +105,8 @@ export function initEditor(config: EditorConfig): void {
         return `<div class="field">${label}${dateFieldHtml(`f-${field.name}`, field.name)}${hint}</div>`;
       case 'range':
         return `<div class="field">${label}<div class="range-field"><input id="f-${field.name}" name="${field.name}" type="range" min="0" max="100" step="1" /><output data-range-output>0%</output></div>${hint}</div>`;
+      case 'number':
+        return `<div class="field">${label}<input id="f-${field.name}" name="${field.name}" type="number" inputmode="numeric" min="0" step="1"${field.placeholder ? ` placeholder="${escapeHtml(field.placeholder)}"` : ''} />${hint}</div>`;
       case 'checkbox':
         return `<div class="field"><label class="checkbox-field"><input id="f-${field.name}" name="${field.name}" type="checkbox" />${checkboxDraw()}<span>${escapeHtml(field.label)}</span></label>${hint}</div>`;
       case 'rating':
@@ -157,6 +160,22 @@ export function initEditor(config: EditorConfig): void {
   }
 
   function wireFormControls(): void {
+    // Books: when both page fields have a value, the progress follows them.
+    const pageNow = form.querySelector<HTMLInputElement>('[name="current_page"]');
+    const pageAll = form.querySelector<HTMLInputElement>('[name="total_pages"]');
+    const progress = form.querySelector<HTMLInputElement>('[name="progress_percent"]');
+    if (pageNow && pageAll && progress) {
+      const follow = () => {
+        const now = Number(pageNow.value);
+        const all = Number(pageAll.value);
+        if (pageNow.value !== '' && pageAll.value !== '' && all > 0 && now >= 0 && now <= all) {
+          progress.value = String(Math.round((now / all) * 100));
+          progress.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      };
+      pageNow.addEventListener('input', follow);
+      pageAll.addEventListener('input', follow);
+    }
     form.querySelectorAll<HTMLInputElement>('input[type="range"]').forEach((range) => {
       const output = range.closest('.range-field')?.querySelector('output');
       const sync = () => {
@@ -367,6 +386,9 @@ export function initEditor(config: EditorConfig): void {
       } else if (field.type === 'checkbox') {
         payload[field.name] =
           form.querySelector<HTMLInputElement>(`[name="${field.name}"]`)?.checked ?? false;
+      } else if (field.type === 'number') {
+        const raw = form.querySelector<HTMLInputElement>(`[name="${field.name}"]`)?.value.trim() ?? '';
+        payload[field.name] = raw === '' ? null : Number(raw);
       } else if (field.type === 'range') {
         payload[field.name] = Number(
           form.querySelector<HTMLInputElement>(`[name="${field.name}"]`)?.value ?? 0,

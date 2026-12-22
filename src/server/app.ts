@@ -353,6 +353,8 @@ const mapBook = (row: Row): Book => ({
   author: String(row.author ?? ''),
   status: row.status as Book['status'],
   progress_percent: Number(row.progress_percent ?? 0),
+  current_page: row.current_page === null || row.current_page === undefined ? null : Number(row.current_page),
+  total_pages: row.total_pages === null || row.total_pages === undefined ? null : Number(row.total_pages),
   rating: row.rating === null || row.rating === undefined ? null : Number(row.rating),
   note: String(row.note ?? ''),
   favourite: row.favourite === 1,
