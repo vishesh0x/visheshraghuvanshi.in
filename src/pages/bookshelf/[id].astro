@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import { bookNode, type PageSchema } from '../../lib/structured-data';
 import Icon from '../../components/Icon.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import Stars from '../../components/Stars.astro';
@@ -33,6 +34,16 @@ const coverUrl = book ? img(book.cover_image_key, 720, Astro.request) : null;
 const description = book
   ? book.note || `${BOOK_STATUS_LABELS[book.status]}${book.author ? `, by ${book.author}` : ''}.`
   : 'This book is not on the bookshelf.';
+const origin = (Astro.site ?? Astro.url).origin;
+const pageSchema: PageSchema | undefined = book
+  ? {
+      type: 'ItemPage',
+      breadcrumbs: [{ name: 'Bookshelf', path: '/bookshelf' }, { name: book.title, path: `/bookshelf/${encodeURIComponent(book.id)}` }],
+      mainEntity: bookNode(book, origin),
+      datePublished: book.created_at,
+      dateModified: book.updated_at,
+    }
+  : undefined;
 ---
 
 <Base
@@ -45,6 +56,7 @@ const description = book
   ogImageAlt={book ? `Cover of ${book.title}` : undefined}
   ogType="article"
   noindex={!book}
+  schema={pageSchema}
 >
   <div class="container">
     {

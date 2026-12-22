@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import { lifeItemNode, type PageSchema } from '../../lib/structured-data';
 import Icon from '../../components/Icon.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import DemoNote from '../../components/DemoNote.astro';
@@ -41,6 +42,16 @@ const description = item
     item.plan_notes.slice(0, 160) ||
     `${LIFE_STATUS_LABELS[item.status]}, ${HORIZON_LABELS[item.horizon].toLowerCase()}.`
   : 'This dream is not in the journal.';
+const origin = (Astro.site ?? Astro.url).origin;
+const pageSchema: PageSchema | undefined = item
+  ? {
+      type: 'ItemPage',
+      breadcrumbs: [{ name: 'Life list', path: '/life-list' }, { name: item.title, path: `/life-list/${encodeURIComponent(item.id)}` }],
+      mainEntity: lifeItemNode(item, origin),
+      datePublished: item.created_at,
+      dateModified: item.updated_at,
+    }
+  : undefined;
 ---
 
 <Base
@@ -53,6 +64,7 @@ const description = item
   ogImageAlt={item ? `Image for ${item.title}` : undefined}
   ogType="article"
   noindex={!item}
+  schema={pageSchema}
 >
   <div class="container">
     {

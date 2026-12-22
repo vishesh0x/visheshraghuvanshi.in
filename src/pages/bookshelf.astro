@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { bookNode, itemList, personName, type PageSchema } from '../lib/structured-data';
 import Icon from '../components/Icon.astro';
 import SectionHead from '../components/SectionHead.astro';
 import EmptyState from '../components/EmptyState.astro';
@@ -13,6 +14,7 @@ import {
   hasDemo,
   img,
   bookProgressText,
+  countLabel,
 } from '../lib/site';
 import type { Book } from '../lib/types';
 
@@ -49,9 +51,27 @@ const shelves = [
   { key: 'reading', title: 'More books in progress', icon: 'bookmark', items: restReading },
   { key: 'finished', title: 'Finished', icon: 'check-circle', items: finished },
 ].filter((shelf) => shelf.items.length > 0);
+// Structured data and a description from the real books.
+const origin = (Astro.site ?? Astro.url).origin;
+const ownerName = personName(settings);
+const realBooks = books.filter((book) => !book.is_demo);
+const pageSchema: PageSchema = {
+  type: 'CollectionPage',
+  breadcrumbs: [{ name: 'Bookshelf', path: '/bookshelf' }],
+  mainEntity: itemList(`Bookshelf of ${ownerName}`, `${origin}/bookshelf`, realBooks.map((book) => bookNode(book, origin))),
+};
+const shelfParts = [
+  reading.length ? `${reading.length} in progress` : '',
+  finished.length ? `${finished.length} finished` : '',
+  want.length ? `${want.length} to read` : '',
+].filter(Boolean);
+const shelfDescription = books.length
+  ? `${countLabel(books.length, 'book', 'books')} on the bookshelf of ${ownerName}${shelfParts.length ? `: ${shelfParts.join(', ')}` : ''}.` +
+    (featured ? ` Reading now: ${featured.title}${featured.author ? ` by ${featured.author}` : ''}.` : '')
+  : `The bookshelf of ${ownerName}: books in progress, finished books and books to read, with ratings and notes.`;
 ---
 
-<Base title="Bookshelf" description={`The bookshelf of ${settings.display_name}: books in progress, finished books and books to read, with ratings and notes.`} settings={settings} auth={auth} active="books">
+<Base title="Bookshelf" description={shelfDescription} settings={settings} auth={auth} active="books" schema={pageSchema}>
   <div class="container">
     <SectionHead
       icon="book"

@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import { milestoneNode, type PageSchema } from '../../lib/structured-data';
 import Icon from '../../components/Icon.astro';
 import EmptyState from '../../components/EmptyState.astro';
 import {
@@ -37,6 +38,16 @@ const icon = milestone
 const description = milestone
   ? milestone.note || `${formatDate(milestone.date)}${milestone.category ? `, ${milestone.category}` : ''}.`
   : 'This milestone is not on this site.';
+const origin = (Astro.site ?? Astro.url).origin;
+const pageSchema: PageSchema | undefined = milestone
+  ? {
+      type: 'ItemPage',
+      breadcrumbs: [{ name: 'Milestones', path: '/milestones' }, { name: milestone.title, path: `/milestones/${encodeURIComponent(milestone.id)}` }],
+      mainEntity: milestoneNode(milestone, origin),
+      datePublished: milestone.date,
+      dateModified: milestone.updated_at,
+    }
+  : undefined;
 ---
 
 <Base
@@ -49,6 +60,7 @@ const description = milestone
   ogImageAlt={milestone ? `Photo for ${milestone.title}` : undefined}
   ogType="article"
   noindex={!milestone}
+  schema={pageSchema}
 >
   <div class="container">
     {

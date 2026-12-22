@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import type { PageSchema } from '../lib/structured-data';
 import EmptyState from '../components/EmptyState.astro';
 import LifeInWeeks from '../components/LifeInWeeks.astro';
 import SectionHead from '../components/SectionHead.astro';
@@ -70,9 +71,13 @@ const groups: { title: string; tiles: Tile[] }[] = [
 ].filter((group) => group.tiles.length > 0);
 const rows = groups;
 const name = settings.display_name.trim() || settings.site_title;
+const pageSchema: PageSchema = {
+  type: 'WebPage',
+  breadcrumbs: [{ name: 'Stats', path: '/stats' }],
+};
 ---
 
-<Base title="Stats" description={`Counts for the books, dreams, drawings and milestones of ${name}, and life in weeks.`} settings={settings} auth={auth} active="stats" stats={stats}>
+<Base title="Stats" description={`Counts for the books, dreams, drawings and milestones of ${name}, and life in weeks.`} settings={settings} auth={auth} active="stats" stats={stats} schema={pageSchema}>
   <div class="container">
     <SectionHead
       icon="chart"

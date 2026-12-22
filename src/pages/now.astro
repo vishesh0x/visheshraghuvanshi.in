@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { personName, type PageSchema } from '../lib/structured-data';
 import Icon from '../components/Icon.astro';
 import SectionHead from '../components/SectionHead.astro';
 import EmptyState from '../components/EmptyState.astro';
@@ -28,9 +29,17 @@ const NOW_NOTES: Record<string, string> = {
   now_learning: 'most days',
   now_obsession: 'this week',
 };
+const pageSchema: PageSchema = {
+  type: 'AboutPage',
+  breadcrumbs: [{ name: 'Now', path: '/now' }],
+  dateModified: settings.now_updated_at,
+};
+const nowDescription = now.length
+  ? `What ${personName(settings)} does now. ${now.map((entry) => `${entry.label}: ${entry.text}`).join('. ')}.`.replace(/\.\./g, '.')
+  : `What ${personName(settings)} does now.`;
 ---
 
-<Base title="Now" description={`What ${settings.display_name} does now.`} settings={settings} auth={auth} active="now">
+<Base title="Now" description={nowDescription} settings={settings} auth={auth} active="now" schema={pageSchema}>
   <div class="container">
     <div class="reading">
       <SectionHead

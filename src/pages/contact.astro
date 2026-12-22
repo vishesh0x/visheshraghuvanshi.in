@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import type { PageSchema } from '../lib/structured-data';
 import Icon from '../components/Icon.astro';
 import SectionHead from '../components/SectionHead.astro';
 import SocialLinks from '../components/SocialLinks.astro';
@@ -25,6 +26,7 @@ try {
 } catch {
   formToken = '';
 }
+const pageSchema: PageSchema = { type: 'ContactPage', breadcrumbs: [{ name: 'Contact', path: '/contact' }] };
 ---
 
 <Base
@@ -33,6 +35,7 @@ try {
   settings={settings}
   auth={auth}
   active="contact"
+  schema={pageSchema}
 >
   <div class="container">
     <div class="contact-head">

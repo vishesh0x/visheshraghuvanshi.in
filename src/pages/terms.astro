@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import type { PageSchema } from '../lib/structured-data';
 import Icon from '../components/Icon.astro';
 import SectionHead from '../components/SectionHead.astro';
 import LegalText from '../components/LegalText.astro';
@@ -12,6 +13,7 @@ const [settings, auth] = await Promise.all([
   getAuthStatus(Astro.request),
 ]);
 const email = ownerEmail(settings);
+const pageSchema: PageSchema = { type: 'WebPage', breadcrumbs: [{ name: 'Terms', path: '/terms' }] };
 ---
 
 <Base
@@ -20,6 +22,7 @@ const email = ownerEmail(settings);
   settings={settings}
   auth={auth}
   active="terms"
+  schema={pageSchema}
 >
   <div class="container">
     <div class="reading">

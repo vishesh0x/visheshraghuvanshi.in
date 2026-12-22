@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import { itemList, milestoneNode, personName, type PageSchema } from '../lib/structured-data';
 import Icon from '../components/Icon.astro';
 import SectionHead from '../components/SectionHead.astro';
 import EmptyState from '../components/EmptyState.astro';
@@ -36,9 +37,15 @@ const rows = milestones.map((milestone) => {
   lastYear = year;
   return { milestone, year, showYear };
 });
+const origin = (Astro.site ?? Astro.url).origin;
+const pageSchema: PageSchema = {
+  type: 'CollectionPage',
+  breadcrumbs: [{ name: 'Milestones', path: '/milestones' }],
+  mainEntity: itemList(`Milestones of ${personName(settings)}`, `${origin}/milestones`, milestones.filter((entry) => !entry.is_demo).map((entry) => milestoneNode(entry, origin))),
+};
 ---
 
-<Base title="Milestones" description={`Important dates in the life of ${settings.display_name}. The newest date is first.`} settings={settings} auth={auth} active="milestones">
+<Base title="Milestones" description={`Important dates in the life of ${settings.display_name}. The newest date is first.`} settings={settings} auth={auth} active="milestones" schema={pageSchema}>
   <div class="container">
     <SectionHead
       icon="path"
