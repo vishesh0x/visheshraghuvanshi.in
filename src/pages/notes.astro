@@ -1,0 +1,68 @@
+---
+import Base from '../layouts/Base.astro';
+import { itemList, noteNode, personName, type PageSchema } from '../lib/structured-data';
+import Icon from '../components/Icon.astro';
+import SectionHead from '../components/SectionHead.astro';
+import EmptyState from '../components/EmptyState.astro';
+import { countLabel, formatDate, getAuthStatus, getList, getSettings } from '../lib/site';
+import { readingMinutes } from '../lib/note-text';
+import type { Note } from '../lib/types';
+
+export const prerender = false;
+
+const [settings, auth, notes] = await Promise.all([
+  getSettings(Astro.request),
+  getAuthStatus(Astro.request),
+  getList<Note>('/notes', Astro.request),
+]);
+
+const origin = (Astro.site ?? Astro.url).origin;
+const ownerName = personName(settings);
+const pageSchema: PageSchema = {
+  type: 'CollectionPage',
+  breadcrumbs: [{ name: 'Notes', path: '/notes' }],
+  mainEntity: itemList(`Notes by ${ownerName}`, `${origin}/notes`, notes.filter((note) => !note.is_demo).map((note) => noteNode(note, origin, { withBody: false }))),
+  dateModified: notes[0]?.updated_at,
+};
+const description = notes.length
+  ? `${countLabel(notes.length, 'note', 'notes')} by ${ownerName}. The newest: ${notes[0].title}.`
+  : `Notes by ${ownerName}.`;
+---
+
+<Base title="Notes" description={description} settings={settings} auth={auth} active="notes" schema={pageSchema}>
+  <div class="container">
+    <SectionHead
+      icon="notebook"
+      title="Notes"
+      lede="What I write. The newest note is first."
+      loggedIn={auth.authenticated}
+    />
+
+    {
+      notes.length === 0 ? (
+        <EmptyState
+          icon="notebook"
+          title="No notes yet."
+          text="Notes will show here when they are published."
+          actionHref={auth.authenticated ? '/admin/notes' : undefined}
+          actionLabel="Write a note"
+        />
+      ) : (
+        <ol class="note-list">
+          {notes.map((note) => (
+            <li>
+              <article class="note-row">
+                <p class="note-row-meta">
+                  <time datetime={note.published_at ?? undefined}>{formatDate(note.published_at)}</time>
+                  <span><Icon name="clock" size={14} /> {readingMinutes(note.body)} min read</span>
+                </p>
+                <h2 class="note-row-title"><a href={`/notes/${note.slug}`}>{note.title}</a></h2>
+                {note.summary && <p class="note-row-summary">{note.summary}</p>}
+              </article>
+            </li>
+          ))}
+        </ol>
+      )
+    }
+  </div>
+</Base>

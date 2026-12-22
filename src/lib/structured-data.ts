@@ -11,7 +11,8 @@
  */
 import { mediaUrl } from './images';
 import { visibleSocialLinks } from './socials';
-import type { Book, Drawing, LifeItem, Milestone, SiteSettings } from './types';
+import { notePlainText, wordCount } from './note-text';
+import type { Book, Drawing, LifeItem, Milestone, Note, SiteSettings } from './types';
 
 export type JsonLdNode = Record<string, unknown>;
 
@@ -262,5 +263,31 @@ export function drawingNode(drawing: Drawing, origin: string): JsonLdNode {
     image: absolute(mediaUrl(drawing.image_key), origin),
     description: drawing.note.trim() || drawing.image_alt.trim(),
     dateCreated: isoDate(drawing.drawn_date),
+  });
+}
+
+export function noteNode(
+  note: Note,
+  origin: string,
+  options: { withBody: boolean },
+): JsonLdNode {
+  const url = `${origin}/notes/${encodeURIComponent(note.slug)}`;
+  const text = notePlainText(note.body);
+  return compact({
+    '@type': 'BlogPosting',
+    '@id': `${url}#note`,
+    headline: note.title.slice(0, 110),
+    name: note.title,
+    url,
+    mainEntityOfPage: url,
+    description: note.summary.trim(),
+    author: { '@id': ids(origin).person },
+    publisher: { '@id': ids(origin).person },
+    isPartOf: { '@id': ids(origin).website },
+    inLanguage: 'en',
+    datePublished: isoDate(note.published_at),
+    dateModified: isoDate(note.updated_at),
+    wordCount: wordCount(note.body),
+    articleBody: options.withBody ? text : undefined,
   });
 }

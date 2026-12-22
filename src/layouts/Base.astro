@@ -79,8 +79,9 @@ const jsonLdText = jsonLd ? JSON.stringify(jsonLd).replace(/</g, '\\u003c') : ''
 const nowCount = nowEntries(settings).length;
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const s = stats;
-const contentTotal = s ? s.books_total + s.dreams_total + s.drawings_count + s.milestones_count : 0;
+const contentTotal = s ? s.books_total + s.dreams_total + s.drawings_count + s.milestones_count + (s.notes_count ?? 0) : 0;
 const ALL_NAV = [
+  { key: 'notes', href: '/notes', label: 'Notes', count: s?.notes_count ?? 0, countText: plural(s?.notes_count ?? 0, 'note', 'notes'), inBar: true },
   { key: 'now', href: '/now', label: 'Now', count: nowCount, countText: plural(nowCount, 'entry', 'entries'), inBar: true },
   { key: 'life', href: '/life-list', label: 'Life list', count: s?.dreams_total ?? 0, countText: `${s?.dreams_done ?? 0} of ${plural(s?.dreams_total ?? 0, 'dream', 'dreams')} done`, inBar: true },
   { key: 'books', href: '/bookshelf', label: 'Bookshelf', count: s?.books_total ?? 0, countText: plural(s?.books_total ?? 0, 'book', 'books'), inBar: true },
@@ -121,7 +122,7 @@ const signoff = (settings.footer_text || settings.tagline || '').trim();
 // It has 5 places at most. "More" opens the full menu when the sections do not fit,
 // and for the owner, because the menu has the dashboard link.
 const SECTION_ICONS: Record<string, string> = {
-  now: 'clock', life: 'flag', books: 'book', sketch: 'pencil', milestones: 'path', stats: 'chart',
+  notes: 'notebook', now: 'clock', life: 'flag', books: 'book', sketch: 'pencil', milestones: 'path', stats: 'chart',
 };
 const barSections = NAV.filter((item) => item.inBar).map((item) => ({
   key: item.key, href: item.href, label: item.key === 'books' ? 'Books' : item.key === 'sketch' ? 'Sketches' : item.label, icon: SECTION_ICONS[item.key],
@@ -207,7 +208,7 @@ const activeKey = active || (Astro.url.pathname === '/' ? 'home' : '');
   </head>
   <body id="top" class={minimal ? 'minimal-page' : undefined}>
     <header class="topbar">
-      <div class="topbar-inner">
+      <div class={`topbar-inner ${NAV.filter((item) => item.inBar).length > 5 ? 'nav-crowded' : ''}`}>
         <a
           class="site-mark"
           href="/"

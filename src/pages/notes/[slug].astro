@@ -1,0 +1,100 @@
+---
+import Base from '../../layouts/Base.astro';
+import { noteNode, type PageSchema } from '../../lib/structured-data';
+import Icon from '../../components/Icon.astro';
+import EmptyState from '../../components/EmptyState.astro';
+import NoteBody from '../../components/NoteBody.astro';
+import { formatDate, getAuthStatus, getItem, getList, getSettings } from '../../lib/site';
+import { notePlainText, readingMinutes } from '../../lib/note-text';
+import { seoDescription } from '../../lib/seo';
+import type { Note } from '../../lib/types';
+
+export const prerender = false;
+
+const key = Astro.params.slug ?? '';
+const [settings, auth, found, notes] = await Promise.all([
+  getSettings(Astro.request),
+  getAuthStatus(Astro.request),
+  getItem<Note>(`/notes/${encodeURIComponent(key)}`, Astro.request),
+  getList<Note>('/notes', Astro.request),
+]);
+// An old address with the id goes to the address with the slug.
+if (found && key !== found.slug) return Astro.redirect(`/notes/${found.slug}`, 301);
+const note = found;
+if (!note) Astro.response.status = 404;
+
+const index = note ? notes.findIndex((entry) => entry.id === note.id) : -1;
+const newer = index > 0 ? notes[index - 1] : null;
+const older = index >= 0 && index < notes.length - 1 ? notes[index + 1] : null;
+const description = note ? note.summary || seoDescription(notePlainText(note.body)) : 'This note is not here.';
+const origin = (Astro.site ?? Astro.url).origin;
+const pageSchema: PageSchema | undefined = note
+  ? {
+      type: 'WebPage',
+      breadcrumbs: [{ name: 'Notes', path: '/notes' }, { name: note.title, path: `/notes/${note.slug}` }],
+      mainEntity: noteNode(note, origin, { withBody: true }),
+      datePublished: note.published_at,
+      dateModified: note.updated_at,
+    }
+  : undefined;
+const changed = note && note.updated_at.slice(0, 10) > (note.published_at ?? '').slice(0, 10)
+  ? note.updated_at.slice(0, 10)
+  : '';
+---
+
+<Base
+  title={note ? note.title : 'Note not found'}
+  description={description}
+  settings={settings}
+  auth={auth}
+  active="notes"
+  ogType="article"
+  noindex={!note}
+  schema={pageSchema}
+>
+  <div class="container">
+    {
+      !note ? (
+        <EmptyState
+          icon="notebook"
+          title="This note is not here."
+          text="The link can be old, or the note is not published."
+          actionHref="/notes"
+          actionLabel="Go to notes"
+          actionIcon="arrow-left"
+          level={1}
+        />
+      ) : (
+        <article class="note-article">
+          <a class="back-link" href="/notes"><Icon name="arrow-left" size={18} /> Notes</a>
+          <header class="detail-head note-head">
+            <h1>{note.title}</h1>
+            {note.summary && <p class="lede note-summary">{note.summary}</p>}
+            <p class="detail-meta note-meta">
+              <span>By {settings.display_name}</span>
+              <time datetime={note.published_at ?? undefined}>{formatDate(note.published_at)}</time>
+              <span>{readingMinutes(note.body)} min read</span>
+              {changed && <span>Changed <time datetime={changed}>{formatDate(changed)}</time></span>}
+            </p>
+          </header>
+          <div class="note-body">
+            <NoteBody body={note.body} />
+          </div>
+
+          <nav class="detail-nav" aria-label="More notes">
+            {older ? (
+              <a href={`/notes/${older.slug}`}><Icon name="chevron-left" size={19} /> {older.title}</a>
+            ) : (
+              <a href="/notes"><Icon name="chevron-left" size={19} /> All notes</a>
+            )}
+            {newer && (
+              <a class="detail-nav-next" href={`/notes/${newer.slug}`}>
+                {newer.title} <Icon name="chevron-right" size={19} />
+              </a>
+            )}
+          </nav>
+        </article>
+      )
+    }
+  </div>
+</Base>

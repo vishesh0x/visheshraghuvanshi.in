@@ -1,0 +1,35 @@
+---
+/**
+ * The body of a note. The text format is in src/lib/note-text.ts.
+ * Each block is an element. No text of the note goes in as HTML.
+ */
+import { parseNote, type Inline } from '../lib/note-text';
+
+interface Props {
+  body: string;
+}
+const blocks = parseNote(Astro.props.body);
+const external = (href: string) => /^https?:\/\//i.test(href);
+---
+
+{blocks.map((block) => {
+  const line = (parts: Inline[]) =>
+    parts.map((part) =>
+      part.href ? (
+        <a href={part.href} rel={external(part.href) ? 'noopener' : undefined}>{part.text}</a>
+      ) : (
+        part.text
+      ),
+    );
+  if ('items' in block) {
+    return block.type === 'ol' ? (
+      <ol>{block.items.map((item) => <li>{line(item)}</li>)}</ol>
+    ) : (
+      <ul>{block.items.map((item) => <li>{line(item)}</li>)}</ul>
+    );
+  }
+  if (block.type === 'h2') return <h2>{line(block.parts)}</h2>;
+  if (block.type === 'h3') return <h3>{line(block.parts)}</h3>;
+  if (block.type === 'quote') return <blockquote><p>{line(block.parts)}</p></blockquote>;
+  return <p>{line(block.parts)}</p>;
+})}
