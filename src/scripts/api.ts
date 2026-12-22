@@ -158,6 +158,8 @@ export function clearFieldErrors(form: HTMLElement): void {
   form.querySelectorAll('.field.has-error').forEach((field) => {
     field.classList.remove('has-error');
   });
+  // The old message goes too, so a fixed field shows no error.
+  form.querySelectorAll('.field-error').forEach((error) => error.remove());
 }
 
 /**
@@ -170,7 +172,9 @@ export function applyValidationErrors(form: HTMLElement, error: unknown): boolea
   for (const detail of error.details) {
     const fieldName = detail.split(' ')[0];
     if (form.querySelector(`[name="${fieldName}"]`)) {
-      setFieldError(form, fieldName, detail);
+      // A detail like "started_at Enter a ..." shows only the sentence.
+      const rest = detail.slice(fieldName.length + 1);
+      setFieldError(form, fieldName, /^[A-Z]/.test(rest) ? rest : detail);
       applied = true;
     }
   }

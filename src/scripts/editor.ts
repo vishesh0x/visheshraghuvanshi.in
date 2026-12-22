@@ -20,6 +20,7 @@ import {
   toast,
 } from './api';
 import { checkboxDraw, icon } from './icons';
+import { dateFieldHtml, dmyToIso, enhanceDateFields, setDateField } from './date-field';
 
 export type FieldType =
   | 'text'
@@ -100,7 +101,7 @@ export function initEditor(config: EditorConfig): void {
           .map((option) => `<option value="${escapeHtml(option.value)}">${escapeHtml(option.label)}</option>`)
           .join('')}</select>${hint}</div>`;
       case 'date':
-        return `<div class="field">${label}<input id="f-${field.name}" name="${field.name}" type="date" />${hint}</div>`;
+        return `<div class="field">${label}${dateFieldHtml(`f-${field.name}`, field.name)}${hint}</div>`;
       case 'range':
         return `<div class="field">${label}<div class="range-field"><input id="f-${field.name}" name="${field.name}" type="range" min="0" max="100" step="1" /><output data-range-output>0%</output></div>${hint}</div>`;
       case 'checkbox':
@@ -151,6 +152,7 @@ export function initEditor(config: EditorConfig): void {
     }
     if (pendingHalf) html += fieldHtml(pendingHalf);
     container.innerHTML = html;
+    enhanceDateFields(container);
     wireFormControls();
   }
 
@@ -325,6 +327,8 @@ export function initEditor(config: EditorConfig): void {
       } else if (field.type === 'checkbox') {
         const input = form.querySelector<HTMLInputElement>(`[name="${field.name}"]`);
         if (input) input.checked = Boolean(value);
+      } else if (field.type === 'date') {
+        setDateField(form.querySelector<HTMLInputElement>(`[name="${field.name}"]`), value as string | null);
       } else {
         const input = form.querySelector(`[name="${field.name}"]`) as
           | HTMLInputElement
@@ -342,7 +346,9 @@ export function initEditor(config: EditorConfig): void {
       : 'This entry is new. Select Save to save the entry.';
   }
 
+  let dateErrors: string[] = [];
   function readForm(): Record<string, unknown> {
+    dateErrors = [];
     const payload: Record<string, unknown> = {};
     for (const field of config.fields) {
       if (field.type === 'image') {
@@ -366,9 +372,11 @@ export function initEditor(config: EditorConfig): void {
           form.querySelector<HTMLInputElement>(`[name="${field.name}"]`)?.value ?? 0,
         );
       } else if (field.type === 'date') {
-        const value =
+        const text =
           form.querySelector<HTMLInputElement>(`[name="${field.name}"]`)?.value ?? '';
-        payload[field.name] = value || null;
+        const iso = dmyToIso(text);
+        if (iso === null) dateErrors.push(`${field.name} Enter a correct date in the format dd/mm/yyyy, for example 21/12/2026.`);
+        payload[field.name] = iso || null;
       } else {
         payload[field.name] =
           (form.querySelector(`[name="${field.name}"]`) as HTMLInputElement | null)
@@ -591,6 +599,9 @@ export function initEditor(config: EditorConfig): void {
     setSaving(saveButton, true);
     try {
       const payload = readForm();
+      if (dateErrors.length) {
+        throw new ApiError(400, 'validation', 'Correct the dates. Use the format dd/mm/yyyy.', dateErrors);
+      }
       const result = selectedId
         ? await api<{ item: any }>(`${adminPath}/${selectedId}`, {
             method: 'PUT',

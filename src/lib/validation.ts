@@ -78,7 +78,7 @@ class Checker {
       return null;
     }
     if (typeof value !== 'string' || !isValidDateString(value)) {
-      this.errors.push(`${field} must be a date like 2026-12-20.`);
+      this.errors.push(`${field} Enter a correct date in the format dd/mm/yyyy, for example 21/12/2026.`);
       return undefined;
     }
     return value;
