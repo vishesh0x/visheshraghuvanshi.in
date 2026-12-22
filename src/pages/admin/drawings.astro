@@ -26,12 +26,12 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
       icon: 'pencil',
       defaults: { title: '', note: '', image_key: null, image_alt: '', drawn_date: null },
       fields: [
-        { name: 'image_key', label: 'Drawing', type: 'image', folder: 'drawings', hint: 'The system stores the image in R2. The site changes the image size for each page.' },
+        { name: 'image_key', label: 'Drawing', type: 'image', folder: 'drawings', hint: 'The site makes the correct size for each page.' },
         { name: 'title', label: 'Caption', type: 'text', placeholder: 'Write a caption.', hint: 'The site shows the caption under the image.' },
         {
           name: 'image_alt', label: 'Alt text', type: 'text',
           placeholder: 'Describe the drawing.',
-          hint: 'The system uses the caption if you leave this field empty.',
+          hint: 'If this is empty, the caption is the alt text.',
         },
         { name: 'drawn_date', label: 'Drawing date', type: 'date', half: true },
         { name: 'note', label: 'Note', type: 'textarea', rows: 3, placeholder: 'Write a note about the drawing.' },

@@ -676,7 +676,7 @@ app.post('/contact', async (c) => {
       c,
       400,
       'spam_check',
-      'The system cannot send the message. Check the message, then try again.',
+      'The message did not send. Check it, then try again.',
     );
   }
 
@@ -717,7 +717,7 @@ app.post('/contact', async (c) => {
   return c.json(
     {
       ok: true,
-      message: 'The system sent the message to the inbox. Thank you for the message.',
+      message: 'Thank you. I got your message.',
     },
     201,
   );

@@ -10,7 +10,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
 
 <AdminLayout
   title="Storage"
-  lede="R2 keeps each image that you upload. An image stays in R2 after you replace or remove it on a page. Delete those unused images here."
+  lede="Each image that you upload stays in storage, also after you replace or remove it on a page. Delete the unused images here."
   active="storage"
   shell={shell}
 >
@@ -23,7 +23,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
     </p>
     <div class="form-message" data-storage-error role="alert"></div>
     <div data-storage>
-      <p class="loading-note"><Icon name="spinner" size={20} /> The system reads the storage.</p>
+      <div aria-busy="true"><ul class="recent-list" aria-hidden="true"><li class="skeleton-row"><span class="skeleton-bar"></span></li><li class="skeleton-row"><span class="skeleton-bar"></span></li><li class="skeleton-row"><span class="skeleton-bar"></span></li></ul></div>
     </div>
   </section>
 
@@ -113,9 +113,9 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
         let deleted = 0;
         void confirmAction({
           title: 'Delete the unused images?',
-          body: `This deletes ${keys.length} ${keys.length === 1 ? 'image' : 'images'} (${size(bytes)}) from R2. You cannot undo this. The server keeps an image that a page uses.`,
+          body: `This deletes ${keys.length} ${keys.length === 1 ? 'image' : 'images'} (${size(bytes)}) You cannot undo this. An image that a page uses stays.`,
           confirmLabel: 'Delete for good',
-          successMessage: 'The system deleted the images.',
+          successMessage: 'Images deleted.',
           action: async () => {
             for (let start = 0; start < keys.length; start += 1000) {
               const result = await api<{ deleted: number }>('/api/admin/media/delete-unused', {
@@ -127,7 +127,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
           },
         }).then((done) => {
           if (done) {
-            toast(`The system deleted ${deleted} ${deleted === 1 ? 'image' : 'images'}.`);
+            toast(`${deleted} ${deleted === 1 ? 'image' : 'images'} deleted.`);
             void load();
           }
         });
@@ -135,7 +135,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
     }
 
     async function load() {
-      root.innerHTML = `<p class="loading-note">${icon('spinner', 20)} The system reads the storage.</p>`;
+      root.innerHTML = `<div aria-busy="true"><ul class="recent-list" aria-hidden="true"><li class="skeleton-row"><span class="skeleton-bar"></span></li><li class="skeleton-row"><span class="skeleton-bar"></span></li><li class="skeleton-row"><span class="skeleton-bar"></span></li></ul></div>`;
       try {
         const data = await api<{ report: Report }>('/api/admin/media/unused');
         render(data.report);

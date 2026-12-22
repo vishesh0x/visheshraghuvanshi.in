@@ -17,7 +17,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
   <div class="editor-toolbar">
     <div class="filter-tabs" role="group" aria-label="Filter for messages" data-inbox-tabs>
       <button class="filter-tab" type="button" data-filter="inbox" aria-pressed="true">
-        Inbox <span class="tab-count" data-count="inbox"></span>
+        New <span class="tab-count" data-count="inbox"></span>
       </button>
       <button class="filter-tab" type="button" data-filter="unread" aria-pressed="false">
         Unread <span class="tab-count" data-count="unread"></span>
@@ -33,7 +33,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
 
   <div class="inbox-grid">
     <div data-inbox-list>
-      <p class="loading-note">The system loads the messages.</p>
+      <ul class="recent-list" aria-hidden="true"><li class="skeleton-row"><span class="skeleton-bar"></span></li><li class="skeleton-row"><span class="skeleton-bar"></span></li><li class="skeleton-row"><span class="skeleton-bar"></span></li></ul>
     </div>
     <article class="inbox-detail" data-inbox-detail hidden></article>
   </div>
@@ -107,10 +107,10 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
     function paintList() {
       if (!items.length) {
         const words: Record<string, [string, string]> = {
-          inbox: ['The inbox is empty.', 'The system shows messages from the contact page in this list.'],
+          inbox: ['No new messages.', 'Messages from the contact page come here.'],
           unread: ['No unread messages exist.', 'You opened each message.'],
-          archived: ['No archived messages exist.', 'The system shows archived messages in this list.'],
-          all: ['No messages exist.', 'The system shows a new message in this list.'],
+          archived: ['No archived messages.', 'Archived messages come here.'],
+          all: ['No messages yet.', 'Messages from the contact page come here.'],
         };
         const [title, text] = words[filter] ?? words.inbox;
         listEl.innerHTML = `<div class="empty-state">${icon('inbox', 72)}<h2>${title}</h2><p>${text}</p><p class="hand">No entries in this list.</p></div>`;
@@ -242,9 +242,9 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
         if (action === 'delete') {
           const done = await confirmAction({
             title: 'Delete the message?',
-            body: `The system removes the message from ${item.name} from the inbox. You cannot restore the message.`,
+            body: `This deletes the message from ${item.name}. You cannot undo this.`,
             confirmLabel: 'Delete the message',
-            successMessage: 'The system deleted the message.',
+            successMessage: 'Message deleted.',
             action: async () => {
               const data = await api(`/api/admin/inbox/${item.id}`, {
                 method: 'DELETE',
@@ -255,7 +255,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
           if (done) {
             selectedId = null;
             detailEl.hidden = true;
-            toast('The system deleted the message.');
+            toast('Message deleted.');
             await load();
           }
           return;
@@ -263,10 +263,10 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
         const updated = await setStatus(item, action as Message['status']);
         toast(
           action === 'archived'
-            ? 'The system archived the message.'
+            ? 'Message archived.'
             : action === 'unread'
-              ? 'The system marked the message as unread.'
-              : 'The system marked the message as read.',
+              ? 'Marked as unread.'
+              : 'Marked as read.',
         );
         paintDetail(updated);
         await load();

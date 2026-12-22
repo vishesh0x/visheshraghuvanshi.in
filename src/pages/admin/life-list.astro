@@ -69,7 +69,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
           hint: 'Write small steps for the dream. Select each step that you completed.',
         },
         { name: 'target_date', label: 'Target date', type: 'date', half: true },
-        { name: 'done_date', label: 'Done date', type: 'date', half: true, hint: 'The system uses the current date when you mark the dream as done.' },
+        { name: 'done_date', label: 'Done date', type: 'date', half: true, hint: 'If this is empty, today is the done date.' },
         {
           name: 'plan_notes', label: 'Plan notes', type: 'textarea', rows: 4,
           placeholder: 'Write the plan.',

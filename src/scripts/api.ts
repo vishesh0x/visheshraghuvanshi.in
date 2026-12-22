@@ -120,7 +120,7 @@ export function showFormError(container: HTMLElement, error: unknown): void {
   const apiError =
     error instanceof ApiError
       ? error
-      : new ApiError(0, 'unknown', 'The system has an error. Try again.');
+      : new ApiError(0, 'unknown', 'Something went wrong. Try again.');
   const details = apiError.details.length
     ? `<ul>${apiError.details.map((detail) => `<li>${escapeHtml(detail)}</li>`).join('')}</ul>`
     : '';
@@ -280,7 +280,7 @@ export async function copyWithFeedback(
     return;
   }
   button.classList.add('copied');
-  button.innerHTML = `${icon('copy', 18)}<span>The system copied the text.</span>`;
+  button.innerHTML = `${icon('copy', 18)}<span>Copied</span>`;
   window.setTimeout(() => {
     button.classList.remove('copied');
     button.innerHTML = original;

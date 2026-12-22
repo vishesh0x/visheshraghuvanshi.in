@@ -100,7 +100,7 @@ export function mountTurnstile(
     })
     .catch(() => {
       element.innerHTML =
-        '<p class="hint">The system cannot load the spam test. Check the connection. Then reload the page.</p>';
+        '<p class="hint">The spam check did not load. Check the connection, then reload the page.</p>';
     });
 
   // The code renders the widget again after a site theme change.

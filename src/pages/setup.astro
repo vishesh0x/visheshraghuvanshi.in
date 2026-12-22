@@ -16,7 +16,7 @@ if (!auth.setup_required) {
 
 <AuthShell
   title="Setup"
-  lede="Create the admin account. Set the SETUP_TOKEN secret on the Worker first. The system adds demo content. Edit the content in the dashboard."
+  lede="Create the admin account. Set the SETUP_TOKEN secret on the Worker first. The site adds sample entries. Edit them in the dashboard."
   icon="notebook"
   settings={settings}
   auth={auth}
@@ -91,10 +91,10 @@ if (!auth.setup_required) {
             password: form.querySelector<HTMLInputElement>('[name="password"]')!.value,
           },
         });
-        markSaved(button, 'The system created the admin account');
+        markSaved(button, 'Account created');
         showFormSuccess(
           message,
-          'The system created the admin account. The system added the demo content. You logged in.',
+          'The account is ready, with sample entries. You are logged in.',
         );
         const steps: string[] = result.next_steps ?? [];
         stepsEl.innerHTML = steps
