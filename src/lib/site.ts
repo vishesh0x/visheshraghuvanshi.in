@@ -17,6 +17,7 @@ import type {
   Drawing,
   LifeItem,
   Milestone,
+  Note,
   SiteSettings,
 } from './types';
 
@@ -37,6 +38,8 @@ export interface HomeData {
   books: Book[];
   drawings: Drawing[];
   milestones: Milestone[];
+  /** The newest published notes. */
+  notes: Note[];
 }
 
 const EMPTY_STATS: SiteStats = {
@@ -49,6 +52,7 @@ const EMPTY_STATS: SiteStats = {
   dreams_in_progress: 0,
   drawings_count: 0,
   milestones_count: 0,
+  notes_count: 0,
   demo_mode: false,
 };
 
@@ -88,6 +92,7 @@ export async function getHome(request: Request): Promise<HomeData> {
       books: [],
       drawings: [],
       milestones: [],
+      notes: [],
     }
   );
 }

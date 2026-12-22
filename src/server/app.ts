@@ -100,6 +100,7 @@ import type {
   LadderStep,
   LifeItem,
   Milestone,
+  Note,
 } from '../lib/types';
 import {
   CONTACT_MAX_LINKS,
@@ -110,6 +111,8 @@ import {
   validateDrawing,
   validateLifeItem,
   validateMilestone,
+  validateNote,
+  type NoteInput,
   validateSettings,
   type Validation,
 } from '../lib/validation';
@@ -173,6 +176,7 @@ const PUBLIC_CACHE_PATHS = [
   '/books',
   '/drawings',
   '/milestones',
+  '/notes',
   '/stats',
   '/home',
 ];
@@ -383,6 +387,20 @@ const mapDrawing = (row: Row): Drawing => ({
   updated_at: String(row.updated_at),
 });
 
+const mapNote = (row: Row): Note => ({
+  id: String(row.id),
+  title: String(row.title),
+  slug: String(row.slug ?? ''),
+  summary: String(row.summary ?? ''),
+  body: String(row.body ?? ''),
+  status: row.status === 'published' ? 'published' : 'draft',
+  published_at: (row.published_at as string | null) ?? null,
+  sort_order: Number(row.sort_order ?? 0),
+  is_demo: row.is_demo === 1,
+  created_at: String(row.created_at),
+  updated_at: String(row.updated_at),
+});
+
 const mapMilestone = (row: Row): Milestone => ({
   id: String(row.id),
   title: String(row.title),
@@ -525,6 +543,26 @@ app.get('/milestones', async (c) => {
   return c.json({ items: rows.map(mapMilestone) });
 });
 
+// Notes: visitors get published notes only. The newest note is first.
+const PUBLISHED_NOTES = `SELECT * FROM notes WHERE status = 'published'
+  ORDER BY published_at DESC, created_at DESC LIMIT 500`;
+app.get('/notes', async (c) => {
+  const rows = await listRows(c, PUBLISHED_NOTES);
+  return c.json({ items: rows.map(mapNote) });
+});
+
+/** A published note by its address part or its id. A draft gives a 404 error. */
+app.get('/notes/:key', async (c) => {
+  const key = c.req.param('key');
+  const row = await c.env.DB.prepare(
+    `SELECT * FROM notes WHERE status = 'published' AND (slug = ? OR id = ?) LIMIT 1`,
+  )
+    .bind(key, key)
+    .first<Row>();
+  if (!row) return fail(c, 404, 'not_found', 'The note does not exist.');
+  return c.json({ item: mapNote(row) });
+});
+
 // The detail pages use these endpoints for 1 item. A missing item gives a 404 error.
 const DETAIL_ENDPOINTS = [
   { path: 'life-items', table: 'life_items', map: mapLifeItem },
@@ -550,6 +588,7 @@ export interface SiteStats {
   dreams_in_progress: number;
   drawings_count: number;
   milestones_count: number;
+  notes_count: number;
   demo_mode: boolean;
 }
 
@@ -570,6 +609,7 @@ async function computeStats(c: ApiContext): Promise<SiteStats> {
        (SELECT COUNT(*) FROM life_items WHERE status = 'in_progress') AS dreams_in_progress,
        (SELECT COUNT(*) FROM drawings) AS drawings_count,
        (SELECT COUNT(*) FROM milestones) AS milestones_count,
+       (SELECT COUNT(*) FROM notes WHERE status = 'published') AS notes_count,
        (SELECT value FROM settings WHERE key = 'demo_mode') AS demo_mode`,
   )
     .bind(`${year}-%`)
@@ -585,6 +625,7 @@ async function computeStats(c: ApiContext): Promise<SiteStats> {
     dreams_in_progress: n('dreams_in_progress'),
     drawings_count: n('drawings_count'),
     milestones_count: n('milestones_count'),
+    notes_count: n('notes_count'),
     demo_mode: row?.demo_mode === '1',
   };
 }
@@ -593,7 +634,7 @@ app.get('/stats', async (c) => c.json({ stats: await computeStats(c) }));
 
 /** The home page uses 1 call for the settings, the stats, and the new entries. */
 app.get('/home', async (c) => {
-  const [settings, stats, life, books, drawings, milestones] = await Promise.all([
+  const [settings, stats, life, books, drawings, milestones, notes] = await Promise.all([
     getSettings(c.env.DB),
     computeStats(c),
     listRows(c, `SELECT * FROM life_items ORDER BY sort_order ASC, created_at ASC LIMIT 500`),
@@ -603,6 +644,10 @@ app.get('/home', async (c) => {
       `SELECT * FROM drawings ORDER BY drawn_date DESC, created_at DESC LIMIT 6`,
     ),
     listRows(c, `SELECT * FROM milestones ORDER BY date DESC LIMIT 6`),
+    listRows(
+      c,
+      `SELECT * FROM notes WHERE status = 'published' ORDER BY published_at DESC, created_at DESC LIMIT 6`,
+    ),
   ]);
   return c.json({
     settings,
@@ -611,6 +656,7 @@ app.get('/home', async (c) => {
     books: books.map(mapBook),
     drawings: drawings.map(mapDrawing),
     milestones: milestones.map(mapMilestone),
+    notes: notes.map(mapNote),
   });
 });
 
@@ -1416,6 +1462,15 @@ interface CrudConfig<TInput extends object, TOut> {
   map: (row: Row) => TOut;
   /** The function changes correct input data to column values. */
   columns: (data: TInput) => Record<string, unknown>;
+  /**
+   * An optional check before an insert or an update. It can change the
+   * column values. It returns a message if the write must stop.
+   */
+  beforeWrite?: (
+    c: ApiContext,
+    columns: Record<string, unknown>,
+    existing: Row | null,
+  ) => Promise<string | null>;
 }
 
 function registerCrud<TInput extends object, TOut>(
@@ -1428,6 +1483,10 @@ function registerCrud<TInput extends object, TOut>(
       return fail(c, 400, 'validation', 'Correct the fields with errors.', result.errors);
     }
     const columns = config.columns(result.data);
+    if (config.beforeWrite) {
+      const problem = await config.beforeWrite(c, columns, null);
+      if (problem) return fail(c, 400, 'validation', problem, [problem]);
+    }
     const id = newId();
     const now = nowIso();
     const names = Object.keys(columns);
@@ -1450,6 +1509,10 @@ function registerCrud<TInput extends object, TOut>(
       return fail(c, 400, 'validation', 'Correct the fields with errors.', result.errors);
     }
     const columns = config.columns(result.data);
+    if (config.beforeWrite) {
+      const problem = await config.beforeWrite(c, columns, existing);
+      if (problem) return fail(c, 400, 'validation', problem, [problem]);
+    }
     const names = Object.keys(columns);
     if (names.length === 0) {
       return fail(c, 400, 'validation', 'Send 1 field or more to update.');
@@ -1511,6 +1574,47 @@ registerCrud('milestones', {
   validate: validateMilestone,
   map: mapMilestone,
   columns: (data) => ({ ...data }),
+});
+
+// The dashboard list has drafts too.
+app.get('/admin/notes', async (c) => {
+  const rows = await listRows(
+    c,
+    `SELECT * FROM notes ORDER BY CASE status WHEN 'draft' THEN 0 ELSE 1 END,
+       published_at DESC, updated_at DESC LIMIT 500`,
+  );
+  return c.json({ items: rows.map(mapNote) });
+});
+
+registerCrud<NoteInput, Note>('notes', {
+  table: 'notes',
+  validate: validateNote,
+  map: mapNote,
+  columns: (data) => ({ ...data }),
+  beforeWrite: async (c, columns, existing) => {
+    // Each note has its own address. A used address gets a number: note-2, note-3.
+    if (typeof columns.slug === 'string' && columns.slug) {
+      const base = columns.slug;
+      for (let n = 1; n < 50; n += 1) {
+        const candidate = n === 1 ? base : `${base.slice(0, 76)}-${n}`;
+        const taken = await c.env.DB.prepare(`SELECT id FROM notes WHERE slug = ? AND id != ? LIMIT 1`)
+          .bind(candidate, existing ? String(existing.id) : '')
+          .first<{ id: string }>();
+        if (!taken) {
+          columns.slug = candidate;
+          break;
+        }
+        if (n === 49) return 'Use another address for the note. This address is in use.';
+      }
+    } else if (!existing) {
+      columns.slug = `note-${Date.now().toString(36)}`;
+    }
+    // The first publish sets the date if the field is empty.
+    const status = columns.status ?? existing?.status;
+    const date = 'published_at' in columns ? columns.published_at : existing?.published_at;
+    if (status === 'published' && !date) columns.published_at = nowIso().slice(0, 10);
+    return null;
+  },
 });
 
 // ------------------------------------------------------------------

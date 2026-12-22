@@ -15,6 +15,7 @@ import type {
   Horizon,
   LadderStep,
   LifeStatus,
+  NoteStatus,
   SocialLink,
 } from './types';
 
@@ -354,6 +355,60 @@ export function validateMilestone(
     category: c.string('category', { max: 80 }),
     image_key: c.imageKey('image_key'),
     image_alt: c.string('image_alt', { max: 300 }),
+    sort_order: c.integer('sort_order', { min: -100000, max: 100000, fallback: 0 }),
+  };
+  return finish(c, stripUndefined(data));
+}
+
+export interface NoteInput {
+  title?: string;
+  slug?: string;
+  summary?: string;
+  body?: string;
+  status?: NoteStatus;
+  published_at?: string | null;
+  sort_order?: number | null;
+}
+
+/**
+ * Make an address part from a title: lower case letters, digits and
+ * hyphens. "My first note!" gives "my-first-note".
+ */
+export function slugify(value: string): string {
+  return value
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 80)
+    .replace(/-+$/g, '');
+}
+
+export function validateNote(
+  input: unknown,
+  partial: boolean,
+): Validation<NoteInput> {
+  const body = guardBody(input);
+  if (!body) return NOT_OBJECT;
+  const c = new Checker(body, partial);
+  const title = c.string('title', { required: !partial, max: 200 });
+  const rawSlug = c.string('slug', { max: 120 });
+  let slug: string | undefined;
+  if (rawSlug !== undefined) {
+    slug = slugify(rawSlug || title || '');
+    if (!slug && (rawSlug || title)) c.errors.push('slug must have a letter or a digit.');
+    if (!slug) slug = undefined;
+  } else if (!partial && title) {
+    slug = slugify(title);
+  }
+  const data: NoteInput = {
+    title,
+    slug,
+    summary: c.string('summary', { max: 300 }),
+    body: c.string('body', { max: 60000 }),
+    status: c.enumValue('status', ['draft', 'published'], 'draft'),
+    published_at: c.date('published_at'),
     sort_order: c.integer('sort_order', { min: -100000, max: 100000, fallback: 0 }),
   };
   return finish(c, stripUndefined(data));

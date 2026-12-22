@@ -52,6 +52,8 @@ export type Horizon = 'this_year' | 'next_years' | 'lifetime';
 export type LifeStatus = 'dreaming' | 'in_progress' | 'done';
 export type BookStatus = 'reading' | 'finished' | 'want';
 
+export type NoteStatus = 'draft' | 'published';
+
 export interface LadderStep {
   label: string;
   done: boolean;
@@ -223,6 +225,25 @@ export interface Drawing {
   image_url: string | null;
   image_alt: string;
   drawn_date: string | null;
+  sort_order: number;
+  is_demo: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/** An article that the owner writes. Only a published note is public. */
+export interface Note {
+  id: string;
+  title: string;
+  /** The address part: /notes/{slug}. */
+  slug: string;
+  /** 1 or 2 sentences for lists, search results and link previews. */
+  summary: string;
+  /** Plain text. A blank line starts a paragraph. Read src/lib/note-text.ts. */
+  body: string;
+  status: NoteStatus;
+  /** An ISO date. The site sets it at the first publish if it is empty. */
+  published_at: string | null;
   sort_order: number;
   is_demo: boolean;
   created_at: string;

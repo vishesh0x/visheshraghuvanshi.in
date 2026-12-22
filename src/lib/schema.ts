@@ -84,6 +84,19 @@ export const SCHEMA_STATEMENTS: string[] = [
      created_at TEXT NOT NULL,
      updated_at TEXT NOT NULL
    )`,
+  `CREATE TABLE IF NOT EXISTS notes (
+     id TEXT PRIMARY KEY,
+     title TEXT NOT NULL,
+     slug TEXT NOT NULL,
+     summary TEXT NOT NULL DEFAULT '',
+     body TEXT NOT NULL DEFAULT '',
+     status TEXT NOT NULL DEFAULT 'draft',
+     published_at TEXT,
+     sort_order INTEGER NOT NULL DEFAULT 0,
+     is_demo INTEGER NOT NULL DEFAULT 0,
+     created_at TEXT NOT NULL,
+     updated_at TEXT NOT NULL
+   )`,
   `CREATE TABLE IF NOT EXISTS admin_users (
      id TEXT PRIMARY KEY,
      email TEXT NOT NULL UNIQUE,
@@ -177,6 +190,8 @@ export const SCHEMA_STATEMENTS: string[] = [
   `CREATE INDEX IF NOT EXISTS idx_books_status ON books (status, sort_order)`,
   `CREATE INDEX IF NOT EXISTS idx_drawings_date ON drawings (drawn_date DESC, created_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_milestones_date ON milestones (date DESC)`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_notes_slug ON notes (slug)`,
+  `CREATE INDEX IF NOT EXISTS idx_notes_published ON notes (status, published_at DESC)`,
   `CREATE INDEX IF NOT EXISTS idx_sessions_admin ON sessions (admin_id)`,
   `CREATE INDEX IF NOT EXISTS idx_trusted_devices_admin ON trusted_devices (admin_id)`,
   `CREATE INDEX IF NOT EXISTS idx_login_attempts_lookup
@@ -249,7 +264,7 @@ async function addMissingColumns(db: D1Database): Promise<void> {
  * A database with this value in settings skips the full schema check.
  * Thus a new Worker instance needs 1 small query, not 10 or more.
  */
-export const SCHEMA_VERSION = '2026-12-22.1';
+export const SCHEMA_VERSION = '2026-12-22.2';
 const SCHEMA_VERSION_KEY = '_schema_version';
 
 async function schemaIsCurrent(db: D1Database): Promise<boolean> {

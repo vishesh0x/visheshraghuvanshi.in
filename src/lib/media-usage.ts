@@ -46,6 +46,7 @@ export async function referencedMediaKeys(db: D1Database): Promise<Set<string>> 
     `SELECT COALESCE(note, '') AS text FROM books`,
     `SELECT COALESCE(note, '') AS text FROM drawings`,
     `SELECT COALESCE(note, '') AS text FROM milestones`,
+    `SELECT COALESCE(body, '') AS text FROM notes`,
   ];
   for (const sql of textQueries) {
     try {
