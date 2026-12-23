@@ -1777,7 +1777,8 @@ input:disabled, select:disabled, textarea:disabled {
   .bottom-link:active { background: var(--paper2); }
   .bottom-link[aria-current='page'], .bottom-link[aria-expanded='true'] { color: var(--ink); }
   .bottom-link[aria-current='page'] .icon, .bottom-link[aria-expanded='true'] .icon { color: var(--accent-text); }
-  body:not(.minimal-page) { padding-bottom: calc(var(--space-16) + env(safe-area-inset-bottom)); }
+  /* The space for the bar is inside the footer, so no strip of page colour shows under it. */
+  body:not(.minimal-page) .site-footer { padding-bottom: calc(var(--space-16) + env(safe-area-inset-bottom)); }
   .mobile-menu { bottom: calc(var(--space-16) + env(safe-area-inset-bottom)); }
 }
 
