@@ -269,8 +269,8 @@ b, strong { font-weight: var(--weight-strong); color: var(--ink); }
 
 /* ---------- Page heads ---------- */
 .section-head {
-  padding: var(--space-14) 0 var(--space-6);
-  margin-bottom: var(--space-10);
+  padding: var(--space-14) 0 var(--space-4);
+  margin-bottom: var(--space-8);
 }
 .section-title-row {
   display: flex; flex-direction: column; align-items: flex-start;
@@ -285,9 +285,9 @@ b, strong { font-weight: var(--weight-strong); color: var(--ink); }
 .section-aside em { font-style: normal; }
 .section-icon { color: var(--ink3); display: inline-flex; }
 .lede {
-  margin-top: var(--space-6); max-width: 40ch;
-  font-family: var(--font-body); font-size: var(--fs-xl);
-  line-height: 1.3; color: var(--ink);
+  margin-top: var(--space-4); max-width: 48ch; text-wrap: balance;
+  font-family: var(--font-body); font-size: var(--fs-lg);
+  line-height: 1.4; color: var(--ink2);
 }
 .lede b, .lede strong { font-weight: var(--weight-strong); }
 .lede-quote { font-style: italic; color: var(--ink); margin-right: 0.22em; }
@@ -448,7 +448,7 @@ a:hover > .icon-arrow-left, a:hover > .icon-chevron-left, button:hover > .icon-c
 .site-footer {
   background: var(--footer-bg); color: var(--footer-text);
   container-type: inline-size;
-  margin-top: var(--space-30); padding-top: var(--space-16); overflow: hidden;
+  margin-top: var(--space-20); padding-top: var(--space-16); overflow: hidden;
   font-family: var(--font-text);
 }
 html[data-theme='dark'] .site-footer { border-top: 1px solid var(--line); }
@@ -1570,7 +1570,7 @@ input:disabled, select:disabled, textarea:disabled {
   .highlights { grid-template-columns: minmax(0, 1fr); }
   .highlight { border-left: 0; padding: var(--space-5) 0; border-top: 1px solid var(--line2); }
   .highlight:first-child { border-top: 0; }
-  .section-head { padding: var(--space-10) 0 var(--space-7); margin-bottom: var(--space-8); }
+  .section-head { padding: var(--space-10) 0 var(--space-4); margin-bottom: var(--space-6); }
   .section-head h1 { font-size: var(--fs-2xl); }
   .now-grid { grid-template-columns: 1fr; }
   .field-row, .field-row-3 { grid-template-columns: 1fr; gap: 0; }
