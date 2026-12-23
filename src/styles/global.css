@@ -869,15 +869,14 @@ input:disabled, select:disabled, textarea:disabled {
   .sketch-open:hover .print { transform: translateY(-4px); }
 }
 .print img { width: 100%; background: var(--paper2); }
-/* Each drawing sits in the same 4:3 frame, so the grid rows line up. */
+/* Each drawing sits in the same 4:3 frame with a border, like a print in a mount. The grid rows line up. */
 .sketch .print { aspect-ratio: 4 / 3; background: var(--paper2); }
-.sketch .print img { height: 100%; object-fit: contain; }
+.sketch .print img { height: 100%; object-fit: contain; padding: var(--space-5); }
 .sketch figcaption {
-  display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); align-items: baseline;
-  margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--line);
+  display: grid; gap: var(--space-2); margin-top: var(--space-4);
 }
 .sketch-title { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--fs-lg); line-height: 1; color: var(--ink); }
-.sketch-note { flex-basis: 100%; font-size: var(--fs-md); color: var(--ink2); }
+.sketch-note { font-size: var(--fs-md); color: var(--ink2); }
 .missing-image {
   display: grid; place-items: center; gap: var(--space-3); aspect-ratio: 4 / 3;
   background: var(--paper2); color: var(--ink3); text-align: center;
