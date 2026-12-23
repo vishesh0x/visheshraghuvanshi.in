@@ -81,9 +81,6 @@ const pageSchema: PageSchema | undefined = milestone
           <div class={`detail-grid ${photoUrl ? 'has-image' : ''}`}>
             <div>
               <header class="detail-head detail-head-flush">
-                <div class="section-icon">
-                  <Icon name={icon} size={40} />
-                </div>
                 {milestone.is_demo && <p class="detail-demo"><span class="chip chip-demo">Demo</span></p>}
                 <h1>{milestone.title}</h1>
                 <p class="detail-meta">

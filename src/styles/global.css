@@ -970,7 +970,9 @@ input:disabled, select:disabled, textarea:disabled {
 .detail-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-10); }
 .detail-grid.has-image { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
 .detail-print { margin: 0; }
-.detail-print img { width: 100%; outline: 1px solid color-mix(in oklab, var(--ink) 8%, transparent); outline-offset: -1px; }
+/* The picture stays in view next to a long list of steps. */
+@media (min-width: 901px) { .detail-grid.has-image > .detail-print { position: sticky; top: 88px; } }
+.detail-print img { width: 100%; border-radius: var(--r-tile); outline: 1px solid color-mix(in oklab, var(--ink) 8%, transparent); outline-offset: -1px; }
 .detail-section { padding: var(--space-6) 0 var(--space-8); border-top: 1px solid var(--line); max-width: 720px; }
 .detail-head + .detail-section, .detail-head + .detail-next { border-top: 0; padding-top: 0; }
 .detail-section h2 { font-size: var(--fs-xl); margin-bottom: var(--space-3); }

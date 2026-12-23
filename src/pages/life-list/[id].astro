@@ -86,9 +86,6 @@ const pageSchema: PageSchema | undefined = item
           <div class={`detail-grid ${coverUrl ? 'has-image' : ''}`}>
             <div>
               <header class="detail-head detail-head-flush">
-                <div class="section-icon">
-                  <Icon name="flag" size={40} />
-                </div>
                 {item.is_demo && <p class="detail-demo"><span class="chip chip-demo">Demo</span></p>}
                 <h1>{item.title}</h1>
                 <p class="detail-meta">
