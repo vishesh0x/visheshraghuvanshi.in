@@ -203,16 +203,15 @@ const shelfDescription = books.length
                 Want to read
                 <span class="group-count tnum">{want.length}</span>
               </h2>
-              <ul class="want-list">
+              <ul class="cover-grid">
                 {want.map((book) => (
-                  <li data-book data-status="want" data-favourite={book.favourite ? '1' : '0'}>
-                    <a href={`/bookshelf/${book.id}`}>
-                      <span class="want-title">
-                        {book.is_demo && <span class="chip chip-demo">Demo</span>}
-                        {book.title}
-                      </span>
-                      {book.author && <span class="want-author">{book.author}</span>}
-                    </a>
+                  <li class="book card-link" data-book data-status="want" data-favourite={book.favourite ? '1' : '0'}>
+                    <BookCover book={book} coverUrl={img(book.cover_image_key, 360, Astro.request)} decorative />
+                    <h3>
+                      {book.is_demo && <span class="chip chip-demo">Demo</span>}
+                      <a class="stretched" href={`/bookshelf/${book.id}`}>{book.title}</a>
+                    </h3>
+                    {book.author && <p class="book-author">{book.author}</p>}
                   </li>
                 ))}
               </ul>
