@@ -933,7 +933,7 @@ input:disabled, select:disabled, textarea:disabled {
 .weeks { margin: var(--space-16) 0 var(--space-8); padding-top: var(--space-4); border-top: var(--rule-heavy) solid var(--ink); }
 .weeks-title { font-size: var(--fs-2xl); margin-bottom: var(--space-3); }
 .weeks-text { max-width: 60ch; color: var(--ink2); }
-.weeks-svg { display: block; width: 100%; max-width: 900px; height: auto; margin: var(--space-6) 0 var(--space-4); }
+.weeks-svg { display: block; width: 100%; height: auto; margin: var(--space-6) 0 var(--space-4); }
 .weeks-svg-tall { display: none; max-width: 420px; }
 @media (max-width: 640px) {
   .weeks-svg-wide { display: none; }
@@ -1831,12 +1831,10 @@ input:disabled, select:disabled, textarea:disabled {
 @media (max-width: 900px) { .cover-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-7) var(--space-4); } }
 @media (max-width: 560px) { .cover-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6) var(--space-3); } .cover-grid .book h3 { font-size: var(--fs-xs); } }
 
-/* Stats: groups of number tiles. */
-.stat-group { margin-top: var(--space-10); }
-.stat-group-title { font-size: var(--fs-xl); margin-bottom: var(--space-4); }
+/* Stats: number tiles that fill the row. */
 .stat-tiles {
   list-style: none; margin: 0; padding: 0;
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(180px, 46%), 1fr)); gap: var(--space-3);
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(170px, 46%), 1fr)); gap: var(--space-3);
 }
 .stat-tile {
   border: 1px solid var(--line); border-radius: var(--r-card); background: var(--surface, var(--paper));
@@ -1845,7 +1843,7 @@ input:disabled, select:disabled, textarea:disabled {
 .stat-tile:hover { border-color: var(--ink3); }
 .stat-tile:active { transform: scale(0.98); }
 .stat-tile a { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-5); color: var(--ink); text-decoration: none; }
-.stat-value { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--fs-2xl); line-height: 1; }
+.stat-value { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--fs-xl); line-height: 1; white-space: nowrap; }
 .stat-label { font-family: var(--font-text); font-size: var(--fs-sm); color: var(--ink2); }
 
 /* ---------- Home: the name and a status line, with cards for the latest entries ---------- */

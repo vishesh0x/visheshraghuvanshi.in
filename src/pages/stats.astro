@@ -40,36 +40,19 @@ const steps = dreams.flatMap((dream) => dream.ladder);
 const stepsDone = steps.filter((step) => step.done).length;
 
 type Tile = { value: string; label: string; href: string };
-const groups: { title: string; tiles: Tile[] }[] = [
-  {
-    title: 'Books',
-    tiles: [
-      { value: String(finishedThisYear), label: `finished in ${year}`, href: '/bookshelf' },
-      { value: String(stats.books_finished_total), label: stats.books_finished_total === 1 ? 'book finished' : 'books finished', href: '/bookshelf' },
-      { value: String(stats.books_reading), label: 'in progress', href: '/bookshelf' },
-      { value: String(wantBooks), label: wantBooks === 1 ? 'book to read' : 'books to read', href: '/bookshelf' },
-      { value: pagesRead ? pagesRead.toLocaleString('en') : '0', label: 'pages read', href: '/bookshelf' },
-      { value: String(favouriteBooks), label: favouriteBooks === 1 ? 'favourite' : 'favourites', href: '/bookshelf' },
-      { value: averageRating || '0', label: 'average rating of 5', href: '/bookshelf' },
-    ].filter((tile) => tile.value !== '0'),
-  },
-  {
-    title: 'Life list',
-    tiles: [
-      { value: `${stats.dreams_done} of ${stats.dreams_total}`, label: 'dreams done', href: '/life-list' },
-      { value: String(stats.dreams_in_progress), label: 'in progress', href: '/life-list' },
-      { value: steps.length ? `${stepsDone} of ${steps.length}` : '0', label: 'steps done', href: '/life-list' },
-    ].filter((tile) => tile.value !== '0' && tile.value !== '0 of 0'),
-  },
-  {
-    title: 'Sketchbook and milestones',
-    tiles: [
-      { value: String(stats.drawings_count), label: stats.drawings_count === 1 ? 'drawing' : 'drawings', href: '/sketchbook' },
-      { value: String(stats.milestones_count), label: stats.milestones_count === 1 ? 'milestone' : 'milestones', href: '/milestones' },
-    ].filter((tile) => tile.value !== '0'),
-  },
-].filter((group) => group.tiles.length > 0);
-const rows = groups;
+const tiles: Tile[] = [
+  { value: String(finishedThisYear), label: `finished in ${year}`, href: '/bookshelf' },
+  { value: String(stats.books_finished_total), label: stats.books_finished_total === 1 ? 'book finished' : 'books finished', href: '/bookshelf' },
+  { value: String(stats.books_reading), label: stats.books_reading === 1 ? 'book in progress' : 'books in progress', href: '/bookshelf' },
+  { value: String(wantBooks), label: wantBooks === 1 ? 'book to read' : 'books to read', href: '/bookshelf' },
+  { value: pagesRead ? pagesRead.toLocaleString('en') : '0', label: 'pages read', href: '/bookshelf' },
+  { value: String(favouriteBooks), label: favouriteBooks === 1 ? 'favourite book' : 'favourite books', href: '/bookshelf' },
+  { value: averageRating || '0', label: 'average rating of 5', href: '/bookshelf' },
+  { value: `${stats.dreams_done} of ${stats.dreams_total}`, label: stats.dreams_total === 1 ? 'dream done' : 'dreams done', href: '/life-list' },
+  { value: steps.length ? `${stepsDone} of ${steps.length}` : '0', label: 'steps done', href: '/life-list' },
+  { value: String(stats.drawings_count), label: stats.drawings_count === 1 ? 'drawing' : 'drawings', href: '/sketchbook' },
+  { value: String(stats.milestones_count), label: stats.milestones_count === 1 ? 'milestone' : 'milestones', href: '/milestones' },
+].filter((tile) => tile.value !== '0' && tile.value !== '0 of 0');
 const name = settings.display_name.trim() || settings.site_title;
 const pageSchema: PageSchema = {
   type: 'WebPage',
@@ -88,25 +71,22 @@ const pageSchema: PageSchema = {
       loggedIn={auth.authenticated}
     />
 
-    {groups.map((group) => (
-      <section class="stat-group" aria-label={group.title}>
-        <h2 class="stat-group-title">{group.title}</h2>
-        <ul class="stat-tiles">
-          {group.tiles.map((tile) => (
-            <li class="stat-tile card-link">
-              <a class="stretched" href={tile.href}>
-                <span class="stat-value tnum">{tile.value}</span>
-                <span class="stat-label">{tile.label}</span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))}
+    {tiles.length > 0 && (
+      <ul class="stat-tiles">
+        {tiles.map((tile) => (
+          <li class="stat-tile">
+            <a href={tile.href}>
+              <span class="stat-value tnum">{tile.value}</span>
+              <span class="stat-label">{tile.label}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )}
 
     <LifeInWeeks birthdate={settings.birthdate ?? ''} />
 
-    {rows.length === 0 && !weeks && (
+    {tiles.length === 0 && !weeks && (
       <EmptyState
         icon="chart"
         title="No numbers yet."
