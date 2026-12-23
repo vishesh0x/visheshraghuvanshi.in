@@ -113,8 +113,8 @@ An empty time zone also hides the clock.
 The `birthdate` value uses `YYYY-MM-DD`.
 An empty value is also valid.
 The value controls the life-in-weeks view.
-The value is public after the owner sets it.
-That view needs the public value.
+Public routes give only the year and the month, as `YYYY-MM`.
+Admin routes give the full date.
 Use an empty value to hide the birthdate.
 
 The `demo_mode` value is `true` with sample content.

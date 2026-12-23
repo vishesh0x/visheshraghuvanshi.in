@@ -295,8 +295,9 @@ export function lifeInWeeks(birthdate: string): {
   livedWeeks: number;
   ageYears: number;
 } | null {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthdate)) return null;
-  const born = new Date(`${birthdate}T00:00:00Z`).getTime();
+  // The count starts on day 1 of the month. A count from the real day would show that day to visitors.
+  if (!/^\d{4}-\d{2}(-\d{2})?$/.test(birthdate)) return null;
+  const born = new Date(`${birthdate.slice(0, 7)}-01T00:00:00Z`).getTime();
   if (Number.isNaN(born)) return null;
   const now = Date.now();
   if (born > now) return null;

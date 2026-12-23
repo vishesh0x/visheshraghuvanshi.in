@@ -190,6 +190,11 @@ export async function getSettings(db: D1Database): Promise<SiteSettings> {
   return settings;
 }
 
+/** Visitors get only the year and the month of the birthdate. The full date stays in the dashboard. */
+export function publicSettings(settings: SiteSettings): SiteSettings {
+  return { ...settings, birthdate: settings.birthdate.slice(0, 7) };
+}
+
 /**
  * Older sites saved the starter legal text with notes for the owner, for
  * example "The owner must review the text". Visitors must not see these

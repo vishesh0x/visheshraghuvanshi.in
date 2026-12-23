@@ -91,7 +91,7 @@ import {
 } from '../lib/totp';
 import { clearDemo, demoCounts, seedDemo } from '../lib/seed';
 import { turnstileStatus, verifyTurnstile } from '../lib/turnstile';
-import { getSettings, updateSettings } from '../lib/settings';
+import { getSettings, publicSettings, updateSettings } from '../lib/settings';
 import type {
   AppEnv,
   Book,
@@ -482,7 +482,7 @@ app.get('/health', (c) => c.json({ ok: true }));
 
 app.get('/settings', async (c) =>
   c.json({
-    settings: await getSettings(c.env.DB),
+    settings: publicSettings(await getSettings(c.env.DB)),
     // The response has public widget data only. The secret stays on the Worker.
     turnstile: turnstileStatus(c.env),
   }),
@@ -652,7 +652,7 @@ app.get('/home', async (c) => {
     ),
   ]);
   return c.json({
-    settings,
+    settings: publicSettings(settings),
     stats,
     life_items: life.map(mapLifeItem),
     books: books.map(mapBook),
