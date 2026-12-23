@@ -7,7 +7,7 @@
    Journal Display (Bricolage Grotesque 800, width 75) sets every head.
    Journal Serif (Source Serif 4) sets reading text and standfirsts.
    Journal UI (Bricolage Grotesque, full width) sets labels, controls and the dashboard.
-   Square corners. The 4px ink rule marks only the top of a page section. Inside a section, 1px lines.
+   Soft corners on cards, controls and pictures. A thin ink line marks the top of a page section.
    One orange, the colour of the VR logo: --accent (#F08A1C) for fills and marks only.
    Text in the light theme uses --accent-text (#A14F00), because #F08A1C on paper is 2.3:1.
    No grain, no glass, no shadow, no entrance animation. State motion only.
@@ -1664,7 +1664,7 @@ input:disabled, select:disabled, textarea:disabled {
 .cover-grid .cloth-cover { padding: var(--space-3); }
 .cover-grid .cloth-title { font-size: var(--fs-md); overflow-wrap: anywhere; }
 @media (max-width: 900px) { .cover-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-7) var(--space-4); } }
-@media (max-width: 560px) { .cover-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6) var(--space-3); } .cover-grid .book h3 { font-size: var(--fs-xs); } }
+@media (max-width: 560px) { .cover-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6) var(--space-3); } .cover-grid .book h3 { font-size: var(--fs-xs); } .cover-grid .cloth-cover { padding: var(--space-2); } .cover-grid .cloth-title { font-size: var(--fs-sm); } }
 
 /* Stats: number tiles that fill the row. */
 .stat-tiles {
