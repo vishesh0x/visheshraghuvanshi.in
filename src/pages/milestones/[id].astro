@@ -28,13 +28,6 @@ const index = milestone ? milestones.findIndex((entry) => entry.id === milestone
 const newer = index > 0 ? milestones[index - 1] : null;
 const older = index >= 0 && index < milestones.length - 1 ? milestones[index + 1] : null;
 const photoUrl = milestone ? img(milestone.image_key, 960, Astro.request) : null;
-const CATEGORY_ICONS: Record<string, string> = {
-  life: 'sprout', site: 'notebook', drawing: 'pencil', book: 'book',
-  travel: 'plane', home: 'home', work: 'flag', family: 'heart', health: 'sun',
-};
-const icon = milestone
-  ? (CATEGORY_ICONS[milestone.category.trim().toLowerCase()] ?? 'star')
-  : 'path';
 const description = milestone
   ? milestone.note || `${formatDate(milestone.date)}${milestone.category ? `, ${milestone.category}` : ''}.`
   : 'This milestone is not on this site.';
