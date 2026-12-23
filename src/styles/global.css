@@ -1588,6 +1588,8 @@ input:disabled, select:disabled, textarea:disabled {
   .shelf { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--space-8) var(--space-4); }
   .sketch-grid { grid-template-columns: 1fr; }
   .detail-grid.has-image, .detail-proof.has-image { grid-template-columns: 1fr; }
+  .detail-grid.has-image { gap: var(--space-6); }
+  .detail-grid.has-image > .detail-print { order: -1; }
   .site-footer { margin-top: var(--space-20); padding-top: var(--space-12); }
   .site-footer .footer-base { flex-direction: column; gap: var(--space-2); }
   .storage-row { grid-template-columns: 44px minmax(0, 1fr) auto; }
@@ -1791,12 +1793,12 @@ input:disabled, select:disabled, textarea:disabled {
 
 /* A long list of steps shows as a grid of short cards. */
 .ladder-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 45%), 1fr));
   gap: var(--space-2); max-width: none;
 }
 .ladder-grid li {
   border: 1px solid var(--line); border-radius: var(--r-tile);
-  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-10); font-size: var(--fs-sm);
+  padding: var(--space-3) var(--space-3) var(--space-3) var(--space-10); font-size: var(--fs-sm); overflow-wrap: break-word;
 }
 .ladder-grid li::before { left: var(--space-3); top: 15px; }
 .ladder-grid li.rung-done::after { left: calc(var(--space-3) + 5px); top: 18px; }
