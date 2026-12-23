@@ -48,7 +48,7 @@ const pageSchema: PageSchema = {
             const thumb = img(drawing.image_key, 720, Astro.request);
             const large = img(drawing.image_key, 1600, Astro.request);
             return (
-              <figure class="sketch">
+              <figure class="sketch" id={`sketch-${drawing.id}`}>
                 <button
                   class="sketch-open"
                   type="button"

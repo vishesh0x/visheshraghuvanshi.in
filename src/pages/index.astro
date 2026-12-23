@@ -14,6 +14,7 @@ import {
   countLabel,
   LIFE_STATUS_LABELS,
 } from '../lib/site';
+import type { Book } from '../lib/types';
 import { itemList, personName as getPersonName, type JsonLdNode, type PageSchema } from '../lib/structured-data';
 
 export const prerender = false;
@@ -27,13 +28,14 @@ const notes = home.notes ?? [];
 const now = nowEntries(settings);
 const avatarUrl = img(settings.avatar_image_key, 160, Astro.request);
 const heroUrl = img(settings.hero_image_key, 960, Astro.request);
+const latestSketch = drawings[0];
 const sketchUrl = drawings[0] ? img(drawings[0].image_key, 640, Astro.request) : null;
 
 const nextDream =
   life_items.find((item) => item.status === 'in_progress') ??
   life_items.find((item) => item.status === 'dreaming');
+const dreamUrl = nextDream ? img(nextDream.cover_image_key, 640, Astro.request) : null;
 const readingBook = books.find((book) => book.status === 'reading');
-const latestSketch = drawings[0];
 const latestMilestone = milestones[0];
 const demoAnywhere =
   settings.demo_mode ||
@@ -61,9 +63,9 @@ if (place && zone) {
 const dreamSteps = nextDream ? nextDream.ladder : [];
 const dreamStepsDone = dreamSteps.filter((step) => step.done).length;
 
-// "On this site": each section that has entries, with a summary
-// and its newest entries as plain text links. All text comes from the entries.
-type IndexEntry = { title: string; href: string; note?: string };
+// Each section that has entries, with a summary and its newest entries. Books show
+// covers and drawings show pictures. An entry in the cards above does not show again.
+type IndexEntry = { title: string; href: string; note?: string; book?: Book; imageUrl?: string | null };
 type IndexBlock = { key: string; title: string; href: string; summary: string; line: string; entries: IndexEntry[]; more: string };
 const byNewest = (a?: string | null, b?: string | null) => (b ?? '').localeCompare(a ?? '');
 const finishedBooks = books
@@ -97,10 +99,11 @@ const indexBlocks: IndexBlock[] = ([
     href: '/bookshelf',
     summary: `${countLabel(books.length, 'book', 'books')}${bookParts.length ? `: ${bookParts.join(', ')}` : ''}.`,
     line: `${countLabel(books.length, 'book', 'books')} on the bookshelf${bookParts.length ? `: ${bookParts.join(', ')}` : ''}.`,
-    entries: [...readingBooks, ...finishedBooks, ...wantBooks].slice(0, 6).map((book) => ({
+    entries: [...readingBooks, ...finishedBooks, ...wantBooks].filter((book) => book !== readingBook).slice(0, 6).map((book) => ({
+      book,
       title: book.title,
       href: `/bookshelf/${book.id}`,
-      note: [book.author, BOOK_STATUS_LABELS[book.status].toLowerCase()].filter(Boolean).join(', '),
+      note: book.author || BOOK_STATUS_LABELS[book.status],
     })),
     more: 'All books',
   },
@@ -110,7 +113,7 @@ const indexBlocks: IndexBlock[] = ([
     href: '/life-list',
     summary: `${countLabel(life_items.length, 'dream', 'dreams')}, ${lifeDone} done.`,
     line: `${countLabel(life_items.length, 'dream', 'dreams')} on the life list, ${lifeDone} done.`,
-    entries: life_items.slice(0, 6).map((item) => {
+    entries: life_items.filter((item) => item !== nextDream).slice(0, 6).map((item) => {
       const done = item.ladder.filter((step) => step.done).length;
       return {
         title: item.title,
@@ -128,7 +131,7 @@ const indexBlocks: IndexBlock[] = ([
     href: '/milestones',
     summary: `${countLabel(stats.milestones_count || milestones.length, 'milestone', 'milestones')}. The newest is first.`,
     line: `${countLabel(stats.milestones_count || milestones.length, 'milestone', 'milestones')}.`,
-    entries: milestones.slice(0, 5).map((milestone) => ({
+    entries: milestones.slice(1, 6).map((milestone) => ({
       title: milestone.title,
       href: `/milestones/${milestone.id}`,
       note: formatDateShort(milestone.date),
@@ -141,9 +144,10 @@ const indexBlocks: IndexBlock[] = ([
     href: '/sketchbook',
     summary: `${countLabel(stats.drawings_count || drawings.length, 'drawing', 'drawings')}. The newest is first.`,
     line: `${countLabel(stats.drawings_count || drawings.length, 'drawing', 'drawings')} in the sketchbook.`,
-    entries: drawings.slice(0, 5).map((drawing) => ({
+    entries: drawings.slice(1, 5).map((drawing) => ({
+      imageUrl: img(drawing.image_key, 480, Astro.request),
       title: drawing.title || 'A drawing with no title',
-      href: '/sketchbook',
+      href: `/sketchbook#sketch-${drawing.id}`,
       note: drawing.drawn_date ? formatDateShort(drawing.drawn_date) : '',
     })),
     more: 'The sketchbook',
@@ -228,6 +232,7 @@ const name = settings.display_name.trim() || settings.site_title;
           )}
           {nextDream && (
             <article class="bento-card card-link">
+              {dreamUrl && <img class="bento-image" src={dreamUrl} alt="" decoding="async" />}
               <p class="bento-kind"><Icon name="flag" size={16} /> Life list</p>
               <h2 class="bento-title">
                 <a class="stretched" href={`/life-list/${nextDream.id}`}>{nextDream.title}</a>
@@ -257,11 +262,11 @@ const name = settings.display_name.trim() || settings.site_title;
             </article>
           )}
           {latestSketch && (
-            <article class="bento-card card-link bento-sketch">
-              {sketchUrl && <img src={sketchUrl} alt="" loading="lazy" decoding="async" />}
+            <article class="bento-card card-link">
+              {sketchUrl && <img class="bento-image" src={sketchUrl} alt="" decoding="async" />}
               <p class="bento-kind"><Icon name="pencil" size={16} /> Latest drawing</p>
               <h2 class="bento-title">
-                <a class="stretched" href="/sketchbook">{latestSketch.title || 'A drawing with no title'}</a>
+                <a class="stretched" href={`/sketchbook#sketch-${latestSketch.id}`}>{latestSketch.title || 'A drawing with no title'}</a>
               </h2>
               {latestSketch.drawn_date && <p class="meta">{formatDateShort(latestSketch.drawn_date)}</p>}
             </article>
@@ -279,28 +284,25 @@ const name = settings.display_name.trim() || settings.site_title;
       )}
     </section>
 
-    {indexBlocks.length > 0 && (
-      <section class="home-index" aria-labelledby="home-index-title">
-        <h2 id="home-index-title" class="home-index-title">On this site</h2>
-        <div class="home-index-grid">
-          {indexBlocks.map((block) => (
-            <section class="index-block" aria-labelledby={`index-${block.key}`}>
-              <h3 id={`index-${block.key}`} class="index-title"><a href={block.href}>{block.title}</a></h3>
-              <p class="index-summary">{block.summary}</p>
-              <ul class="index-list">
-                {block.entries.map((entry) => (
-                  <li>
-                    <a href={entry.href}>{entry.title}</a>
-                    {entry.note && <span class="index-note">{entry.note}</span>}
-                  </li>
-                ))}
-              </ul>
-              <a class="index-more" href={block.href}>{block.more} <Icon name="arrow-right" size={16} /></a>
-            </section>
-          ))}
+    {indexBlocks.filter((block) => block.entries.length > 0).map((block) => (
+      <section class="home-block" aria-labelledby={`index-${block.key}`}>
+        <div class="home-block-head">
+          <h2 id={`index-${block.key}`}><a href={block.href}>{block.title}</a></h2>
+          <p>{block.summary}</p>
+          <a class="index-more" href={block.href}>{block.more} <Icon name="arrow-right" size={16} /></a>
         </div>
+        <ul class={block.key === 'books' ? 'cover-grid' : block.key === 'sketch' ? 'sketch-strip' : 'index-list'}>
+          {block.entries.map((entry) => (
+            <li class={entry.book ? 'book card-link' : block.key === 'sketch' ? 'card-link' : undefined}>
+              {entry.book && <BookCover book={entry.book} coverUrl={img(entry.book.cover_image_key, 360, Astro.request)} decorative />}
+              {entry.imageUrl && <img src={entry.imageUrl} alt="" loading="lazy" decoding="async" />}
+              <h3><a class={entry.book || block.key === 'sketch' ? 'stretched' : undefined} href={entry.href}>{entry.title}</a></h3>
+              {entry.note && <p class="index-note">{entry.note}</p>}
+            </li>
+          ))}
+        </ul>
       </section>
-    )}
+    ))}
 
     {
       !hasCards && (
