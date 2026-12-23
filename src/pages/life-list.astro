@@ -101,9 +101,11 @@ const lifeDescription = items.length
             {items.length === 1 ? 'dream' : 'dreams'} done
             {inProgressCount > 0 && <span>, {inProgressCount} in progress</span>}.
           </p>
-          <div class="progress-line" role="img" aria-label={`${doneCount} of ${countLabel(items.length, 'dream', 'dreams')} done`}>
-            <span style={`transform:scaleX(${progress / 100})`} />
-          </div>
+          {doneCount > 0 && (
+            <div class="progress-line" role="img" aria-label={`${doneCount} of ${countLabel(items.length, 'dream', 'dreams')} done`}>
+              <span style={`transform:scaleX(${progress / 100})`} />
+            </div>
+          )}
 
           {FILTERS.length > 0 && (
             <div class="filter-tabs" role="group" aria-label="Filter dreams by status">
@@ -140,7 +142,8 @@ const lifeDescription = items.length
                           <path class="tick" d="M8.5 14.5l4 4 7-8" />
                         </svg>
                       </span>
-                      <div>
+                      <div class={`life-body ${coverUrl ? 'has-cover' : ''}`}>
+                        <div>
                         <h3 class="life-title">
                           {item.is_demo && (
                             <span class="chip chip-demo">Demo</span>
@@ -158,17 +161,19 @@ const lifeDescription = items.length
                             <span class="done-date">Completed on {formatDate(item.done_date)}</span>
                           )}
                         </p>
+                        </div>
                         {coverUrl && (
                           <a class="life-thumb" href={`/life-list/${item.id}`} aria-label={`Open ${item.title}`}>
                             <img
                               src={coverUrl}
                               srcset={imgSrcset(item.cover_image_key, [420, 720, 960], Astro.request)}
-                              sizes="(max-width: 640px) 100vw, 420px"
+                              sizes="(max-width: 900px) 100vw, 520px"
                               alt={item.cover_image_alt || `Cover image for ${item.title}`}
                               loading="lazy"
                             />
                           </a>
                         )}
+                        <div class="life-rest">
                         {item.status !== 'done' && item.next_rung && (
                           <p class="life-next">
                             <Icon name="arrow-right" size={18} />
@@ -213,6 +218,7 @@ const lifeDescription = items.length
                             )}
                           </div>
                         )}
+                        </div>
                       </div>
                     </article>
                   );

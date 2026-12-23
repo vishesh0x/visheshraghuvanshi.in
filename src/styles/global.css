@@ -766,7 +766,13 @@ input:disabled, select:disabled, textarea:disabled {
 .life-title .strike { display: none; }
 .life-meta { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-3); }
 .done-date { color: var(--accent-text); font-family: var(--font-text); font-size: var(--fs-sm); font-weight: var(--weight-strong); }
-.life-thumb { display: block; max-width: 420px; margin-top: var(--space-4); }
+.life-thumb { display: block; margin-top: var(--space-4); }
+.life-thumb img { width: 100%; border-radius: var(--r-tile); }
+/* On a wide screen the cover is on the right, next to the title and the steps. */
+@media (min-width: 901px) {
+  .life-body.has-cover { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: var(--space-12); }
+  .life-body.has-cover .life-thumb { grid-column: 2; grid-row: 1 / 3; margin-top: 0; }
+}
 .life-thumb img, .life-proof img, .milestone img {
   outline: 1px solid color-mix(in oklab, var(--ink) 8%, transparent); outline-offset: -1px;
 }
