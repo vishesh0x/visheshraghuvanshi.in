@@ -79,31 +79,29 @@ The site needs no other third-party account.
 
 ## Design
 
-The design is a quiet journal on warm paper.
+The design is a contemporary magazine on plain white.
 The top bar is a plain row with a thin line.
-The active link has a thin accent underline.
-Each page has a large serif title and a margin note.
-The contents index shows exact section counts.
-The footer is an ink panel.
-The full name closes each page as a large serif wordmark.
+The active link has an orange underline.
+On a phone, a bar at the bottom shows the sections.
+The home page shows the newest entries as cards.
+Below the cards, books show covers and drawings show pictures.
+The footer is a dark panel.
 
 The clock shows only if the owner sets a location and a time zone.
 The owner sets both values in Settings.
 The clock does not show without both values.
 
-The light theme uses ink on warm paper.
-The accent color is burnt sienna.
-Green marks finished items.
-Ochre marks sample entries.
-The dark theme uses near-black paper.
-A light grain covers the paper.
+The light theme uses near-black ink and neutral greys.
+The dark theme uses a near-black page.
+The one accent color is orange.
 
-Titles and notes use Newsreader.
-Text and controls use Hanken Grotesk.
+Titles use Bricolage Grotesque in a narrow, heavy style.
+Text and notes use Source Serif 4.
+Controls use Bricolage Grotesque.
 Dates and counts use tabular figures.
 Both fonts have an OFL license.
-Fontsource supplies the self-hosted font files.
-Icons are animated geometric shapes.
+The site serves its own font files.
+Icons come from the Tabler set.
 
 The site respects reduced-motion settings.
 
