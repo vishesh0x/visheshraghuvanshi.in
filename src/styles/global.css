@@ -1663,8 +1663,8 @@ input:disabled, select:disabled, textarea:disabled {
 .cover-grid .book-author { font-family: var(--font-text); font-size: var(--fs-xs); color: var(--ink3); }
 .cover-grid .cloth-cover { padding: var(--space-3); }
 .cover-grid .cloth-title { font-size: var(--fs-md); overflow-wrap: anywhere; }
-@media (max-width: 900px) { .cover-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-7) var(--space-4); } }
-@media (max-width: 560px) { .cover-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6) var(--space-3); } .cover-grid .book h3 { font-size: var(--fs-xs); } .cover-grid .cloth-cover { padding: var(--space-2); } .cover-grid .cloth-title { font-size: var(--fs-sm); } }
+@media (max-width: 900px) { .cover-grid { gap: var(--space-7) var(--space-4); } }
+@media (max-width: 700px) { .cover-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6) var(--space-3); } .cover-grid .book h3 { font-size: var(--fs-xs); } .cover-grid .cloth-cover { padding: var(--space-2); } .cover-grid .cloth-title { font-size: var(--fs-sm); } }
 
 /* Stats: number tiles that fill the row. */
 .stat-tiles {
