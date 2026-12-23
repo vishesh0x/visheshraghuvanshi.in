@@ -1038,7 +1038,7 @@ input:disabled, select:disabled, textarea:disabled {
 /* ---------- Contact + socials ---------- */
 .contact-head .section-head { margin-bottom: var(--space-10); }
 .contact-grid {
-  display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-16);
+  display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: var(--space-14);
   align-items: start; padding-bottom: var(--space-6);
 }
 .contact-subhead {
