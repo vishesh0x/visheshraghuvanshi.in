@@ -121,6 +121,10 @@ Use a name for your D1 database.
 Edit `bucket_name` in `wrangler.toml`.
 Use a name for your R2 bucket.
 
+Edit `routes` in `wrangler.toml`.
+Use your domains, or remove `routes`.
+A deploy fails with a domain from another account.
+
 Edit `site` in `astro.config.mjs`.
 Use your public site address.
 
@@ -250,9 +254,7 @@ Add the preview hostname only if you use it.
 Add `TOTP_SECRET_KEY` as a secret.
 Add that secret only before TOTP enrollment.
 
-Attach the domain after the deploy.
-Use Worker, Settings, Domains & Routes.
-Select Add and then Custom domain.
+The deploy attaches the domains in `routes`.
 Step 7 gives the domain procedure.
 
 #### Domain shows a placeholder
@@ -407,15 +409,14 @@ Remove all sample data in the dashboard.
 
 ### 7. Add a custom domain
 
-Open your Worker in the Cloudflare dashboard.
-Open Settings and then Domains & Routes.
-Select Add and then Custom domain.
-Enter your domain name.
+Add your domain to `routes` in `wrangler.toml`.
+Also add the `www` name.
+The Worker sends `www` visitors to the main domain.
+Then deploy the Worker again.
 The domain DNS must use Cloudflare.
 Cloudflare creates the DNS record.
 
 Cloudflare also creates the certificate.
-The domain needs no code change.
 
 Enable image transformations for resized images.
 Open Images and then Transformations in Cloudflare.

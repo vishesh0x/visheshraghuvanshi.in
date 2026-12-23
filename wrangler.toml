@@ -15,6 +15,15 @@ main = "@astrojs/cloudflare/entrypoints/server"
 # Zone rules then cover each public request.
 workers_dev = false
 
+# Each deploy connects these domains to the Worker.
+# Cloudflare creates the DNS records and the certificates.
+# The Worker sends www visitors to the main domain.
+# Fork owners must use their own domains or remove this block.
+routes = [
+  { pattern = "visheshraghuvanshi.in", custom_domain = true },
+  { pattern = "www.visheshraghuvanshi.in", custom_domain = true },
+]
+
 # The compatibility date is recent.
 # Node.js compatibility is automatic from 2026-08-04.
 # The nodejs_compat flag is therefore unnecessary.
