@@ -10,9 +10,14 @@
  * gets a fresh page. Each dashboard change sets a new cache version
  * in the data center of the owner. The pages there then render again
  * at once. Other data centers show the change in 60 seconds or less.
+ *
+ * Each build has its own pages in the cache. A deploy removes the old
+ * CSS file, so a page from the old build has no styles.
  */
 
 export const PAGE_CACHE_SECONDS = 60;
+/** astro.config.mjs sets the value in a build. The tests have no value. */
+declare const __BUILD_ID__: string | undefined;
 const VERSION_PATH = '/__page-cache-version';
 
 const NO_CACHE_PREFIXES = [
@@ -64,7 +69,8 @@ async function currentVersion(cache: Cache, origin: string): Promise<string> {
 async function cacheKey(cache: Cache, request: Request): Promise<Request> {
   const url = new URL(request.url);
   const version = await currentVersion(cache, url.origin);
-  return new Request(`${url.origin}${url.pathname}?__v=${encodeURIComponent(version)}`);
+  const build = typeof __BUILD_ID__ === 'undefined' ? '0' : __BUILD_ID__;
+  return new Request(`${url.origin}${url.pathname}?__v=${encodeURIComponent(`${build}-${version}`)}`);
 }
 
 /** The function gives a cached page, or null. */

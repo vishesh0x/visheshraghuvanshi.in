@@ -19,6 +19,7 @@ class FakeCache {
 
 afterEach(() => {
   delete (globalThis as { caches?: unknown }).caches;
+  delete (globalThis as { __BUILD_ID__?: string }).__BUILD_ID__;
 });
 
 const page = () =>
@@ -56,6 +57,17 @@ describe('page cache rules', () => {
     expect(hit!.headers.get('x-page-cache')).toBe('hit');
     expect(hit!.headers.get('cache-control')).toBe('private, no-cache');
     await bumpPageCacheVersion('https://example.com/api/admin/settings');
+    expect(await readCachedPage(request)).toBeNull();
+  });
+
+  it('does not serve a page from an older build', async () => {
+    (globalThis as { caches?: unknown }).caches = { default: new FakeCache() };
+    const build = globalThis as { __BUILD_ID__?: string };
+    const request = new Request('https://example.com/now');
+    build.__BUILD_ID__ = 'old';
+    await storePage(request, page());
+    expect(await readCachedPage(request)).not.toBeNull();
+    build.__BUILD_ID__ = 'new';
     expect(await readCachedPage(request)).toBeNull();
   });
 

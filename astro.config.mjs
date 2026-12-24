@@ -36,6 +36,8 @@ export default defineConfig({
   // Astro sessions are not in use.
   // The false value prevents a KV namespace.
   session: false,
+  // The page cache uses this value. src/lib/page-cache.ts gives the reason.
+  vite: { define: { __BUILD_ID__: JSON.stringify(String(Date.now())) } },
   // The dev toolbar covers the page in local screenshots.
   devToolbar: { enabled: false },
 });
