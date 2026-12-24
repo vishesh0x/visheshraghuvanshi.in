@@ -1,47 +1,56 @@
 ---
 /**
- * The tile map of India. A visited place is a printed square, a place to
- * visit is an outline. A pointer or a tap shows the full name below the map.
- * Screen readers get 1 summary; the dream page has the full list as text.
+ * The map of India as a stamp album. A visited place has its stamp, a place
+ * to visit has an empty slot. A pointer or a tap shows the stamp large, with
+ * the full name. Screen readers get 1 summary; the dream page has the list.
  */
+import Stamp from './Stamp.astro';
+import { INKS, PLACE_MOTIFS } from '../lib/motifs';
 import type { IndiaTile } from '../lib/india';
 
 interface Props {
   tiles: IndiaTile[];
 }
 const { tiles } = Astro.props;
-const done = tiles.filter((tile) => tile.done).length;
-const summary = done === tiles.length ? `All ${done} places visited.` : `${done} visited, ${tiles.length - done} to go.`;
+const visited = tiles.filter((tile) => tile.done);
+const summary = visited.length === tiles.length ? `All ${visited.length} places visited.` : `${visited.length} visited, ${tiles.length - visited.length} to go.`;
+const motif = (code: string) => PLACE_MOTIFS[code] ?? 'hills';
+const first = visited.find((tile) => tile.code === 'MP') ?? visited[0];
+const inkOf = (tile: IndiaTile) => (tile.col * 2 + tile.row) % INKS;
 ---
 
 <figure class="india" data-india>
-  <div class="india-grid" role="img" aria-label={`Map of India. ${summary} Visited: ${tiles.filter((tile) => tile.done).map((tile) => tile.name).join(', ') || 'none yet'}.`}>
+  <div class="india-grid" role="img" aria-label={`Map of India. ${summary} Visited: ${visited.map((tile) => tile.name).join(', ') || 'none yet'}.`}>
     {tiles.map((tile) => (
       <span
-        class:list={['india-tile', { 'is-done': tile.done }]}
+        class:list={['india-tile', { 'is-done': tile.done, 'is-shown': tile === first }]}
         style={`grid-area:${tile.row}/${tile.col};--i:${tile.row + tile.col}`}
         data-place={tile.name}
       >
-        {tile.code}
+        {tile.done ? <Stamp motif={motif(tile.code)} ink={inkOf(tile)} /> : tile.code}
       </span>
     ))}
   </div>
-  <figcaption class="india-note" data-india-note data-summary={summary}>{summary}</figcaption>
+  <figcaption class="india-show" aria-hidden="true">
+    <span class="india-big" data-india-big>{first && <Stamp motif={motif(first.code)} ink={inkOf(first)} />}</span>
+    <span><b data-india-name>{first?.name ?? 'India'}</b><span data-india-note>{first ? 'Been there' : 'Still to go'}</span></span>
+  </figcaption>
 </figure>
 
 <script is:inline>
   document.querySelectorAll('[data-india]').forEach(function (map) {
-    var note = map.querySelector('[data-india-note]');
+    var big = map.querySelector('[data-india-big]');
     function show(event) {
       var tile = event.target.closest('[data-place]');
-      if (!tile) return;
-      note.textContent = tile.dataset.place + (tile.classList.contains('is-done') ? ': been there.' : ': still to go.');
+      if (!tile || tile.classList.contains('is-shown')) return;
+      map.querySelector('.is-shown')?.classList.remove('is-shown');
+      tile.classList.add('is-shown');
+      var stamp = tile.querySelector('svg');
+      big.replaceChildren(...(stamp ? [stamp.cloneNode(true)] : []));
+      map.querySelector('[data-india-name]').textContent = tile.dataset.place;
+      map.querySelector('[data-india-note]').textContent = stamp ? 'Been there' : 'Still to go';
     }
     map.addEventListener('pointerover', show);
     map.addEventListener('click', show);
-    map.addEventListener('pointerleave', function (event) {
-      // A tap also ends with a leave event. The name stays after a tap.
-      if (event.pointerType === 'mouse') note.textContent = note.dataset.summary;
-    });
   });
 </script>

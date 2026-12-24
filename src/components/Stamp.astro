@@ -1,0 +1,20 @@
+---
+/** A postage stamp: a perforated white sheet, a flat ground and a picture in 2 colours. */
+import { motifSvg, STAMP_EDGE, type Motif } from '../lib/motifs';
+
+interface Props {
+  motif: Motif;
+  ink?: number;
+  /** Letters at the bottom right corner. */
+  code?: string;
+  class?: string;
+}
+const { motif, ink = 0, code, class: className } = Astro.props;
+---
+
+<svg class:list={['stamp', `ink-${ink}`, className]} viewBox="0 0 100 120" aria-hidden="true">
+  <path class="stamp-sheet" d={STAMP_EDGE} />
+  <path class="stamp-ground" d="M8 8h84v104H8Z" />
+  <g class="stamp-picture" set:html={motifSvg(motif)} />
+  {code && <text class="stamp-code" x="87" y="108" text-anchor="end">{code}</text>}
+</svg>
