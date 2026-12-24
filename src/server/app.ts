@@ -1176,6 +1176,7 @@ async function securityState(c: ApiContext, admin: AdminUser) {
     totp_enabled_at: admin.totp_enabled_at,
     recovery_codes_remaining: await recoveryCodesRemaining(c.env.DB, admin.id),
     secret_encrypted: Boolean(admin.totp_secret?.startsWith('enc:v1:')),
+    key_ready: !totpKeyProblem(c.env.TOTP_SECRET_KEY),
   };
 }
 

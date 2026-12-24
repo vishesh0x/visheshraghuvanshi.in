@@ -342,6 +342,7 @@ export interface SecurityState {
   totp_enabled_at: string | null;
   recovery_codes_remaining: number;
   secret_encrypted: boolean;
+  key_ready: boolean;
 }
 
 export interface AdminShell {

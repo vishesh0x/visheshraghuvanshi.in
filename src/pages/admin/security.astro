@@ -35,7 +35,7 @@ const security = shell.security;
           <input id="enrol-password" name="password" type="password" autocomplete="current-password" />
         </div>
         <button class="btn btn-primary" type="submit" data-enrol-button>
-          <Icon name="key" size={18} /> Set up two-factor login
+          Set up two-factor login
         </button>
       </form>
 
@@ -66,7 +66,7 @@ const security = shell.security;
                 <input class="code-input" id="confirm-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="123456" />
               </div>
               <button class="btn btn-primary" type="submit" data-confirm-button>
-                <Icon name="check" size={18} /> Confirm and turn on
+                Confirm and turn on
               </button>
             </form>
           </div>
@@ -87,7 +87,7 @@ const security = shell.security;
           <Icon name="copy" size={17} /> Copy all the codes
         </button>
         <button class="btn btn-primary" type="button" data-recovery-done>
-          <Icon name="check" size={18} /> I saved the codes
+          I saved the codes
         </button>
       </p>
     </div>
@@ -106,7 +106,7 @@ const security = shell.security;
             <input id="regen-code" name="code" type="text" autocomplete="one-time-code" placeholder="123456" />
           </div>
           <button class="btn btn-quiet" type="submit" data-regenerate-button>
-            <Icon name="refresh" size={17} /> Make new codes
+            Make new codes
           </button>
         </form>
       </details>
@@ -124,14 +124,14 @@ const security = shell.security;
             <input id="disable-code" name="code" type="text" autocomplete="one-time-code" placeholder="123456" />
           </div>
           <button class="btn btn-quiet" type="submit" data-disable-button>
-            <Icon name="lock" size={17} /> Turn off two-factor login
+            Turn off two-factor login
           </button>
         </form>
       </details>
     </div>
 
     {
-      !security?.secret_encrypted && (
+      !security?.key_ready && (
         <p class="meta security-note">
           Set the TOTP_SECRET_KEY secret on the Worker before you turn on two-factor login. The README has the steps.
         </p>
@@ -158,7 +158,7 @@ const security = shell.security;
         <input id="confirm-password" name="confirmPassword" type="password" autocomplete="new-password" />
       </div>
       <button class="btn btn-primary" type="submit" data-password-button>
-        <Icon name="check" size={18} /> Change password
+        Change password
       </button>
     </form>
     <details class="security-help">
