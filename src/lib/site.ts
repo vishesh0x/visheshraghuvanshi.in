@@ -244,19 +244,19 @@ export function countLabel(
  * tint. One cover uses the strong accent colour. Each pair
  * gives a background colour and a text colour with good
  * contrast. The values match the light theme tokens in
- * global.css: --paper2, --sample-soft, --accent-soft,
- * --paper3, --ink, --accent, and --paper. The cover
+ * global.css: --raised, --warning-soft, --accent-soft,
+ * --track, --text, --accent, and --background. The cover
  * colour is data for 1 book, so the template writes the
  * literal value in the style. A token change needs a change
  * in this list too.
  */
 export const CLOTH_COLOURS: readonly { background: string; text: string }[] = [
-  { background: '#CF2136', text: '#FFFFFF' },
-  { background: '#FFB71B', text: '#1C1433' },
-  { background: '#2446D8', text: '#FFFFFF' },
-  { background: '#FF9DC3', text: '#1C1433' },
-  { background: '#0B7546', text: '#FFFFFF' },
-  { background: '#1C1433', text: '#FFFFFF' },
+  { background: '#B92256', text: '#FFFFFF' },
+  { background: '#FFCD4A', text: '#14204F' },
+  { background: '#2F55B8', text: '#FFFFFF' },
+  { background: '#F6C9DC', text: '#14204F' },
+  { background: '#BFD6F2', text: '#14204F' },
+  { background: '#14204F', text: '#FFFFFF' },
 ];
 
 export function clothColour(title: string): string {
@@ -411,7 +411,7 @@ export async function getAdminShell(request: Request): Promise<AdminShell> {
 /** Get a readable text colour for a generated cover colour. */
 export function clothTextColour(background: string): string {
   const pair = CLOTH_COLOURS.find((cloth) => cloth.background === background);
-  return pair ? pair.text : '#1C1433';
+  return pair ? pair.text : '#14204F';
 }
 
 /** The number of letters in the longest word. A display title gets its size from it. */

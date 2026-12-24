@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import { drawingNode, itemList, personName, type PageSchema } from '../lib/structured-data';
 import Icon from '../components/Icon.astro';
+import FlipBook from '../components/FlipBook.astro';
 import SectionHead from '../components/SectionHead.astro';
 import EmptyState from '../components/EmptyState.astro';
 import { formatDateShort, getAuthStatus, getList, getSettings, hasDemo, img } from '../lib/site';
@@ -25,9 +26,11 @@ const pageSchema: PageSchema = {
 <Base title="Sketchbook" description={`Drawings by ${settings.display_name}, with dates. The newest drawing is first.`} settings={settings} auth={auth} active="sketch" flood schema={pageSchema}>
   <div class="container">
     <SectionHead
+      stamp="pencil"
+      ink={2}
       title="Sketchbook"
       aside={settings.aside_sketch}
-      lede="My drawings, with the date of each one. Select a drawing to see it large."
+      lede="My drawings, with the date of each one. Turn the pages, or select a drawing below to see it large."
       demo={hasDemo(drawings)}
       loggedIn={auth.authenticated}
     />
@@ -42,6 +45,9 @@ const pageSchema: PageSchema = {
           actionLabel="Add a sketch"
         />
       ) : (
+        <>
+        <FlipBook drawings={drawings} level={2} />
+        <h2 class="sketch-all">All the drawings</h2>
         <div class="sketch-grid">
           {drawings.map((drawing, index) => {
             const thumb = img(drawing.image_key, index === 0 ? 1200 : 720, Astro.request);
@@ -83,6 +89,7 @@ const pageSchema: PageSchema = {
             );
           })}
         </div>
+        </>
       )
     }
   </div>

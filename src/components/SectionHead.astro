@@ -1,25 +1,29 @@
 ---
 import DemoNote from './DemoNote.astro';
+import Stamp from './Stamp.astro';
+import type { Motif } from '../lib/motifs';
 import { longestWord } from '../lib/site';
 
 /**
- * The head of a page: a band in the colour of the section, with a large
- * title, a short text and a margin note from Settings. The "picture"
- * slot holds an image or a map at the right side.
+ * The head of a page: a large title, a short text and a margin note from
+ * Settings. At the right side is the "picture" slot, or a stamp with a postmark.
  */
 interface Props {
   title: string;
   lede?: string;
   /** A short note from Settings. */
   aside?: string;
+  /** The picture and the colours of the stamp. */
+  stamp?: Motif;
+  ink?: number;
   demo?: boolean;
   loggedIn?: boolean;
 }
-const { title, lede, aside, demo = false, loggedIn = false } = Astro.props;
+const { title, lede, aside, stamp, ink = 0, demo = false, loggedIn = false } = Astro.props;
 const hasPicture = Astro.slots.has('picture');
 ---
 
-<header class:list={['band', 'section-head', { 'has-picture': hasPicture }]}>
+<header class:list={['band', 'section-head', { 'has-picture': hasPicture, 'has-stamp': !hasPicture && stamp }]}>
   <div class="section-head-text">
     <h1 style={`--longest:${longestWord(title)}`}>{title}</h1>
     {lede && <p class="lede">{lede}</p>}
@@ -27,4 +31,10 @@ const hasPicture = Astro.slots.has('picture');
     <DemoNote show={demo} loggedIn={loggedIn} />
   </div>
   <slot name="picture" />
+  {!hasPicture && stamp && (
+    <div class="head-stamp" aria-hidden="true">
+      <Stamp motif={stamp} ink={ink} />
+      <svg class="postmark" viewBox="0 0 150 70"><circle cx="34" cy="35" r="31" /><circle cx="34" cy="35" r="20" /><path d="M66 14q10-7 20 0t20 0 20 0 20 0M68 28q10-7 20 0t20 0 20 0 20 0M68 42q10-7 20 0t20 0 20 0 20 0M66 56q10-7 20 0t20 0 20 0 20 0" /></svg>
+    </div>
+  )}
 </header>

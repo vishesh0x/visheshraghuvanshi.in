@@ -1,7 +1,7 @@
 /**
  * A generated social preview image. A page uses the image if
- * the page has no image and no uploaded logo. The image has an
- * marigold background of the home page, the full name and the tagline.
+ * the page has no image and no uploaded logo. The image has the
+ * sky colour of the home page, the full name and the tagline.
  */
 import type { APIRoute } from 'astro';
 import { logoMarkText } from '../lib/logo';
@@ -12,12 +12,12 @@ export const prerender = false;
 /**
  * Colours for the standalone SVG image. A standalone SVG
  * cannot use CSS variables. The values match the tokens
- * --ink, --paper and --marigold in global.css.
+ * --text, --surface and --sky in global.css.
  */
 const OG_COLOURS = {
-  ink: '#1C1433',
+  ink: '#14204F',
   paper: '#FFFFFF',
-  ground: '#FFB71B',
+  ground: '#BFD6F2',
 } as const;
 
 function escapeXml(value: string): string {

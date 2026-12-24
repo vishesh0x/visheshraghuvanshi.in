@@ -39,7 +39,8 @@ const pagesRead = books.reduce((sum, book) => {
 const steps = dreams.flatMap((dream) => dream.ladder);
 const stepsDone = steps.filter((step) => step.done).length;
 
-type Tile = { value: string; label: string; href: string };
+/** The part from 0 to 1 draws a bar under the number. */
+type Tile = { value: string; label: string; href: string; part?: number };
 const TILE_TONES: Record<string, string> = { '/bookshelf': 'books', '/life-list': 'life', '/sketchbook': 'sketch', '/milestones': 'milestones' };
 const tiles: Tile[] = [
   { value: String(finishedThisYear), label: `finished in ${year}`, href: '/bookshelf' },
@@ -48,9 +49,9 @@ const tiles: Tile[] = [
   { value: String(wantBooks), label: wantBooks === 1 ? 'book to read' : 'books to read', href: '/bookshelf' },
   { value: pagesRead ? pagesRead.toLocaleString('en') : '0', label: 'pages read', href: '/bookshelf' },
   { value: String(favouriteBooks), label: favouriteBooks === 1 ? 'favourite book' : 'favourite books', href: '/bookshelf' },
-  { value: averageRating || '0', label: 'average rating of 5', href: '/bookshelf' },
-  { value: `${stats.dreams_done} of ${stats.dreams_total}`, label: stats.dreams_total === 1 ? 'dream done' : 'dreams done', href: '/life-list' },
-  { value: steps.length ? `${stepsDone} of ${steps.length}` : '0', label: 'steps done', href: '/life-list' },
+  { value: averageRating || '0', label: 'average rating of 5', href: '/bookshelf', part: Number(averageRating) / 5 },
+  { value: `${stats.dreams_done} of ${stats.dreams_total}`, label: stats.dreams_total === 1 ? 'dream done' : 'dreams done', href: '/life-list', part: stats.dreams_done / (stats.dreams_total || 1) },
+  { value: steps.length ? `${stepsDone} of ${steps.length}` : '0', label: 'steps done', href: '/life-list', part: stepsDone / (steps.length || 1) },
   { value: String(stats.drawings_count), label: stats.drawings_count === 1 ? 'drawing' : 'drawings', href: '/sketchbook' },
   { value: String(stats.milestones_count), label: stats.milestones_count === 1 ? 'milestone' : 'milestones', href: '/milestones' },
 ].filter((tile) => tile.value !== '0' && tile.value !== '0 of 0');
@@ -64,6 +65,8 @@ const pageSchema: PageSchema = {
 <Base title="Stats" description={`Counts for the books, dreams, drawings and milestones of ${name}, and life in weeks.`} settings={settings} auth={auth} active="stats" stats={stats} schema={pageSchema}>
   <div class="container">
     <SectionHead
+      stamp="chart"
+      ink={1}
       title="Stats"
       aside={settings.aside_stats}
       lede="Everything on this site, counted."
@@ -76,7 +79,8 @@ const pageSchema: PageSchema = {
         {tiles.map((tile) => (
           <li class="stat-tile" data-tone={TILE_TONES[tile.href]}>
             <a href={tile.href}>
-              <span class="stat-value tnum">{tile.value}</span>
+              <span class="stat-value tnum">{tile.value.split(' of ')[0]}{tile.value.includes(' of ') && <span> of {tile.value.split(' of ')[1]}</span>}</span>
+              {tile.part !== undefined && <span class="progress-line" aria-hidden="true"><span style={`transform:scaleX(${tile.part})`} /></span>}
               <span class="stat-label">{tile.label}</span>
             </a>
           </li>

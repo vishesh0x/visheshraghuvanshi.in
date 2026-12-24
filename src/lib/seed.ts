@@ -34,19 +34,19 @@ function thisYearDaysAgo(days: number): string {
  *
  * The sample images are generated SVG assets. An asset file
  * cannot use CSS variables. The values match the light theme
- * tokens in global.css: --paper, --surface, --ink, --ink2,
- * --accent, --done, --sample-soft, and --done-soft. A token
+ * tokens in global.css: --background, --surface, --text, --text-soft,
+ * --accent, --success, --warning-soft, and --success-soft. A token
  * change needs a change in this list too.
  */
 export const SAMPLE_PALETTE = {
   paper: '#FFFFFF',
   surface: '#FFFFFF',
-  ink: '#1C1433',
-  ink2: '#3B3252',
-  accent: '#F08A1C',
-  done: '#A14F00',
-  sampleSoft: '#F9EACA',
-  doneSoft: '#FFE6C7',
+  ink: '#14204F',
+  ink2: '#33407A',
+  accent: '#B92256',
+  done: '#0E6A73',
+  sampleSoft: '#FFEBC2',
+  doneSoft: '#D5EDEE',
 } as const;
 
 function sampleSketchSvg(title: string, shapes: string, background: string): string {

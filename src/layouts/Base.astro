@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import Icon from '../components/Icon.astro';
+import StickMan from '../components/StickMan.astro';
 import Logo from '../components/Logo.astro';
 import { logoFaviconHref, logoOgImage } from '../lib/logo';
 import { mediaUrl } from '../lib/images';
@@ -165,11 +166,11 @@ const activeKey = active || (Astro.url.pathname === '/' ? 'home' : '');
     <meta name="twitter:image:alt" content={ogAlt} />
     <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
     {jsonLdText && <script type="application/ld+json" is:inline set:html={jsonLdText} />}
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#130D26" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#EDF3FC" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F1738" />
     <link rel="icon" href={logoFaviconHref(settings)} />
-    <link rel="preload" href="/fonts/display-v2.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/ui-v2.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/display-v3.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/ui-v3.woff2" as="font" type="font/woff2" crossorigin />
     <script type="speculationrules" is:inline>
       {
         "prerender": [
@@ -200,9 +201,9 @@ const activeKey = active || (Astro.url.pathname === '/' ? 'home' : '');
         document.documentElement.dataset.theme = 'light';
       }
       // The browser chrome colour follows the active theme.
-      // The values match the --paper token in each theme.
+      // The values match the --background token in each theme.
       var themeColour =
-        document.documentElement.dataset.theme === 'dark' ? '#130D26' : '#FFFFFF';
+        document.documentElement.dataset.theme === 'dark' ? '#0F1738' : '#EDF3FC';
       document
         .querySelectorAll('meta[name="theme-color"]')
         .forEach(function (meta) { meta.setAttribute('content', themeColour); });
@@ -220,6 +221,7 @@ const activeKey = active || (Astro.url.pathname === '/' ? 'home' : '');
           <Logo settings={settings} />
         </a>
         <nav class="main-nav" aria-label="Site sections">
+          <span class="nav-pill" aria-hidden="true"></span>
           {
             NAV.filter((item) => item.inBar).map((item) => (
               <a
@@ -228,7 +230,7 @@ const activeKey = active || (Astro.url.pathname === '/' ? 'home' : '');
                 data-tone={item.key}
                 aria-current={active === item.key ? 'page' : undefined}
               >
-                {item.label}
+                <span><i>{item.label}</i></span>
               </a>
             ))
           }
@@ -346,31 +348,25 @@ const activeKey = active || (Astro.url.pathname === '/' ? 'home' : '');
     <footer class="site-footer">
       <div class="container">
         <div class="footer-top">
-          {signoff && <p class="footer-signoff">{signoff}</p>}
-          <div class="footer-side">
-            <a class="footer-cta" href="/contact">Write to me <Icon name="arrow-right" size={20} /></a>
-            {
-              footerSocials.length > 0 && (
-                <nav class="footer-social" aria-label="Elsewhere">
-                  {footerSocials.map((link) => (
-                    <a class="footer-social-link" href={link.url} rel="me noopener" aria-label={link.label} title={link.label}>
-                      <Icon name={socialIcon(link)} size={22} />
-                    </a>
-                  ))}
-                </nav>
-              )
-            }
+          <div class="footer-words">
+            {signoff && <p class="footer-signoff">{signoff}</p>}
+            <div class="footer-side">
+              <a class="btn btn-primary" href="/contact">Write to me</a>
+              {
+                footerSocials.length > 0 && (
+                  <nav class="footer-social" aria-label="Elsewhere">
+                    {footerSocials.map((link) => (
+                      <a class="footer-social-link" href={link.url} rel="me noopener" aria-label={link.label} title={link.label}>
+                        <Icon name={socialIcon(link)} size={22} />
+                      </a>
+                    ))}
+                  </nav>
+                )
+              }
+            </div>
           </div>
+          <StickMan />
         </div>
-        {/* The name fills the width. Each letter is a separate colour and lifts under the pointer. */}
-        <p class="footer-name" style={`--letters:${Math.max(brand.length, 8)}`}>
-          <span class="sr-only">{brand}</span>
-          <span aria-hidden="true">
-            {brand.split(' ').map((word) => (
-              <span class="footer-word">{[...word].map((letter) => <span class="footer-letter">{letter}</span>)}</span>
-            ))}
-          </span>
-        </p>
         <div class="footer-base">
           <span>© <span class="tnum">{year}</span> {brand}</span>
           {
@@ -420,19 +416,68 @@ const activeKey = active || (Astro.url.pathname === '/' ? 'home' : '');
           );
         }
         syncLabel();
-        toggle.addEventListener('click', function () {
+        function switchTheme() {
           var next =
             document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
           document.documentElement.dataset.theme = next;
           try {
             localStorage.setItem('journal-theme', next);
           } catch (e) {}
-          var themeColour = next === 'dark' ? '#130D26' : '#FFFFFF';
+          var themeColour = next === 'dark' ? '#0F1738' : '#EDF3FC';
           document
             .querySelectorAll('meta[name="theme-color"]')
             .forEach(function (meta) { meta.setAttribute('content', themeColour); });
           syncLabel();
+        }
+        // Day turns to night in 1 fade, where the browser can do it.
+        toggle.addEventListener('click', function () {
+          if (document.startViewTransition) document.startViewTransition(switchTheme);
+          else switchTheme();
         });
+
+        // The pill in the menu slides to the link under the pointer, then back to the open page.
+        var nav = document.querySelector('.main-nav');
+        var pill = document.querySelector('.nav-pill');
+        function movePill(link) {
+          pill.classList.toggle('is-on', Boolean(link));
+          if (!link) return;
+          pill.style.setProperty('--x', link.offsetLeft + 'px');
+          pill.style.setProperty('--w', link.offsetWidth + 'px');
+        }
+        function restPill() { movePill(nav.querySelector('.active')); }
+        if (nav) {
+          document.fonts.ready.then(restPill);
+          window.addEventListener('resize', restPill);
+          nav.addEventListener('pointerleave', restPill);
+          nav.addEventListener('focusout', restPill);
+          ['pointerover', 'focusin'].forEach(function (type) {
+            nav.addEventListener(type, function (event) {
+              var link = event.target.closest('.nav-link');
+              if (link) movePill(link);
+            });
+          });
+        }
+
+        // The stick figure looks at the pointer.
+        var figures = document.querySelectorAll('[data-stickman]');
+        var waiting = false;
+        if (figures.length && matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+          document.addEventListener('pointermove', function (event) {
+            if (waiting) return;
+            waiting = true;
+            requestAnimationFrame(function () {
+              waiting = false;
+              figures.forEach(function (figure) {
+                var box = figure.querySelector('.sm-head').getBoundingClientRect();
+                var x = event.clientX - box.left - box.width / 2;
+                var y = event.clientY - box.top - box.height / 2;
+                var far = Math.max(Math.hypot(x, y), 60);
+                figure.style.setProperty('--ex', x / far);
+                figure.style.setProperty('--ey', y / far);
+              });
+            });
+          });
+        }
 
         // The phone menu opens under the top bar. While it is open, the
         // page behind it is inert, so Tab stays in the bar and the menu.

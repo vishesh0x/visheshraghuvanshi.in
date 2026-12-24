@@ -1,5 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
+import StickMan from '../components/StickMan.astro';
 import { getAuthStatus, getSettings } from '../lib/site';
 
 export const prerender = false;
@@ -12,7 +13,8 @@ const [settings, auth] = await Promise.all([
 <Base title="Page not found" settings={settings} auth={auth} noindex flood>
   <div class="container">
     <section class="band lost">
-      <h1>Lost, and not even on the map.</h1>
+      <p class="lost-number" aria-hidden="true">4<StickMan head worried />4</p>
+      <h1>Lost, and not even on the map</h1>
       <p class="lede">This page is not here. The link can be old.</p>
       <p class="lost-actions">
         <a class="btn btn-primary" href="/">Go to the home page</a>

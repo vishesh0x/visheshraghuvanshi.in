@@ -12,8 +12,8 @@ import type { SiteSettings } from '../lib/types';
 const WIDTH = 1200;
 const HEIGHT = 630;
 const PAD = 72;
-// The values match the tokens --ink, --paper and --marigold in global.css. A canvas cannot read CSS variables.
-const COLOURS = { ink: '#1C1433', paper: '#FFFFFF', ground: '#FFB71B' };
+// The values match the tokens --text, --surface and --sky in global.css. A canvas cannot read CSS variables.
+const COLOURS = { ink: '#14204F', paper: '#FFFFFF', ground: '#BFD6F2' };
 const DISPLAY = '"Journal Display", "Journal Display Fallback", sans-serif';
 const UI = '"Journal UI", system-ui, sans-serif';
 
@@ -54,7 +54,7 @@ function draw(
   const logoSize = 88;
   if (logo) {
     if (logoUsesUpload(settings)) {
-      // An uploaded logo can have any colour. A white tile keeps it readable on the marigold.
+      // An uploaded logo can have any colour. A white tile keeps it readable on the sky.
       const inner = logoSize - 20;
       const scale = Math.min(inner / logo.naturalWidth, inner / logo.naturalHeight) || 1;
       const w = logo.naturalWidth * scale;

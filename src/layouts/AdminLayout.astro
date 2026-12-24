@@ -43,11 +43,11 @@ const toneOf = (key: string) => TONES[key] ?? key;
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
     <meta name="theme-color" media="(prefers-color-scheme: light)" content="#FFFFFF" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#130D26" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0F1738" />
     <title>{title} · Dashboard · {settings.site_title}</title>
     <link rel="icon" href={logoFaviconHref(settings)} />
-    <link rel="preload" href="/fonts/ui-v2.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/display-v2.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/ui-v3.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/display-v3.woff2" as="font" type="font/woff2" crossorigin />
     <script is:inline>
       document.documentElement.classList.add('js');
       try {
@@ -59,7 +59,7 @@ const toneOf = (key: string) => TONES[key] ?? key;
         document.documentElement.dataset.theme = 'light';
       }
       var themeColour =
-        document.documentElement.dataset.theme === 'dark' ? '#130D26' : '#FFFFFF';
+        document.documentElement.dataset.theme === 'dark' ? '#0F1738' : '#EDF3FC';
       document
         .querySelectorAll('meta[name="theme-color"]')
         .forEach(function (meta) { meta.setAttribute('content', themeColour); });
@@ -225,7 +225,7 @@ const toneOf = (key: string) => TONES[key] ?? key;
           try {
             localStorage.setItem('journal-theme', next);
           } catch {}
-          const themeColour = next === 'dark' ? '#130D26' : '#FFFFFF';
+          const themeColour = next === 'dark' ? '#0F1738' : '#EDF3FC';
           document
             .querySelectorAll('meta[name="theme-color"]')
             .forEach((meta) => meta.setAttribute('content', themeColour));

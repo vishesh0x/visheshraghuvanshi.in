@@ -1,8 +1,6 @@
 ---
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
-import BookCover from '../components/BookCover.astro';
-import ReadingNow from '../components/ReadingNow.astro';
 import {
   formatDateShort,
   getAuthStatus,
@@ -10,12 +8,12 @@ import {
   hasDemo,
   img,
   nowEntries,
-  BOOK_STATUS_LABELS,
   countLabel,
-  longestWord,
   LIFE_STATUS_LABELS,
 } from '../lib/site';
-import type { Book, Drawing } from '../lib/types';
+import BookSpines from '../components/BookSpines.astro';
+import FlipBook from '../components/FlipBook.astro';
+import Scene from '../components/Scene.astro';
 import IndiaMap from '../components/IndiaMap.astro';
 import { findIndiaDream } from '../lib/india';
 import { itemList, personName as getPersonName, type JsonLdNode, type PageSchema } from '../lib/structured-data';
@@ -33,7 +31,6 @@ const avatarUrl = img(settings.avatar_image_key, 160, Astro.request);
 const heroUrl = img(settings.hero_image_key, 960, Astro.request);
 // A dream to visit all of India shows as a map in the first screen.
 const india = findIndiaDream(life_items);
-const readingBook = books.find((book) => book.status === 'reading');
 const demoAnywhere =
   settings.demo_mode ||
   hasDemo(life_items) || hasDemo(books) || hasDemo(drawings) || hasDemo(milestones);
@@ -59,7 +56,7 @@ if (place && zone) {
 }
 // Each section that has entries, with a summary and its newest entries. Books show
 // covers and drawings show pictures. The dream in the map does not show again.
-type IndexEntry = { title: string; href: string; note?: string; book?: Book; drawing?: Drawing };
+type IndexEntry = { title: string; href: string; note?: string };
 type IndexBlock = { key: string; title: string; href: string; summary: string; line: string; entries: IndexEntry[]; more: string };
 const byNewest = (a?: string | null, b?: string | null) => (b ?? '').localeCompare(a ?? '');
 const finishedBooks = books
@@ -83,7 +80,7 @@ const indexBlocks: IndexBlock[] = ([
     entries: notes.slice(0, 5).map((note) => ({
       title: note.title,
       href: `/notes/${note.slug}`,
-      note: [formatDateShort(note.published_at), note.summary].filter(Boolean).join(' · '),
+      note: [formatDateShort(note.published_at), note.summary].filter(Boolean).join('. '),
     })),
     more: 'All notes',
   },
@@ -93,12 +90,7 @@ const indexBlocks: IndexBlock[] = ([
     href: '/bookshelf',
     summary: `${countLabel(books.length, 'book', 'books')}${bookParts.length ? `: ${bookParts.join(', ')}` : ''}.`,
     line: `${countLabel(books.length, 'book', 'books')} on the bookshelf${bookParts.length ? `: ${bookParts.join(', ')}` : ''}.`,
-    entries: [...readingBooks, ...finishedBooks, ...wantBooks].filter((book) => book !== readingBook).slice(0, 7).map((book) => ({
-      book,
-      title: book.title,
-      href: `/bookshelf/${book.id}`,
-      note: book.author || BOOK_STATUS_LABELS[book.status],
-    })),
+    entries: [],
     more: 'All books',
   },
   life_items.length > 0 && {
@@ -138,12 +130,7 @@ const indexBlocks: IndexBlock[] = ([
     href: '/sketchbook',
     summary: `${countLabel(stats.drawings_count || drawings.length, 'drawing', 'drawings')}, stick figures included.`,
     line: `${countLabel(stats.drawings_count || drawings.length, 'drawing', 'drawings')} in the sketchbook.`,
-    entries: drawings.slice(0, 5).map((drawing) => ({
-      drawing,
-      title: drawing.title || 'A drawing with no title',
-      href: `/sketchbook#sketch-${drawing.id}`,
-      note: drawing.drawn_date ? formatDateShort(drawing.drawn_date) : '',
-    })),
+    entries: [],
     more: 'The sketchbook',
   },
 ] as (IndexBlock | false)[]).filter((block): block is IndexBlock => Boolean(block));
@@ -163,20 +150,24 @@ const pageSchema: PageSchema = {
     .at(-1),
   extra: sectionNodes.length ? [itemList(`Sections of the site of ${getPersonName(settings)}`, `${origin}/`, sectionNodes)] : [],
 };
-const blocks = indexBlocks.filter((block) => block.entries.length > 0 || (block.key === 'books' && readingBook));
+const blocks = indexBlocks.filter((block) => block.entries.length > 0 || block.key === 'books' || block.key === 'sketch');
 // The meta description: the tagline, then what the site holds now.
 const homeSummary = indexBlocks.map((block) => block.line).join(' ');
 const homeDescription = [settings.tagline, homeSummary || settings.bio].filter(Boolean).join(' ');
+const shelf = [...readingBooks, ...finishedBooks, ...wantBooks].slice(0, 20);
+const placesDone = india ? india.tiles.filter((tile) => tile.done).length : 0;
 const name = settings.display_name.trim() || settings.site_title;
 ---
 
 <Base title={settings.site_title} description={homeDescription} settings={settings} auth={auth} ogType="profile" schema={pageSchema} stats={stats}>
-  <div class="container">
-    <section class:list={['band', 'home-hero', { 'has-picture': india || heroUrl }]}>
-      <div class="home-intro">
-        <h1 class="home-name" style={`--longest:${longestWord(name)}`}>{name}</h1>
+  <Scene name={name} />
+  <div class="home-ground">
+    <div class="container">
+      <div>
         {settings.tagline && <p class="home-tagline">{settings.tagline}</p>}
         {settings.bio && <p class="home-bio">{settings.bio}</p>}
+      </div>
+      <div>
         {(avatarUrl || place || settings.aside_home) && (
           <p class="home-status">
             {avatarUrl && <img class="avatar" src={avatarUrl} alt="" width="44" height="44" />}
@@ -193,18 +184,27 @@ const name = settings.display_name.trim() || settings.site_title;
           <p class="home-demo-note">The site shows sample entries. You can clear them in the dashboard.</p>
         )}
       </div>
-      {india ? (
-        <div class="home-map">
-          <IndiaMap tiles={india.tiles} />
-          <a class="band-link" href={`/life-list/${india.item.id}`}>The full list <Icon name="arrow-right" size={18} /></a>
+    </div>
+  </div>
+
+  <div class="container">
+    {heroUrl && <img class="home-photo" src={heroUrl} alt={settings.hero_image_alt} />}
+
+    {india && (
+      <section class="home-block home-india" data-tone="life" aria-labelledby="index-india">
+        <div>
+          <h2 id="index-india"><a href={`/life-list/${india.item.id}`}>All of India, one stamp at a time</a></h2>
+          <p class="count tnum"><span class="sr-only">{placesDone} of {india.tiles.length} places visited</span><b aria-hidden="true">{placesDone}<span>/{india.tiles.length}</span></b></p>
+          <div class="progress-line" aria-hidden="true"><span style={`transform:scaleX(${placesDone / india.tiles.length})`} /></div>
+          <p class="lede">I put a stamp on each state and union territory I visit. The empty slots are trips I still have to take.</p>
+          <a class="band-link" href={`/life-list/${india.item.id}`}>See the full list of places</a>
         </div>
-      ) : heroUrl && (
-        <img class="home-photo" src={heroUrl} alt={settings.hero_image_alt} fetchpriority="high" />
-      )}
-    </section>
+        <IndiaMap tiles={india.tiles} />
+      </section>
+    )}
 
     {now.length > 0 && (
-      <section class="band home-block" data-tone="now" aria-labelledby="index-now">
+      <section class="home-block" data-tone="now" aria-labelledby="index-now">
         <div class="home-block-head">
           <h2 id="index-now"><a href="/now">Now</a></h2>
         </div>
@@ -220,40 +220,16 @@ const name = settings.display_name.trim() || settings.site_title;
     )}
 
     {blocks.map((block) => (
-      <section class="band home-block" data-tone={block.key} aria-labelledby={`index-${block.key}`}>
+      <section class="home-block" data-tone={block.key} aria-labelledby={`index-${block.key}`}>
         <div class="home-block-head">
           <h2 id={`index-${block.key}`}><a href={block.href}>{block.title}</a></h2>
           <p>{block.summary}</p>
-          <a class="band-link" href={block.href}>{block.more} <Icon name="arrow-right" size={18} /></a>
+          <a class="band-link" href={block.href}>{block.more}</a>
         </div>
-        {block.key === 'books' && readingBook && (
-          <ReadingNow book={readingBook} coverUrl={img(readingBook.cover_image_key, 480, Astro.request)} level={3} />
-        )}
         {block.key === 'books' ? (
-          block.entries.length > 0 && (
-            <ul class="cover-grid cover-row">
-              {block.entries.map((entry) => entry.book && (
-                <li class="book card-link">
-                  <BookCover book={entry.book} coverUrl={img(entry.book.cover_image_key, 360, Astro.request)} decorative />
-                  <h3><a class="stretched" href={entry.href}>{entry.title}</a></h3>
-                  {entry.note && <p class="book-author">{entry.note}</p>}
-                </li>
-              ))}
-            </ul>
-          )
+          <BookSpines books={shelf} />
         ) : block.key === 'sketch' ? (
-          <ul class="sketch-strip">
-            {block.entries.map((entry, index) => {
-              const src = entry.drawing && img(entry.drawing.image_key, index === 0 ? 960 : 480, Astro.request);
-              return (
-                <li class="card-link">
-                  {src && <span class="print"><img src={src} alt="" loading="lazy" decoding="async" /></span>}
-                  <h3><a class="stretched" href={entry.href}>{entry.title}</a></h3>
-                  {entry.note && <p class="index-note">{entry.note}</p>}
-                </li>
-              );
-            })}
-          </ul>
+          <FlipBook drawings={drawings} />
         ) : (
           <ul class="index-list">
             {block.entries.map((entry) => (

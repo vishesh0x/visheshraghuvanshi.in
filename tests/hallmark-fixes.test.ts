@@ -4,8 +4,8 @@
  * The tests cover sample seed dates, count grammar, book
  * cloth colours, and token contrast. The contrast test reads
  * token values from src/styles/global.css. Token names:
- * --field-edge, --surface, --focus, --focus-on-ink, --paper,
- * and --footer-bg.
+ * --field-edge, --surface, --focus, --focus-on-panel, --paper,
+ * and --panel.
  */
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
@@ -86,12 +86,12 @@ describe('count grammar', () => {
 
 describe('book cloth colours', () => {
   const allowed = new Set([
-    '#CF2136',
-    '#FFB71B',
-    '#2446D8',
-    '#FF9DC3',
-    '#0B7546',
-    '#1C1433',
+    '#B92256',
+    '#FFCD4A',
+    '#2F55B8',
+    '#F6C9DC',
+    '#BFD6F2',
+    '#14204F',
   ]);
 
   it('uses palette colours only', () => {
@@ -177,21 +177,28 @@ describe('token contrast', () => {
       ['dark', dark],
     ] as const) {
       const focus = tokenHex(tokens, light, '--focus');
-      const paper = tokenHex(tokens, light, '--paper');
+      const paper = tokenHex(tokens, light, '--background');
       expect(focus, `--focus in the ${theme} theme`).not.toBeNull();
-      expect(paper, `--paper in the ${theme} theme`).not.toBeNull();
+      expect(paper, `--background in the ${theme} theme`).not.toBeNull();
       expect(contrastRatio(focus!, paper!)).toBeGreaterThanOrEqual(3);
     }
   });
 
-  it('gives ink text 7 to 1 contrast on each section colour, and white 4.5 to 1 on each tile colour', () => {
-    const ink = tokenHex(light, light, '--ink')!;
-    for (const name of ['marigold', 'sky', 'pink', 'parrot', 'lilac', 'tangerine', 'lemon', 'teal']) {
-      expect(contrastRatio(tokenHex(light, light, `--${name}`)!, ink), name).toBeGreaterThanOrEqual(7);
+  it('gives text on each sky colour 7 to 1 contrast', () => {
+    for (const name of ['sun', 'sky', 'blush']) {
+      expect(contrastRatio(tokenHex(light, light, `--${name}`)!, tokenHex(light, light, '--on-tone')!), name).toBeGreaterThanOrEqual(7);
     }
-    for (const name of ['red', 'blue', 'green', 'plum']) {
-      expect(contrastRatio(tokenHex(light, light, `--print-${name}`)!, '#FFFFFF'), name).toBeGreaterThanOrEqual(4.5);
-      expect(contrastRatio(tokenHex(dark, light, `--print-${name}`)!, tokenHex(dark, light, '--paper')!), name).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('gives each text colour 4.5 to 1 contrast on each ground, in both themes', () => {
+    for (const tokens of [light, dark]) {
+      for (const text of ['text', 'text-soft', 'muted', 'accent', 'success', 'warning', 'danger']) {
+        for (const ground of ['background', 'surface', 'raised']) {
+          expect(contrastRatio(tokenHex(tokens, light, `--${text}`)!, tokenHex(tokens, light, `--${ground}`)!), `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      expect(contrastRatio(tokenHex(tokens, light, '--on-accent')!, tokenHex(tokens, light, '--accent')!)).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(tokenHex(tokens, light, '--panel-text')!, tokenHex(tokens, light, '--panel')!)).toBeGreaterThanOrEqual(4.5);
     }
   });
 
@@ -200,13 +207,13 @@ describe('token contrast', () => {
       ['light', light],
       ['dark', dark],
     ] as const) {
-      const focus = tokenHex(tokens, light, '--focus-on-ink');
-      // The footer background token is --footer-bg in each
+      const focus = tokenHex(tokens, light, '--focus-on-panel');
+      // The footer background token is --panel in each
       // theme. The fallback is the light ink value. The dark
       // theme --ink value is light, so --ink is not a safe
       // fallback for the footer background.
-      const footer = tokenHex(tokens, light, '--footer-bg') ?? '#1C1433';
-      expect(focus, `--focus-on-ink in the ${theme} theme`).not.toBeNull();
+      const footer = tokenHex(tokens, light, '--panel') ?? '#14204F';
+      expect(focus, `--focus-on-panel in the ${theme} theme`).not.toBeNull();
       expect(contrastRatio(focus!, footer)).toBeGreaterThanOrEqual(3);
     }
   });

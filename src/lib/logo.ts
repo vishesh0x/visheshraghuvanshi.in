@@ -64,11 +64,11 @@ function escapeXml(value: string): string {
  *
  * Exception to the token rule: a standalone SVG file cannot
  * use CSS variables from global.css. The values match the
- * light theme tokens --ink, --paper, and --accent. A token
+ * light theme tokens --text, --background, and --accent. A token
  * change needs a change in this list too.
  */
 export const LOGO_COLOURS = {
-  ink: '#1C1433',
+  ink: '#14204F',
   paper: '#FFFFFF',
   accent: '#F08A1C',
 } as const;

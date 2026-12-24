@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import type { PageSchema } from '../lib/structured-data';
 import Icon from '../components/Icon.astro';
+import StickMan from '../components/StickMan.astro';
 import SectionHead from '../components/SectionHead.astro';
 import SocialLinks from '../components/SocialLinks.astro';
 import { env } from 'cloudflare:workers';
@@ -43,14 +44,20 @@ const pageSchema: PageSchema = { type: 'ContactPage', breadcrumbs: [{ name: 'Con
       <SectionHead
         title="Contact"
         aside={settings.aside_contact}
-        lede={settings.contact_intro}
         demo={settings.demo_mode}
         loggedIn={auth.authenticated}
       />
 
+      {settings.contact_intro && (
+        <div class="contact-says">
+          <StickMan head />
+          <p class="bubble bubble-in">{settings.contact_intro}</p>
+        </div>
+      )}
+
       {
         formEnabled ? (
-          <section class="contact-form-col" aria-labelledby="write-heading">
+          <section class="contact-form-col bubble" aria-labelledby="write-heading">
             <h2 id="write-heading" class="contact-subhead">
               Write a message
             </h2>
@@ -147,7 +154,7 @@ const pageSchema: PageSchema = { type: 'ContactPage', breadcrumbs: [{ name: 'Con
             </div>
           </section>
         ) : (
-          <section class="contact-form-col" aria-labelledby="form-off-heading">
+          <section class="contact-form-col bubble" aria-labelledby="form-off-heading">
             <h2 id="form-off-heading" class="contact-subhead">
               The form is off
             </h2>

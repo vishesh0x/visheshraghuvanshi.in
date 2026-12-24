@@ -48,6 +48,8 @@ const pageSchema: PageSchema = {
 <Base title="Milestones" description={`Important dates in the life of ${settings.display_name}. The newest date is first.`} settings={settings} auth={auth} active="milestones" schema={pageSchema}>
   <div class="container">
     <SectionHead
+      stamp="flag"
+      ink={4}
       title="Milestones"
       aside={settings.aside_milestones}
       lede="Important days in my life, with the newest first."
