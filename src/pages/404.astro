@@ -1,6 +1,5 @@
 ---
 import Base from '../layouts/Base.astro';
-import EmptyState from '../components/EmptyState.astro';
 import { getAuthStatus, getSettings } from '../lib/site';
 
 export const prerender = false;
@@ -10,16 +9,15 @@ const [settings, auth] = await Promise.all([
 ]);
 ---
 
-<Base title="Page not found" settings={settings} auth={auth} noindex>
+<Base title="Page not found" settings={settings} auth={auth} active="contact" noindex flood>
   <div class="container">
-    <EmptyState
-      icon="path"
-      level={1}
-      actionIcon="arrow-left"
-      title="This page is not here."
-      text="The link can be old. Go to the home page, or send a message from the contact page."
-      actionHref="/"
-      actionLabel="Go to the home page"
-    />
+    <section class="band lost">
+      <h1>Lost, and not even on the map.</h1>
+      <p class="lede">This page is not here. The link can be old.</p>
+      <p class="lost-actions">
+        <a class="btn btn-primary" href="/">Go to the home page</a>
+        <a class="band-link" href="/contact">Tell me what you looked for</a>
+      </p>
+    </section>
   </div>
 </Base>
