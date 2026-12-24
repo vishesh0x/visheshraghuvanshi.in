@@ -1,7 +1,7 @@
 /**
  * A generated social preview image. A page uses the image if
  * the page has no image and no uploaded logo. The image has an
- * ink background, the full name in a condensed bold face and the tagline.
+ * marigold background of the home page, the full name and the tagline.
  */
 import type { APIRoute } from 'astro';
 import { logoMarkText } from '../lib/logo';
@@ -12,14 +12,12 @@ export const prerender = false;
 /**
  * Colours for the standalone SVG image. A standalone SVG
  * cannot use CSS variables. The values match the tokens
- * --ink, --paper, the dark theme --accent, and the dark
- * theme --ink2 in global.css.
+ * --ink, --paper and --marigold in global.css.
  */
 const OG_COLOURS = {
-  ink: '#0C0D12',
+  ink: '#1C1433',
   paper: '#FFFFFF',
-  accent: '#F08A1C',
-  ink2: '#CCCDD2',
+  ground: '#FFB71B',
 } as const;
 
 function escapeXml(value: string): string {
@@ -39,12 +37,11 @@ export const GET: APIRoute = async ({ request }) => {
   const mark = escapeXml(logoMarkText(settings));
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630">` +
-    `<rect width="1200" height="630" fill="${OG_COLOURS.ink}"/>` +
-    `<rect x="72" y="64" width="64" height="64" fill="${OG_COLOURS.paper}"/>` +
-    `<text x="104" y="110" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="38" fill="${OG_COLOURS.ink}">${mark}</text>` +
-    `<text x="72" y="430" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="${nameSize}" letter-spacing="-2" fill="${OG_COLOURS.paper}">${escapeXml(name)}</text>` +
-    `<rect x="72" y="476" width="64" height="3" fill="${OG_COLOURS.accent}"/>` +
-    `<text x="72" y="540" font-family="Georgia, serif" font-size="34" fill="${OG_COLOURS.ink2}">${tagline}</text>` +
+    `<rect width="1200" height="630" fill="${OG_COLOURS.ground}"/>` +
+    `<rect x="72" y="64" width="64" height="64" fill="${OG_COLOURS.ink}"/>` +
+    `<text x="104" y="110" text-anchor="middle" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="38" fill="${OG_COLOURS.paper}">${mark}</text>` +
+    `<text x="72" y="430" font-family="Arial Narrow, Arial, sans-serif" font-weight="700" font-size="${nameSize}" letter-spacing="-2" fill="${OG_COLOURS.ink}">${escapeXml(name)}</text>` +
+    `<text x="72" y="510" font-family="Arial, sans-serif" font-size="36" fill="${OG_COLOURS.ink}">${tagline}</text>` +
     `</svg>`;
   return new Response(svg, {
     headers: {

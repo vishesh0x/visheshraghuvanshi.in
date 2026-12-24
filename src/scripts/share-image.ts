@@ -12,9 +12,8 @@ import type { SiteSettings } from '../lib/types';
 const WIDTH = 1200;
 const HEIGHT = 630;
 const PAD = 72;
-// The values match the tokens --ink, --paper, --accent and the
-// dark theme --ink2 in global.css. A canvas cannot read CSS variables.
-const COLOURS = { ink: '#0C0D12', paper: '#FFFFFF', accent: '#F08A1C', ink2: '#CCCDD2' };
+// The values match the tokens --ink, --paper and --marigold in global.css. A canvas cannot read CSS variables.
+const COLOURS = { ink: '#1C1433', paper: '#FFFFFF', ground: '#FFB71B' };
 const DISPLAY = '"Journal Display", "Journal Display Fallback", sans-serif';
 const UI = '"Journal UI", system-ui, sans-serif';
 
@@ -48,31 +47,31 @@ function draw(
   logo: HTMLImageElement | null,
 ): void {
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = COLOURS.ink;
+  ctx.fillStyle = COLOURS.ground;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
   // The logo, at the top left.
   const logoSize = 88;
   if (logo) {
     if (logoUsesUpload(settings)) {
-      const scale = Math.min(logoSize / logo.naturalWidth, logoSize / logo.naturalHeight) || 1;
+      // An uploaded logo can have any colour. A white tile keeps it readable on the marigold.
+      const inner = logoSize - 20;
+      const scale = Math.min(inner / logo.naturalWidth, inner / logo.naturalHeight) || 1;
       const w = logo.naturalWidth * scale;
       const h = logo.naturalHeight * scale;
-      ctx.drawImage(logo, PAD, PAD + (logoSize - h) / 2, w, h);
+      ctx.fillStyle = COLOURS.paper;
+      ctx.fillRect(PAD, PAD, logoSize, logoSize);
+      ctx.drawImage(logo, PAD + (logoSize - w) / 2, PAD + (logoSize - h) / 2, w, h);
     } else {
-      // The asterisk mark is ink. A paper edge shows it on the ink background.
       ctx.drawImage(logo, PAD, PAD, logoSize, logoSize);
-      ctx.strokeStyle = COLOURS.paper;
-      ctx.lineWidth = 2;
-      ctx.strokeRect(PAD + 1, PAD + 1, logoSize - 2, logoSize - 2);
     }
   } else if (!logoUsesUpload(settings)) {
-    // The letter marks show as paper on ink, as in the site footer.
+    // The letter marks show as paper on ink, as in the site header.
     const text =
       settings.logo_preset === 'wordmark'
         ? logoWordmarkText(settings).slice(0, 2).toUpperCase()
         : logoMarkText(settings);
-    ctx.fillStyle = COLOURS.paper;
+    ctx.fillStyle = COLOURS.ink;
     if (settings.logo_preset === 'initial-circle') {
       ctx.beginPath();
       ctx.arc(PAD + logoSize / 2, PAD + logoSize / 2, logoSize / 2, 0, Math.PI * 2);
@@ -80,8 +79,8 @@ function draw(
     } else {
       ctx.fillRect(PAD, PAD, logoSize, logoSize);
     }
-    ctx.fillStyle = COLOURS.ink;
-    ctx.font = `800 ${text.length > 1 ? 36 : 52}px ${DISPLAY}`;
+    ctx.fillStyle = COLOURS.paper;
+    ctx.font = `400 ${text.length > 1 ? 36 : 52}px ${DISPLAY}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, PAD + logoSize / 2, PAD + logoSize / 2 + 3);
@@ -90,7 +89,7 @@ function draw(
   }
 
   // The domain, at the top right.
-  ctx.fillStyle = COLOURS.ink2;
+  ctx.fillStyle = COLOURS.ink;
   ctx.font = `500 28px ${UI}`;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
@@ -101,28 +100,25 @@ function draw(
   // The name: as large as the width permits.
   const name = settings.display_name.trim() || settings.site_title || location.host;
   let size = 176;
-  ctx.font = `800 ${size}px ${DISPLAY}`;
+  ctx.font = `400 ${size}px ${DISPLAY}`;
   while (size > 64 && ctx.measureText(name).width > WIDTH - PAD * 2) {
     size -= 4;
-    ctx.font = `800 ${size}px ${DISPLAY}`;
+    ctx.font = `400 ${size}px ${DISPLAY}`;
   }
-  ctx.fillStyle = COLOURS.paper;
+  ctx.fillStyle = COLOURS.ink;
   ctx.fillText(fitLine(ctx, name, WIDTH - PAD * 2), PAD, 430);
 
-  // An orange rule, then the tagline.
-  ctx.fillStyle = COLOURS.accent;
-  ctx.fillRect(PAD, 466, 120, 6);
   const tagline = (settings.tagline || settings.site_title || '').trim();
   if (tagline) {
-    ctx.fillStyle = COLOURS.ink2;
+    ctx.fillStyle = COLOURS.ink;
     ctx.font = `400 38px ${UI}`;
-    ctx.fillText(fitLine(ctx, tagline, WIDTH - PAD * 2), PAD, 546);
+    ctx.fillText(fitLine(ctx, tagline, WIDTH - PAD * 2), PAD, 510);
   }
 }
 
 async function renderShareImage(settings: SiteSettings): Promise<Blob | null> {
   await Promise.all([
-    document.fonts.load(`800 100px ${DISPLAY}`),
+    document.fonts.load(`400 100px ${DISPLAY}`),
     document.fonts.load(`400 38px ${UI}`),
     document.fonts.load(`500 28px ${UI}`),
   ]).catch(() => undefined);
