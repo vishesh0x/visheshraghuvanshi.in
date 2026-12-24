@@ -413,3 +413,8 @@ export function clothTextColour(background: string): string {
   const pair = CLOTH_COLOURS.find((cloth) => cloth.background === background);
   return pair ? pair.text : '#1C1433';
 }
+
+/** The number of letters in the longest word. A display title gets its size from it. */
+export function longestWord(text: string): number {
+  return Math.max(6, ...text.split(/\s+/).map((word) => word.length));
+}

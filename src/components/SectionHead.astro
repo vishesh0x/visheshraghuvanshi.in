@@ -1,37 +1,30 @@
 ---
-import Icon from './Icon.astro';
 import DemoNote from './DemoNote.astro';
+import { longestWord } from '../lib/site';
 
 /**
- * The head section for a page. The section has a large title,
- * a margin note with the section icon, and a short text.
- * Settings can edit the margin note.
+ * The head of a page: a band in the colour of the section, with a large
+ * title, a short text and a margin note from Settings. The "picture"
+ * slot holds an image or a map at the right side.
  */
 interface Props {
-  icon: string;
   title: string;
   lede?: string;
-  /** An italic note from Settings. */
+  /** A short note from Settings. */
   aside?: string;
   demo?: boolean;
   loggedIn?: boolean;
 }
-const { icon, title, lede, aside, demo = false, loggedIn = false } =
-  Astro.props;
+const { title, lede, aside, demo = false, loggedIn = false } = Astro.props;
+const hasPicture = Astro.slots.has('picture');
 ---
 
-<header class="section-head rise">
-  <div class="section-title-row">
-    <h1>{title}</h1>
-    {
-      aside && (
-        <p class="section-aside">
-          <span class="section-icon" aria-hidden="true"><Icon name={icon} size={20} /></span>
-          <em>{aside}</em>
-        </p>
-      )
-    }
+<header class:list={['band', 'section-head', { 'has-picture': hasPicture }]}>
+  <div class="section-head-text">
+    <h1 style={`--longest:${longestWord(title)}`}>{title}</h1>
+    {lede && <p class="lede">{lede}</p>}
+    {aside && <p class="section-aside">{aside}</p>}
+    <DemoNote show={demo} loggedIn={loggedIn} />
   </div>
-  {lede && <p class="lede">{lede}</p>}
-  <DemoNote show={demo} loggedIn={loggedIn} />
+  <slot name="picture" />
 </header>
