@@ -1,0 +1,47 @@
+---
+/**
+ * The tile map of India. A visited place is a printed square, a place to
+ * visit is an outline. A pointer or a tap shows the full name below the map.
+ * Screen readers get 1 summary; the dream page has the full list as text.
+ */
+import type { IndiaTile } from '../lib/india';
+
+interface Props {
+  tiles: IndiaTile[];
+}
+const { tiles } = Astro.props;
+const done = tiles.filter((tile) => tile.done).length;
+const summary = done === tiles.length ? `All ${done} places visited.` : `${done} visited, ${tiles.length - done} to go.`;
+---
+
+<figure class="india" data-india>
+  <div class="india-grid" role="img" aria-label={`Map of India. ${summary} Visited: ${tiles.filter((tile) => tile.done).map((tile) => tile.name).join(', ') || 'none yet'}.`}>
+    {tiles.map((tile) => (
+      <span
+        class:list={['india-tile', { 'is-done': tile.done }]}
+        style={`grid-area:${tile.row}/${tile.col};--i:${tile.row + tile.col}`}
+        data-place={tile.name}
+      >
+        {tile.code}
+      </span>
+    ))}
+  </div>
+  <figcaption class="india-note" data-india-note data-summary={summary}>{summary}</figcaption>
+</figure>
+
+<script is:inline>
+  document.querySelectorAll('[data-india]').forEach(function (map) {
+    var note = map.querySelector('[data-india-note]');
+    function show(event) {
+      var tile = event.target.closest('[data-place]');
+      if (!tile) return;
+      note.textContent = tile.dataset.place + (tile.classList.contains('is-done') ? ': been there.' : ': still to go.');
+    }
+    map.addEventListener('pointerover', show);
+    map.addEventListener('click', show);
+    map.addEventListener('pointerleave', function (event) {
+      // A tap also ends with a leave event. The name stays after a tap.
+      if (event.pointerType === 'mouse') note.textContent = note.dataset.summary;
+    });
+  });
+</script>
