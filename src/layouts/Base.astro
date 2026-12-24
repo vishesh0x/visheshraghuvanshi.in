@@ -340,7 +340,7 @@ const activeKey = active || (Astro.url.pathname === '/' ? 'home' : '');
     {minimal ? (
       <footer class="site-footer site-footer-small">
         <div class="container footer-base">
-          <span>© <span class="tnum">{year}</span> {brand}</span>
+          <span><span class="copyright">©</span> <span class="tnum">{year}</span> {brand}</span>
           <a href="/">Go to the home page</a>
         </div>
       </footer>
@@ -368,7 +368,7 @@ const activeKey = active || (Astro.url.pathname === '/' ? 'home' : '');
           <StickMan />
         </div>
         <div class="footer-base">
-          <span>© <span class="tnum">{year}</span> {brand}</span>
+          <span><span class="copyright">©</span> <span class="tnum">{year}</span> {brand}</span>
           {
             clockTime && (
               <span>

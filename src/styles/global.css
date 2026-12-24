@@ -487,12 +487,14 @@ html[data-theme='dark'] .site-footer { --sm-ink: #14204F; }
 html[data-theme='dark'] .site-footer .sm-line > path:not([class]) { stroke: #F2F5FE; }
 html[data-theme='dark'] .site-footer .sm-line > .sm-head ~ path { stroke: #14204F; }
 .footer-base {
-  display: flex; align-items: center; gap: var(--space-2) var(--space-8); flex-wrap: wrap;
+  display: flex; align-items: center; justify-content: center; gap: var(--space-2) var(--space-8); flex-wrap: wrap;
   padding: var(--space-3) 0 var(--space-5); border-top: 5px solid currentColor; font-size: var(--fs-sm);
 }
-.site-footer-small .footer-base { border-top: 0; justify-content: space-between; }
+.site-footer-small .footer-base { border-top: 0; }
+/* The font draws a small raised sign. This gives it the height and the line of the capitals. */
+.copyright { position: relative; top: 0.21em; font-size: 1.24em; line-height: 0; }
 .footer-base b { color: inherit; }
-.footer-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); margin-left: auto; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 0 var(--space-6); justify-content: center; }
 .footer-links a, .site-footer-small a { display: inline-flex; align-items: center; min-height: 44px; font-weight: var(--weight-medium); }
 
 /* ---------- Buttons, chips, demo marks ---------- */
@@ -1439,7 +1441,6 @@ input:disabled, select:disabled, textarea:disabled {
   .contact-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; gap: 0; padding-top: var(--space-6); }
   .contact-form-col { grid-column: 1; grid-row: auto; padding: var(--space-7) var(--space-5); }
   .contact-socials { margin-top: var(--space-12); }
-  .footer-links { margin-left: 0; }
   .site-footer { padding-top: var(--space-8); }
   .detail-grid.has-image, .detail-proof.has-image { grid-template-columns: 1fr; }
   .detail-grid.has-image { gap: var(--space-6); }
@@ -1875,7 +1876,6 @@ html[data-theme='dark'] .scene-front { background-image: url('/scene/front-night
   .footer-signoff { margin-inline: auto; }
   .footer-side { flex-direction: column; }
   .footer-social { justify-content: center; margin-left: 0; }
-  .site-footer:not(.site-footer-small) .footer-base, .footer-links { justify-content: center; }
 }
 /* Press states: a touch screen has no hover, so each control answers a press. */
 .btn:active { transform: scale(0.97); }
