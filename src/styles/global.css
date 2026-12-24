@@ -1869,7 +1869,13 @@ html[data-theme='dark'] .scene-front { background-image: url('/scene/front-night
   .detail-feature { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
   .footer-top { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .footer-words { padding-bottom: var(--space-4); }
-  .site-footer .stickman { width: 170px; justify-self: end; }
+  .site-footer .stickman { width: 170px; justify-self: center; }
+  /* On a phone the footer is 1 centred column. */
+  .footer-words { text-align: center; }
+  .footer-signoff { margin-inline: auto; }
+  .footer-side { flex-direction: column; }
+  .footer-social { justify-content: center; margin-left: 0; }
+  .site-footer:not(.site-footer-small) .footer-base, .footer-links { justify-content: center; }
 }
 /* Press states: a touch screen has no hover, so each control answers a press. */
 .btn:active { transform: scale(0.97); }
