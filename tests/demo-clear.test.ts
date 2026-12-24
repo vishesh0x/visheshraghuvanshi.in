@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { app } from '../src/server/app';
 import { fakeEnv } from './helpers';
+import { clearDemo, seedDemo } from '../src/lib/seed';
 import type { AppEnv } from '../src/lib/types';
 
 const ORIGIN = 'https://example.com';
@@ -89,5 +90,32 @@ describe('demo data removal on D1 limits', () => {
     expect(cleared.json.demo.milestones).toBe(0);
     expect(cleared.json.demo.contact_messages).toBe(0);
     expect(cleared.json.settings.demo_mode).toBe(false);
+  });
+
+  it('keeps the image of a sample entry that the owner edited', async () => {
+    const env = fakeEnv();
+    const setup = await call(
+      env,
+      '/auth/setup',
+      post({
+        setupToken: 'test-setup-token-with-32-characters-or-more',
+        email: 'owner@example.com',
+        password: 'a-long-enough-password',
+      }),
+    );
+    expect(setup.json.seeded_demo).toBe(true);
+    const { results } = await env.DB.prepare(
+      `SELECT id, image_key FROM drawings WHERE image_key IS NOT NULL ORDER BY id`,
+    ).all<{ id: string; image_key: string }>();
+    const [kept, removed] = results;
+    await env.DB.prepare(`UPDATE drawings SET is_demo = 0 WHERE id = ?`).bind(kept.id).run();
+
+    // The new sample entries use the same image files as the edited entry.
+    await clearDemo(env.DB, env.MEDIA);
+    await seedDemo(env.DB, env.MEDIA, { settings: false });
+    await clearDemo(env.DB, env.MEDIA);
+
+    expect(await env.MEDIA!.get(kept.image_key)).not.toBeNull();
+    expect(await env.MEDIA!.get(removed.image_key)).toBeNull();
   });
 });

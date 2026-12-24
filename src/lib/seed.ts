@@ -12,6 +12,7 @@
  * unchanged demo settings only. The action keeps owner edits.
  * The dashboard can add the demo data again.
  */
+import { referencedMediaKeys } from './media-usage';
 import { newId, nowIso } from './schema';
 import { DEFAULT_SETTINGS, DEMO_SETTINGS, getSettings, writeSettings } from './settings';
 
@@ -35,7 +36,7 @@ function thisYearDaysAgo(days: number): string {
  * The sample images are generated SVG assets. An asset file
  * cannot use CSS variables. The values match the light theme
  * tokens in global.css: --background, --surface, --text, --text-soft,
- * --accent, --success, --warning-soft, and --success-soft. A token
+ * --accent, --cobalt, --warning-soft, and --raised. A token
  * change needs a change in this list too.
  */
 export const SAMPLE_PALETTE = {
@@ -44,9 +45,9 @@ export const SAMPLE_PALETTE = {
   ink: '#14204F',
   ink2: '#33407A',
   accent: '#B92256',
-  done: '#0E6A73',
+  done: '#2F55B8',
   sampleSoft: '#FFEBC2',
-  doneSoft: '#D5EDEE',
+  doneSoft: '#DCE7F8',
 } as const;
 
 function sampleSketchSvg(title: string, shapes: string, background: string): string {
@@ -543,6 +544,7 @@ export async function clearDemo(
   db: D1Database,
   bucket: R2Bucket | undefined,
 ): Promise<DemoCounts> {
+  const keys = new Set<string>();
   if (bucket) {
     // D1 limits the terms in 1 compound SELECT.
     // A UNION of 6 selects fails on D1 with a server error.
@@ -555,13 +557,9 @@ export async function clearDemo(
       `SELECT cover_image_key AS key FROM books WHERE is_demo = 1 AND cover_image_key IS NOT NULL`,
       `SELECT image_key AS key FROM milestones WHERE is_demo = 1 AND image_key IS NOT NULL`,
     ];
-    const keys = new Set<string>();
     for (const sql of keyQueries) {
       const { results } = await db.prepare(sql).all<{ key: string }>();
       for (const row of results) keys.add(row.key);
-    }
-    for (const key of keys) {
-      await bucket.delete(key).catch(() => undefined);
     }
   }
 
@@ -592,6 +590,14 @@ export async function clearDemo(
     }
   }
   await writeSettings(db, reset, false);
+
+  // An entry that the owner edited stays, and so does its sample image.
+  if (bucket && keys.size) {
+    const used = await referencedMediaKeys(db);
+    for (const key of keys) {
+      if (!used.has(key)) await bucket.delete(key).catch(() => undefined);
+    }
+  }
 
   return demoCounts(db);
 }
