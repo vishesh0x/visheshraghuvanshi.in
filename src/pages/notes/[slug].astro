@@ -66,8 +66,8 @@ const changed = note && note.updated_at.slice(0, 10) > (note.published_at ?? '')
         />
       ) : (
         <article class="note-article">
-          <a class="back-link" href="/notes"><Icon name="arrow-left" size={18} /> Notes</a>
-          <header class="detail-head note-head">
+          <header class="band detail-band note-head">
+            <a class="back-link" href="/notes"><Icon name="arrow-left" size={18} /> Notes</a>
             <h1>{note.title}</h1>
             {note.summary && <p class="lede note-summary">{note.summary}</p>}
             <p class="detail-meta note-meta">

@@ -49,6 +49,7 @@ const pageSchema: PageSchema | undefined = milestone
   settings={settings}
   auth={auth}
   active="milestones"
+  flood
   ogImage={photoUrl}
   ogImageAlt={milestone ? `Photo for ${milestone.title}` : undefined}
   ogType="article"
@@ -68,17 +69,17 @@ const pageSchema: PageSchema | undefined = milestone
           level={1}
         />
       ) : (
-        <article>
+        <article class="band">
           <a class="back-link" href="/milestones"><Icon name="arrow-left" size={18} /> Milestones</a>
 
           <div class={`detail-grid ${photoUrl ? 'has-image' : ''}`}>
             <div>
-              <header class="detail-head detail-head-flush">
+              <header>
                 {milestone.is_demo && <p class="detail-demo"><span class="chip chip-demo">Demo</span></p>}
                 <h1>{milestone.title}</h1>
                 <p class="detail-meta">
-                  <span class="meta">{formatDate(milestone.date)}</span>
-                  {milestone.category && <span class="chip">{milestone.category}</span>}
+                  <span>{formatDate(milestone.date)}</span>
+                  {milestone.category && <span>{milestone.category}</span>}
                 </p>
               </header>
               {milestone.note && (

@@ -81,30 +81,32 @@ const pageSchema: PageSchema | undefined = item
         />
       ) : (
         <article>
-          <a class="back-link" href="/life-list"><Icon name="arrow-left" size={18} /> Life list</a>
-
-          <div class={`detail-grid ${coverUrl ? 'has-image' : ''}`}>
+          <header class:list={['band', 'detail-band', { 'has-picture': coverUrl }]}>
             <div>
-              <header class="detail-head detail-head-flush">
-                {item.is_demo && <p class="detail-demo"><span class="chip chip-demo">Demo</span></p>}
-                <h1>{item.title}</h1>
-                <p class="detail-meta">
-                  <span class={`chip ${item.status === 'done' ? 'chip-done' : item.status === 'in_progress' ? 'chip-progress' : ''}`}>
-                    {LIFE_STATUS_LABELS[item.status]}
-                  </span>
-                  <span class="chip">{HORIZON_LABELS[item.horizon]}</span>
-                  {item.target_date && item.status !== 'done' && (
-                    <span class="meta">Target date: {formatDate(item.target_date)}</span>
-                  )}
-                  {item.status === 'done' && item.done_date && (
-                    <span class="done-date">Completed on {formatDate(item.done_date)}</span>
-                  )}
-                </p>
-                {item.is_demo && <DemoNote show={true} loggedIn={auth.authenticated} />}
-              </header>
+              <a class="back-link" href="/life-list"><Icon name="arrow-left" size={18} /> Life list</a>
+              {item.is_demo && <p class="detail-demo"><span class="chip chip-demo">Demo</span></p>}
+              <h1>{item.title}</h1>
+              <p class="detail-meta">
+                <span>{LIFE_STATUS_LABELS[item.status]}, {HORIZON_LABELS[item.horizon].toLowerCase()}</span>
+                {item.target_date && item.status !== 'done' && <span>Target date: {formatDate(item.target_date)}</span>}
+                {item.status === 'done' && item.done_date && <span>Completed on {formatDate(item.done_date)}</span>}
+              </p>
+              {item.is_demo && <DemoNote show={true} loggedIn={auth.authenticated} />}
+            </div>
+            {coverUrl && (
+              <figure class="detail-print">
+                <img
+                  src={coverUrl}
+                  srcset={imgSrcset(item.cover_image_key, [480, 720, 960, 1280], Astro.request)}
+                  sizes="(max-width: 900px) 100vw, 560px"
+                  alt={item.cover_image_alt || `Cover image for ${item.title}`}
+                />
+              </figure>
+            )}
+          </header>
 
               {item.status !== 'done' && item.next_rung && (
-                <div class="detail-next rise">
+                <div class="detail-next">
                   <Icon name="arrow-right" size={22} />
                   <p>
                     <span class="next-label">Next step</span>
@@ -114,9 +116,9 @@ const pageSchema: PageSchema | undefined = item
               )}
 
               {item.ladder.length > 0 && (
-                <section class="detail-section" aria-labelledby="ladder-heading">
+                <section class="detail-section detail-section-wide" aria-labelledby="ladder-heading">
                   <h2 id="ladder-heading">
-                    <Icon name="path" size={24} /> The steps
+                    The steps
                   </h2>
                   <p class="dream-steps-count">
                     <span class="tnum">{item.ladder.filter((step) => step.done).length} of {item.ladder.length}</span> done
@@ -135,30 +137,16 @@ const pageSchema: PageSchema | undefined = item
               {planParagraphs.length > 0 && (
                 <section class="detail-section" aria-labelledby="plan-heading">
                   <h2 id="plan-heading">
-                    <Icon name="notebook" size={24} /> Plan notes
+                    Plan notes
                   </h2>
                   {planParagraphs.map((paragraph) => <p>{paragraph}</p>)}
                 </section>
               )}
-            </div>
-
-            {coverUrl && (
-              <figure class="detail-print rise">
-                <img
-                  src={coverUrl}
-                  srcset={imgSrcset(item.cover_image_key, [480, 720, 960, 1280], Astro.request)}
-                  sizes="(max-width: 860px) 100vw, 520px"
-                  alt={item.cover_image_alt || `Cover image for ${item.title}`}
-                />
-                {item.is_demo && <figcaption>Sample image.</figcaption>}
-              </figure>
-            )}
-          </div>
 
           {(item.proof_note || proofUrl) && (
             <section class="detail-section detail-section-wide" aria-labelledby="proof-heading">
               <h2 id="proof-heading">
-                <Icon name="check-circle" size={24} /> Proof of completion
+                Proof of completion
               </h2>
               <div class={`detail-proof ${proofUrl ? 'has-image' : ''}`}>
                 {proofUrl && (

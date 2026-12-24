@@ -3,6 +3,8 @@ import Base from '../layouts/Base.astro';
 import { itemList, lifeItemNode, personName, type PageSchema } from '../lib/structured-data';
 import Icon from '../components/Icon.astro';
 import SectionHead from '../components/SectionHead.astro';
+import IndiaMap from '../components/IndiaMap.astro';
+import { findIndiaDream } from '../lib/india';
 import EmptyState from '../components/EmptyState.astro';
 import {
   countLabel,
@@ -27,6 +29,7 @@ const [settings, auth, items] = await Promise.all([
   getList<LifeItem>('/life-items', Astro.request),
 ]);
 
+const india = findIndiaDream(items);
 const doneCount = items.filter((item) => item.status === 'done').length;
 const inProgressCount = items.filter((item) => item.status === 'in_progress').length;
 const dreamingCount = items.filter((item) => item.status === 'dreaming').length;
@@ -77,13 +80,14 @@ const lifeDescription = items.length
 <Base title="Life list" description={lifeDescription} settings={settings} auth={auth} active="life" schema={pageSchema}>
   <div class="container">
     <SectionHead
-      icon="flag"
       title="Life list"
       aside={settings.aside_life}
       lede="Things I want to do in my life. Each dream has small steps, and I mark each step when it is done."
       demo={hasDemo(items)}
       loggedIn={auth.authenticated}
-    />
+    >
+      {india && <IndiaMap slot="picture" tiles={india.tiles} />}
+    </SectionHead>
 
     {
       items.length === 0 ? (
@@ -96,11 +100,11 @@ const lifeDescription = items.length
         />
       ) : (
         <div>
-          <p class="life-summary">
+          {items.length > 1 && <p class="life-summary">
             <strong class="tnum">{doneCount} of {items.length}</strong>{' '}
             {items.length === 1 ? 'dream' : 'dreams'} done
             {inProgressCount > 0 && <span>, {inProgressCount} in progress</span>}.
-          </p>
+          </p>}
           {doneCount > 0 && (
             <div class="progress-line" role="img" aria-label={`${doneCount} of ${countLabel(items.length, 'dream', 'dreams')} done`}>
               <span style={`transform:scaleX(${progress / 100})`} />
@@ -192,14 +196,17 @@ const lifeDescription = items.length
                             <div class="progress-line progress-small" aria-hidden="true">
                               <span style={`transform:scaleX(${item.ladder.filter((step) => step.done).length / item.ladder.length})`} />
                             </div>
-                            <ol class="ladder" aria-label={`Steps for ${item.title}`}>
-                              {stepWindow(item).map((step) => (
-                                <li class={step.done ? 'rung-done' : ''}>
-                                  {step.label}
-                                  {step.done && <span class="sr-only"> (done)</span>}
-                                </li>
-                              ))}
-                            </ol>
+                            {/* The map above shows the steps of the India dream. 5 names from the middle of an A to Z list add nothing. */}
+                            {item !== india?.item && (
+                              <ol class="ladder" aria-label={`Steps for ${item.title}`}>
+                                {stepWindow(item).map((step) => (
+                                  <li class={step.done ? 'rung-done' : ''}>
+                                    {step.label}
+                                    {step.done && <span class="sr-only"> (done)</span>}
+                                  </li>
+                                ))}
+                              </ol>
+                            )}
                             {item.ladder.length > STEP_LIMIT && (
                               <a class="dream-steps-all" href={`/life-list/${item.id}`}>
                                 See all {item.ladder.length} steps <Icon name="arrow-right" size={16} />
