@@ -2,6 +2,7 @@
 import Base from '../layouts/Base.astro';
 import Icon from '../components/Icon.astro';
 import BookCover from '../components/BookCover.astro';
+import ReadingNow from '../components/ReadingNow.astro';
 import {
   formatDateShort,
   getAuthStatus,
@@ -9,12 +10,14 @@ import {
   hasDemo,
   img,
   nowEntries,
-  bookProgressText,
   BOOK_STATUS_LABELS,
   countLabel,
+  longestWord,
   LIFE_STATUS_LABELS,
 } from '../lib/site';
-import type { Book } from '../lib/types';
+import type { Book, Drawing } from '../lib/types';
+import IndiaMap from '../components/IndiaMap.astro';
+import { findIndiaDream } from '../lib/india';
 import { itemList, personName as getPersonName, type JsonLdNode, type PageSchema } from '../lib/structured-data';
 
 export const prerender = false;
@@ -28,15 +31,9 @@ const notes = home.notes ?? [];
 const now = nowEntries(settings);
 const avatarUrl = img(settings.avatar_image_key, 160, Astro.request);
 const heroUrl = img(settings.hero_image_key, 960, Astro.request);
-const latestSketch = drawings[0];
-const sketchUrl = drawings[0] ? img(drawings[0].image_key, 640, Astro.request) : null;
-
-const nextDream =
-  life_items.find((item) => item.status === 'in_progress') ??
-  life_items.find((item) => item.status === 'dreaming');
-const dreamUrl = nextDream ? img(nextDream.cover_image_key, 640, Astro.request) : null;
+// A dream to visit all of India shows as a map in the first screen.
+const india = findIndiaDream(life_items);
 const readingBook = books.find((book) => book.status === 'reading');
-const latestMilestone = milestones[0];
 const demoAnywhere =
   settings.demo_mode ||
   hasDemo(life_items) || hasDemo(books) || hasDemo(drawings) || hasDemo(milestones);
@@ -60,12 +57,9 @@ if (place && zone) {
     localTime = '';
   }
 }
-const dreamSteps = nextDream ? nextDream.ladder : [];
-const dreamStepsDone = dreamSteps.filter((step) => step.done).length;
-
 // Each section that has entries, with a summary and its newest entries. Books show
-// covers and drawings show pictures. An entry in the cards above does not show again.
-type IndexEntry = { title: string; href: string; note?: string; book?: Book; imageUrl?: string | null };
+// covers and drawings show pictures. The dream in the map does not show again.
+type IndexEntry = { title: string; href: string; note?: string; book?: Book; drawing?: Drawing };
 type IndexBlock = { key: string; title: string; href: string; summary: string; line: string; entries: IndexEntry[]; more: string };
 const byNewest = (a?: string | null, b?: string | null) => (b ?? '').localeCompare(a ?? '');
 const finishedBooks = books
@@ -99,7 +93,7 @@ const indexBlocks: IndexBlock[] = ([
     href: '/bookshelf',
     summary: `${countLabel(books.length, 'book', 'books')}${bookParts.length ? `: ${bookParts.join(', ')}` : ''}.`,
     line: `${countLabel(books.length, 'book', 'books')} on the bookshelf${bookParts.length ? `: ${bookParts.join(', ')}` : ''}.`,
-    entries: [...readingBooks, ...finishedBooks, ...wantBooks].filter((book) => book !== readingBook).slice(0, 6).map((book) => ({
+    entries: [...readingBooks, ...finishedBooks, ...wantBooks].filter((book) => book !== readingBook).slice(0, 7).map((book) => ({
       book,
       title: book.title,
       href: `/bookshelf/${book.id}`,
@@ -113,7 +107,7 @@ const indexBlocks: IndexBlock[] = ([
     href: '/life-list',
     summary: `${countLabel(life_items.length, 'dream', 'dreams')}, ${lifeDone} done.`,
     line: `${countLabel(life_items.length, 'dream', 'dreams')} on the life list, ${lifeDone} done.`,
-    entries: life_items.filter((item) => item !== nextDream).slice(0, 6).map((item) => {
+    entries: life_items.filter((item) => item !== india?.item).slice(0, 6).map((item) => {
       const done = item.ladder.filter((step) => step.done).length;
       return {
         title: item.title,
@@ -131,7 +125,7 @@ const indexBlocks: IndexBlock[] = ([
     href: '/milestones',
     summary: `${countLabel(stats.milestones_count || milestones.length, 'milestone', 'milestones')}. The newest is first.`,
     line: `${countLabel(stats.milestones_count || milestones.length, 'milestone', 'milestones')}.`,
-    entries: milestones.slice(1, 6).map((milestone) => ({
+    entries: milestones.slice(0, 5).map((milestone) => ({
       title: milestone.title,
       href: `/milestones/${milestone.id}`,
       note: formatDateShort(milestone.date),
@@ -142,10 +136,10 @@ const indexBlocks: IndexBlock[] = ([
     key: 'sketch',
     title: 'Sketchbook',
     href: '/sketchbook',
-    summary: `${countLabel(stats.drawings_count || drawings.length, 'drawing', 'drawings')}. The newest is first.`,
+    summary: `${countLabel(stats.drawings_count || drawings.length, 'drawing', 'drawings')}, stick figures included.`,
     line: `${countLabel(stats.drawings_count || drawings.length, 'drawing', 'drawings')} in the sketchbook.`,
-    entries: drawings.slice(1, 5).map((drawing) => ({
-      imageUrl: img(drawing.image_key, 480, Astro.request),
+    entries: drawings.slice(0, 5).map((drawing) => ({
+      drawing,
       title: drawing.title || 'A drawing with no title',
       href: `/sketchbook#sketch-${drawing.id}`,
       note: drawing.drawn_date ? formatDateShort(drawing.drawn_date) : '',
@@ -169,7 +163,7 @@ const pageSchema: PageSchema = {
     .at(-1),
   extra: sectionNodes.length ? [itemList(`Sections of the site of ${getPersonName(settings)}`, `${origin}/`, sectionNodes)] : [],
 };
-const hasCards = Boolean(now.length || readingBook || nextDream || latestSketch || latestMilestone || heroUrl);
+const blocks = indexBlocks.filter((block) => block.entries.length > 0 || (block.key === 'books' && readingBook));
 // The meta description: the tagline, then what the site holds now.
 const homeSummary = indexBlocks.map((block) => block.line).join(' ');
 const homeDescription = [settings.tagline, homeSummary || settings.bio].filter(Boolean).join(' ');
@@ -178,141 +172,105 @@ const name = settings.display_name.trim() || settings.site_title;
 
 <Base title={settings.site_title} description={homeDescription} settings={settings} auth={auth} ogType="profile" schema={pageSchema} stats={stats}>
   <div class="container">
-    <section class={`home-hero ${hasCards ? 'has-cards' : ''}`}>
+    <section class:list={['band', 'home-hero', { 'has-picture': india || heroUrl }]}>
       <div class="home-intro">
-        <h1 class="home-name">{name}</h1>
+        <h1 class="home-name" style={`--longest:${longestWord(name)}`}>{name}</h1>
         {settings.tagline && <p class="home-tagline">{settings.tagline}</p>}
         {settings.bio && <p class="home-bio">{settings.bio}</p>}
         {(avatarUrl || place || settings.aside_home) && (
           <p class="home-status">
-            {avatarUrl && (
-              <img class="avatar" src={avatarUrl} alt="" width="40" height="40" />
-            )}
+            {avatarUrl && <img class="avatar" src={avatarUrl} alt="" width="44" height="44" />}
             {place && (
               <span>
+                {localTime && <><b class="tnum" data-clock data-time-zone={zone}>{localTime}</b>{' in '}</>}
                 {place}
-                {localTime && (
-                  <>
-                    {' · '}
-                    <b class="tnum" data-clock data-time-zone={zone}>{localTime}</b>
-                  </>
-                )}
               </span>
             )}
-            {settings.aside_home && <em>{settings.aside_home}</em>}
+            {settings.aside_home && <span>{settings.aside_home}</span>}
           </p>
         )}
         {demoAnywhere && auth.authenticated && (
-          <p class="meta home-demo-note">The site shows sample entries. You can clear them in the dashboard.</p>
+          <p class="home-demo-note">The site shows sample entries. You can clear them in the dashboard.</p>
         )}
       </div>
-
-      {hasCards && (
-        <div class="bento" aria-label="Lately">
-          {heroUrl && (
-            <figure class="bento-card bento-photo">
-              <img src={heroUrl} alt={settings.hero_image_alt} fetchpriority="high" />
-            </figure>
-          )}
-          {readingBook && (
-            <article class="bento-card card-link bento-book">
-              <BookCover book={readingBook} coverUrl={img(readingBook.cover_image_key, 240, Astro.request)} decorative />
-              <div>
-                <p class="bento-kind"><Icon name="book" size={16} /> Reading now</p>
-                <h2 class="bento-title">
-                  <a class="stretched" href={`/bookshelf/${readingBook.id}`}>{readingBook.title}</a>
-                </h2>
-                {readingBook.author && <p class="bento-sub">{readingBook.author}</p>}
-                <div class="progress-line progress-small" aria-hidden="true">
-                  <span style={`transform:scaleX(${readingBook.progress_percent / 100})`} />
-                </div>
-                <p class="meta tnum">{bookProgressText(readingBook)}</p>
-              </div>
-            </article>
-          )}
-          {nextDream && (
-            <article class="bento-card card-link">
-              {dreamUrl && <img class="bento-image" src={dreamUrl} alt="" decoding="async" />}
-              <p class="bento-kind"><Icon name="flag" size={16} /> Life list</p>
-              <h2 class="bento-title">
-                <a class="stretched" href={`/life-list/${nextDream.id}`}>{nextDream.title}</a>
-              </h2>
-              {dreamSteps.length > 0 && (
-                <>
-                  <div class="progress-line progress-small" aria-hidden="true">
-                    <span style={`transform:scaleX(${dreamStepsDone / dreamSteps.length})`} />
-                  </div>
-                  <p class="meta tnum">{dreamStepsDone} of {dreamSteps.length} steps done</p>
-                </>
-              )}
-              {nextDream.next_rung && <p class="bento-sub">Next: {nextDream.next_rung}</p>}
-            </article>
-          )}
-          {latestSketch && (
-            <article class="bento-card card-link">
-              {sketchUrl && <img class="bento-image" src={sketchUrl} alt="" decoding="async" />}
-              <p class="bento-kind"><Icon name="pencil" size={16} /> Latest drawing</p>
-              <h2 class="bento-title">
-                <a class="stretched" href={`/sketchbook#sketch-${latestSketch.id}`}>{latestSketch.title || 'A drawing with no title'}</a>
-              </h2>
-              {latestSketch.drawn_date && <p class="meta">{formatDateShort(latestSketch.drawn_date)}</p>}
-            </article>
-          )}
-          {now.length > 0 && (
-            <article class="bento-card card-link">
-              <p class="bento-kind"><Icon name="clock" size={16} /> <a class="stretched" href="/now">Now</a></p>
-              <ul class="bento-now">
-                {now.map((entry) => (
-                  <li>
-                    <Icon name={NOW_ICONS[entry.key]} size={18} />
-                    <span><small>{entry.label}</small> {entry.text}</span>
-                  </li>
-                ))}
-              </ul>
-            </article>
-          )}
-          {latestMilestone && (
-            <article class="bento-card card-link">
-              <p class="bento-kind"><Icon name="path" size={16} /> Latest milestone</p>
-              <h2 class="bento-title">
-                <a class="stretched" href={`/milestones/${latestMilestone.id}`}>{latestMilestone.title}</a>
-              </h2>
-              <p class="meta">{formatDateShort(latestMilestone.date)}</p>
-            </article>
-          )}
+      {india ? (
+        <div class="home-map">
+          <IndiaMap tiles={india.tiles} />
+          <a class="band-link" href={`/life-list/${india.item.id}`}>The full list <Icon name="arrow-right" size={18} /></a>
         </div>
+      ) : heroUrl && (
+        <img class="home-photo" src={heroUrl} alt={settings.hero_image_alt} fetchpriority="high" />
       )}
     </section>
 
-    {indexBlocks.filter((block) => block.entries.length > 0).map((block) => (
-      <section class="home-block" aria-labelledby={`index-${block.key}`}>
+    {now.length > 0 && (
+      <section class="band home-block" data-tone="now" aria-labelledby="index-now">
         <div class="home-block-head">
-          <h2 id={`index-${block.key}`}><a href={block.href}>{block.title}</a></h2>
-          <p>{block.summary}</p>
-          <a class="index-more" href={block.href}>{block.more} <Icon name="arrow-right" size={16} /></a>
+          <h2 id="index-now"><a href="/now">Now</a></h2>
         </div>
-        <ul class={block.key === 'books' ? 'cover-grid' : block.key === 'sketch' ? 'sketch-strip' : 'index-list'}>
-          {block.entries.map((entry) => (
-            <li class={entry.book ? 'book card-link' : block.key === 'sketch' ? 'card-link' : undefined}>
-              {entry.book && <BookCover book={entry.book} coverUrl={img(entry.book.cover_image_key, 360, Astro.request)} decorative />}
-              {entry.imageUrl && <img src={entry.imageUrl} alt="" loading="lazy" decoding="async" />}
-              <h3><a class={entry.book || block.key === 'sketch' ? 'stretched' : undefined} href={entry.href}>{entry.title}</a></h3>
-              {entry.note && <p class="index-note">{entry.note}</p>}
+        <ul class="index-list">
+          {now.map((entry) => (
+            <li>
+              <h3>{entry.text}</h3>
+              <p class="index-note"><Icon name={NOW_ICONS[entry.key]} size={16} /> {entry.label}</p>
             </li>
           ))}
         </ul>
       </section>
+    )}
+
+    {blocks.map((block) => (
+      <section class="band home-block" data-tone={block.key} aria-labelledby={`index-${block.key}`}>
+        <div class="home-block-head">
+          <h2 id={`index-${block.key}`}><a href={block.href}>{block.title}</a></h2>
+          <p>{block.summary}</p>
+          <a class="band-link" href={block.href}>{block.more} <Icon name="arrow-right" size={18} /></a>
+        </div>
+        {block.key === 'books' && readingBook && (
+          <ReadingNow book={readingBook} coverUrl={img(readingBook.cover_image_key, 480, Astro.request)} level={3} />
+        )}
+        {block.key === 'books' ? (
+          block.entries.length > 0 && (
+            <ul class="cover-grid cover-row">
+              {block.entries.map((entry) => entry.book && (
+                <li class="book card-link">
+                  <BookCover book={entry.book} coverUrl={img(entry.book.cover_image_key, 360, Astro.request)} decorative />
+                  <h3><a class="stretched" href={entry.href}>{entry.title}</a></h3>
+                  {entry.note && <p class="book-author">{entry.note}</p>}
+                </li>
+              ))}
+            </ul>
+          )
+        ) : block.key === 'sketch' ? (
+          <ul class="sketch-strip">
+            {block.entries.map((entry, index) => {
+              const src = entry.drawing && img(entry.drawing.image_key, index === 0 ? 960 : 480, Astro.request);
+              return (
+                <li class="card-link">
+                  {src && <span class="print"><img src={src} alt="" loading="lazy" decoding="async" /></span>}
+                  <h3><a class="stretched" href={entry.href}>{entry.title}</a></h3>
+                  {entry.note && <p class="index-note">{entry.note}</p>}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <ul class="index-list">
+            {block.entries.map((entry) => (
+              <li>
+                <h3><a href={entry.href}>{entry.title}</a></h3>
+                {entry.note && <p class="index-note">{entry.note}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     ))}
 
-    {
-      !hasCards && (
-        <section class="home-section home-start">
-          <p class="lede">
-            The first notes come soon. To say hello now, use the{' '}
-            <a href="/contact">contact page</a>.
-          </p>
-        </section>
-      )
-    }
+    {blocks.length === 0 && !india && now.length === 0 && (
+      <p class="lede home-start">
+        The first entries come soon. To say hello now, use the <a href="/contact">contact page</a>.
+      </p>
+    )}
   </div>
 </Base>
