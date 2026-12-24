@@ -1394,6 +1394,7 @@ input:disabled, select:disabled, textarea:disabled {
 }
 .auth-card { text-align: center; }
 .auth-card form, .auth-card .auth-steps, .auth-card details { text-align: left; }
+.auth-card { min-width: 0; }
 .auth-icon { margin-left: auto; margin-right: auto; }
 
 @media (max-width: 1460px) {
@@ -1910,3 +1911,8 @@ html[data-theme='dark'] .minimal-page main { background-image: url('/scene/front
 .minimal-page .site-footer::before { display: none; }
 
 .site-footer-small .footer-base { padding-inline: var(--gutter); }
+
+/* The spam check needs 300 px, so the form cards have less padding on a phone. */
+@media (max-width: 560px) {
+  .auth-card, .contact-form-col.bubble { padding: var(--space-7) var(--space-5); }
+}

@@ -14,7 +14,7 @@ interface TurnstileApi {
       sitekey: string;
       action: string;
       theme: 'light' | 'dark';
-      size: 'flexible';
+      size: 'flexible' | 'compact';
       appearance: 'always';
       'error-callback': () => void;
       'expired-callback': () => void;
@@ -86,7 +86,8 @@ export function mountTurnstile(
       sitekey: siteKey,
       action,
       theme: theme(),
-      size: 'flexible',
+      // The flexible widget needs 300 px. A smaller space gets the compact one.
+      size: element.clientWidth < 300 ? 'compact' : 'flexible',
       appearance: 'always',
       'error-callback': () => undefined,
       'expired-callback': () => undefined,
