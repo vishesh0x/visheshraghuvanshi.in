@@ -114,7 +114,7 @@ const unusedPlatforms = SOCIAL_PLATFORMS.filter((platform) => !platformUrls[plat
 
 
     <section class="settings-group" aria-labelledby="logo-heading">
-      <h2 id="logo-heading"><Icon name="sparkles" size={22} /> Logo</h2>
+      <h2 id="logo-heading"><Icon name="stamp" size={22} /> Logo</h2>
       <p class="group-sub">
         The top bar, footer, dashboard, and browser tab show the logo.
         The default logo is the first letter of your name in a square.
@@ -367,7 +367,7 @@ const unusedPlatforms = SOCIAL_PLATFORMS.filter((platform) => !platformUrls[plat
     <section class="settings-group" aria-labelledby="contact-heading">
       <h2 id="contact-heading"><Icon name="mail" size={22} /> Contact page</h2>
       <p class="group-sub">
-        Form messages go to the dashboard
+        Form messages go to the dashboard{' '}
         <a href="/admin/inbox">Inbox</a>. The site does not send email messages.
       </p>
       <div class="field">
@@ -460,7 +460,7 @@ const unusedPlatforms = SOCIAL_PLATFORMS.filter((platform) => !platformUrls[plat
     <div class="form-actions settings-save-bar" data-save-bar>
       <span class="settings-unsaved" data-unsaved hidden>Unsaved changes</span>
       <button class="btn btn-primary" type="submit" data-save-settings>
-        <Icon name="check" size={18} /> Save settings
+        Save settings
       </button>
       <span class="draft-note" data-settings-note>
         {s.demo_mode ? 'The site uses sample text. Save the settings to use your text.' : ''}
@@ -739,8 +739,7 @@ const unusedPlatforms = SOCIAL_PLATFORMS.filter((platform) => !platformUrls[plat
         void updateShareImage((result as any).settings ?? initial);
       } catch (error) {
         setSaving(saveButton, false);
-        applyValidationErrors(form, error);
-        showFormError(message, error);
+        showFormError(message, error, applyValidationErrors(form, error));
       }
     });
   </script>

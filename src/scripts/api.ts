@@ -116,12 +116,13 @@ export function markSaved(button: HTMLButtonElement, label = 'Saved'): void {
   }, 1700);
 }
 
-export function showFormError(container: HTMLElement, error: unknown): void {
+/** With onFields, all the details show at their fields, so the box has only the message. */
+export function showFormError(container: HTMLElement, error: unknown, onFields = false): void {
   const apiError =
     error instanceof ApiError
       ? error
       : new ApiError(0, 'unknown', 'Something went wrong. Try again.');
-  const details = apiError.details.length
+  const details = apiError.details.length && !onFields
     ? `<ul>${apiError.details.map((detail) => `<li>${escapeHtml(detail)}</li>`).join('')}</ul>`
     : '';
   container.className = 'form-message error show';
@@ -162,20 +163,25 @@ export function clearFieldErrors(form: HTMLElement): void {
   form.querySelectorAll('.field-error').forEach((error) => error.remove());
 }
 
+/** "email must be valid" becomes "This must be valid": the label already names the field. */
+export function fieldMessage(detail: string): string {
+  const rest = detail.slice(detail.indexOf(' ') + 1);
+  return /^[A-Z]/.test(rest) ? rest : `This ${rest}`;
+}
+
 /**
  * The function puts each server validation detail on the correct field.
- * The function returns true if 1 detail or more matches a field.
+ * The function returns true if every detail matches a field.
  */
 export function applyValidationErrors(form: HTMLElement, error: unknown): boolean {
   if (!(error instanceof ApiError)) return false;
-  let applied = false;
+  let applied = error.details.length > 0;
   for (const detail of error.details) {
     const fieldName = detail.split(' ')[0];
     if (form.querySelector(`[name="${fieldName}"]`)) {
-      // A detail like "started_at Enter a ..." shows only the sentence.
-      const rest = detail.slice(fieldName.length + 1);
-      setFieldError(form, fieldName, /^[A-Z]/.test(rest) ? rest : detail);
-      applied = true;
+      setFieldError(form, fieldName, fieldMessage(detail));
+    } else {
+      applied = false;
     }
   }
   return applied;

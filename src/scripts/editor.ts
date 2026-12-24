@@ -473,7 +473,7 @@ export function initEditor(config: EditorConfig): void {
   function renderList(): void {
     const visible = visibleItems();
     const demoCount = items.filter((item) => item.is_demo).length;
-    countEl.textContent = `${items.length} ${items.length === 1 ? config.singular : config.plural}${demoCount ? `, ${demoCount} demo` : ''}`;
+    countEl.textContent = `${visible.length < items.length ? `${visible.length} of ` : ''}${items.length} ${items.length === 1 ? config.singular : config.plural}${demoCount ? `, ${demoCount} demo` : ''}`;
     listEl.setAttribute('aria-busy', 'false');
     if (demoFilters) demoFilters.hidden = demoCount === 0;
     emptyEl.hidden = visible.length !== 0;
@@ -687,8 +687,7 @@ export function initEditor(config: EditorConfig): void {
       toast(wasDemo ? 'Saved. Demo removal keeps this entry now.' : 'Saved.');
     } catch (error) {
       setSaving(saveButton, false);
-      applyValidationErrors(form, error);
-      showFormError(message, error);
+      showFormError(message, error, applyValidationErrors(form, error));
     }
   });
 

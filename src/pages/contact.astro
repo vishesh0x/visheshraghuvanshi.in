@@ -149,7 +149,7 @@ const pageSchema: PageSchema = { type: 'ContactPage', breadcrumbs: [{ name: 'Con
                 Thank you. I got your message. A reply can take a few days.
               </p>
               <button class="btn btn-quiet" type="button" data-contact-again>
-                <Icon name="pencil" size={17} /> Write a new message
+                Write a new message
               </button>
             </div>
           </section>
@@ -254,8 +254,7 @@ const pageSchema: PageSchema = { type: 'ContactPage', breadcrumbs: [{ name: 'Con
           success.scrollIntoView({ behavior: 'smooth', block: 'center' });
         } catch (error) {
           setSaving(sendButton, false);
-          applyValidationErrors(form, error);
-          showFormError(message, error);
+          showFormError(message, error, applyValidationErrors(form, error));
           captcha?.reset();
         }
       });

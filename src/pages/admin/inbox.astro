@@ -101,7 +101,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
       if (item.is_demo) return '<span class="chip chip-demo">Demo</span>';
       if (item.status === 'unread') return '<span class="chip chip-progress">Unread</span>';
       if (item.status === 'archived') return '<span class="chip">Archived</span>';
-      return '<span class="chip chip-done">Read</span>';
+      return '';
     }
 
     function paintList() {
@@ -113,7 +113,7 @@ if (shell.redirect) return Astro.redirect(shell.redirect);
           all: ['No messages yet.', 'Messages from the contact page come here.'],
         };
         const [title, text] = words[filter] ?? words.inbox;
-        listEl.innerHTML = `<div class="empty-state">${icon('inbox', 72)}<h2>${title}</h2><p>${text}</p><p class="hand">No entries in this list.</p></div>`;
+        listEl.innerHTML = `<div class="empty-state">${icon('inbox', 72)}<h2>${title}</h2><p>${text}</p></div>`;
         return;
       }
       listEl.innerHTML = `<ul class="inbox-list">${items

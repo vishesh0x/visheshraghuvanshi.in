@@ -12,7 +12,7 @@ const fields = [
   { name: 'now_reading', label: 'Reading', icon: 'book', placeholder: 'The book that you read now' },
   { name: 'now_drawing', label: 'Drawing', icon: 'pencil', placeholder: 'What you draw now' },
   { name: 'now_learning', label: 'Learning', icon: 'sprout', placeholder: 'What you learn now' },
-  { name: 'now_obsession', label: 'Current interest', icon: 'sparkles', placeholder: 'What you think about this week' },
+  { name: 'now_obsession', label: 'Current interest', icon: 'bookmark', placeholder: 'What you think about this week' },
 ] as const;
 const updated = s.now_updated_at ? formatDate(s.now_updated_at) : '';
 ---
@@ -35,7 +35,7 @@ const updated = s.now_updated_at ? formatDate(s.now_updated_at) : '';
     }
     <div class="form-actions settings-save-bar">
       <button class="btn btn-primary" type="submit" data-now-save>
-        <Icon name="check" size={18} /> Save
+        Save
       </button>
       <span class="draft-note" data-now-note>{updated ? `Last change: ${updated}` : ''}</span>
       <a class="btn btn-text" href="/now">See the Now page</a>
@@ -81,8 +81,7 @@ const updated = s.now_updated_at ? formatDate(s.now_updated_at) : '';
         toast('Saved.');
       } catch (error) {
         setSaving(button, false);
-        applyValidationErrors(form, error);
-        showFormError(message, error);
+        showFormError(message, error, applyValidationErrors(form, error));
       }
     });
   </script>
