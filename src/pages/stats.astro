@@ -3,6 +3,7 @@ import Base from '../layouts/Base.astro';
 import type { PageSchema } from '../lib/structured-data';
 import EmptyState from '../components/EmptyState.astro';
 import LifeInWeeks from '../components/LifeInWeeks.astro';
+import Icon from '../components/Icon.astro';
 import SectionHead from '../components/SectionHead.astro';
 import { getAuthStatus, getHome, hasDemo, lifeInWeeks } from '../lib/site';
 
@@ -40,7 +41,8 @@ const steps = dreams.flatMap((dream) => dream.ladder);
 const stepsDone = steps.filter((step) => step.done).length;
 
 /** The part from 0 to 1 draws a bar under the number. */
-type Tile = { value: string; label: string; href: string; part?: number };
+type Tile = { value: string; label: string; href: string; part?: number; icon?: string };
+const TILE_ICONS: Record<string, string> = { '/bookshelf': 'book', '/life-list': 'flag', '/sketchbook': 'pencil', '/milestones': 'path' };
 const TILE_TONES: Record<string, string> = { '/bookshelf': 'books', '/life-list': 'life', '/sketchbook': 'sketch', '/milestones': 'milestones' };
 const tiles: Tile[] = [
   { value: String(finishedThisYear), label: `finished in ${year}`, href: '/bookshelf' },
@@ -48,8 +50,8 @@ const tiles: Tile[] = [
   { value: String(stats.books_reading), label: stats.books_reading === 1 ? 'book in progress' : 'books in progress', href: '/bookshelf' },
   { value: String(wantBooks), label: wantBooks === 1 ? 'book to read' : 'books to read', href: '/bookshelf' },
   { value: pagesRead ? pagesRead.toLocaleString('en') : '0', label: 'pages read', href: '/bookshelf' },
-  { value: String(favouriteBooks), label: favouriteBooks === 1 ? 'favourite book' : 'favourite books', href: '/bookshelf' },
-  { value: averageRating || '0', label: 'average rating of 5', href: '/bookshelf', part: Number(averageRating) / 5 },
+  { value: String(favouriteBooks), label: favouriteBooks === 1 ? 'favourite book' : 'favourite books', href: '/bookshelf', icon: 'heart' },
+  { value: averageRating || '0', label: 'average rating of 5', href: '/bookshelf', part: Number(averageRating) / 5, icon: 'star' },
   { value: `${stats.dreams_done} of ${stats.dreams_total}`, label: stats.dreams_total === 1 ? 'dream done' : 'dreams done', href: '/life-list', part: stats.dreams_done / (stats.dreams_total || 1) },
   { value: steps.length ? `${stepsDone} of ${steps.length}` : '0', label: 'steps done', href: '/life-list', part: stepsDone / (steps.length || 1) },
   { value: String(stats.drawings_count), label: stats.drawings_count === 1 ? 'drawing' : 'drawings', href: '/sketchbook' },
@@ -81,7 +83,7 @@ const pageSchema: PageSchema = {
             <a href={tile.href}>
               <span class="stat-value tnum">{tile.value.split(' of ')[0]}{tile.value.includes(' of ') && <span> of {tile.value.split(' of ')[1]}</span>}</span>
               {tile.part !== undefined && <span class="progress-line" aria-hidden="true"><span style={`transform:scaleX(${tile.part})`} /></span>}
-              <span class="stat-label">{tile.label}</span>
+              <span class="stat-label"><span>{tile.label}</span><Icon name={tile.icon ?? TILE_ICONS[tile.href]} size={22} /></span>
             </a>
           </li>
         ))}
@@ -92,7 +94,6 @@ const pageSchema: PageSchema = {
 
     {tiles.length === 0 && !weeks && (
       <EmptyState
-        icon="chart"
         title="No numbers yet."
         text={`The counts show here when ${name} adds books, dreams, drawings or milestones.`}
         actionHref={auth.authenticated ? '/admin' : undefined}
