@@ -1,0 +1,22 @@
+---
+/**
+ * The first screen of the home page: a dithered view of the hills with a toy
+ * train. The name stands in the sky, behind the snow. The theme switch turns
+ * day to night. scripts/build-scene.py draws the pictures.
+ */
+interface Props {
+  name: string;
+}
+const { name } = Astro.props;
+const words = name.split(/\s+/);
+---
+
+<div class="scene" style={`--letters:${Math.max(name.length, 8)};--longest:${Math.max(6, ...words.map((word) => word.length))}`}>
+  <div class="scene-stage">
+    <span class="scene-layer scene-sky"></span>
+    <h1 class="scene-name">{words.map((word, index) => <Fragment>{index > 0 && ' '}<span>{word}</span></Fragment>)}</h1>
+    <span class="scene-layer scene-back"></span>
+    <span class="scene-train"></span>
+    <span class="scene-layer scene-front"></span>
+  </div>
+</div>
