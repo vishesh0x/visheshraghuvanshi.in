@@ -40,6 +40,7 @@ const steps = dreams.flatMap((dream) => dream.ladder);
 const stepsDone = steps.filter((step) => step.done).length;
 
 type Tile = { value: string; label: string; href: string };
+const TILE_TONES: Record<string, string> = { '/bookshelf': 'books', '/life-list': 'life', '/sketchbook': 'sketch', '/milestones': 'milestones' };
 const tiles: Tile[] = [
   { value: String(finishedThisYear), label: `finished in ${year}`, href: '/bookshelf' },
   { value: String(stats.books_finished_total), label: stats.books_finished_total === 1 ? 'book finished' : 'books finished', href: '/bookshelf' },
@@ -63,10 +64,9 @@ const pageSchema: PageSchema = {
 <Base title="Stats" description={`Counts for the books, dreams, drawings and milestones of ${name}, and life in weeks.`} settings={settings} auth={auth} active="stats" stats={stats} schema={pageSchema}>
   <div class="container">
     <SectionHead
-      icon="chart"
       title="Stats"
       aside={settings.aside_stats}
-      lede={`Numbers from ${year} and from all years.`}
+      lede="Everything on this site, counted."
       demo={demoAnywhere}
       loggedIn={auth.authenticated}
     />
@@ -74,7 +74,7 @@ const pageSchema: PageSchema = {
     {tiles.length > 0 && (
       <ul class="stat-tiles">
         {tiles.map((tile) => (
-          <li class="stat-tile">
+          <li class="stat-tile" data-tone={TILE_TONES[tile.href]}>
             <a href={tile.href}>
               <span class="stat-value tnum">{tile.value}</span>
               <span class="stat-label">{tile.label}</span>

@@ -35,26 +35,24 @@ const pageSchema: PageSchema = { type: 'ContactPage', breadcrumbs: [{ name: 'Con
   settings={settings}
   auth={auth}
   active="contact"
+  flood
   schema={pageSchema}
 >
   <div class="container">
-    <div class="contact-head">
+    <div class="contact-grid">
       <SectionHead
-        icon="mail"
         title="Contact"
         aside={settings.aside_contact}
         lede={settings.contact_intro}
         demo={settings.demo_mode}
         loggedIn={auth.authenticated}
       />
-    </div>
-    <div class="contact-grid">
 
       {
         formEnabled ? (
           <section class="contact-form-col" aria-labelledby="write-heading">
             <h2 id="write-heading" class="contact-subhead">
-              <Icon name="pencil" size={22} /> Write a message
+              Write a message
             </h2>
             <div class="form-message" data-contact-message role="alert" />
             <form data-contact-form novalidate>
@@ -151,7 +149,7 @@ const pageSchema: PageSchema = { type: 'ContactPage', breadcrumbs: [{ name: 'Con
         ) : (
           <section class="contact-form-col" aria-labelledby="form-off-heading">
             <h2 id="form-off-heading" class="contact-subhead">
-              <Icon name="mail" size={22} /> The form is off
+              The form is off
             </h2>
             <p class="contact-off-note">
               The contact form is off now. Use the links below to contact{' '}
@@ -171,7 +169,7 @@ const pageSchema: PageSchema = { type: 'ContactPage', breadcrumbs: [{ name: 'Con
         socials.length > 0 && (
           <section class="contact-socials" aria-labelledby="elsewhere-heading">
             <h2 id="elsewhere-heading" class="contact-subhead">
-              <Icon name="globe" size={22} /> Other links
+              Or find me here
             </h2>
             <SocialLinks links={settings.social_links} variant="contact" />
           </section>
