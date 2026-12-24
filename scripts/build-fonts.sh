@@ -3,25 +3,25 @@
 # Requirements: Python 3 with fonttools and brotli.
 #   python3 -m pip install fonttools brotli
 # Source fonts: Fontsource packages (SIL OFL 1.1).
-#   npm i --no-save @fontsource/shrikhand @fontsource-variable/anek-latin
+#   npm i --no-save @fontsource/londrina-solid @fontsource-variable/gabarito
 #
 # The script makes 2 files:
-#   display: Shrikhand, 1 weight. Its shapes come from Gujarati sign lettering.
-#   ui: Anek Latin, weight 400 to 800, width 100.
+#   display: Londrina Solid Black, 1 weight. Its shapes come from hand-cut street lettering.
+#   ui: Gabarito, weight 400 to 900.
 # Each file has the Latin character set only.
 # A modified font gets a new family name (Journal Display and Journal UI).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="${1:-$ROOT/node_modules}"
 OUT="$ROOT/public/fonts"
-VERSION="v2"
+VERSION="v3"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 mkdir -p "$OUT"
-D="$SRC/@fontsource/shrikhand/files/shrikhand-latin-400-normal.woff2"
-U="$SRC/@fontsource-variable/anek-latin/files/anek-latin-latin-standard-normal.woff2"
+D="$SRC/@fontsource/londrina-solid/files/londrina-solid-latin-900-normal.woff2"
+U="$SRC/@fontsource-variable/gabarito/files/gabarito-latin-wght-normal.woff2"
 fonttools ttLib.woff2 decompress "$D" -o "$TMP/display.ttf"
-fonttools varLib.instancer "$U" wght=400:800 wdth=100 -o "$TMP/ui.ttf"
+fonttools ttLib.woff2 decompress "$U" -o "$TMP/ui.ttf"
 python3 - "$TMP" <<'PY'
 import sys
 from fontTools.ttLib import TTFont
