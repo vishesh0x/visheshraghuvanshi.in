@@ -1,11 +1,7 @@
 # Design brief
 
-> **Current direction (24 December 2026).** The site looks like Indian
-> matchbox labels and painted signs: 1 flat colour for each section, violet
-> ink, Shrikhand for titles and Anek Latin for all other text. The main
-> picture is a tile map of India that fills from the life list. Read the
-> header of `src/styles/global.css` for the rules. Dates are dd/mm/yyyy. The
-> text below is history.
+> The current design is in [DESIGN-SYSTEM.md](DESIGN-SYSTEM.md). The text below is
+> history.
 
 This document records an early design direction.
 The date is 20 December 2026.

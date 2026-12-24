@@ -79,29 +79,23 @@ The site needs no other third-party account.
 
 ## Design
 
-The design is a contemporary magazine on plain white.
-The top bar is a plain row with a thin line.
-The active link has an orange underline.
+The site looks like a printed travel album.
+The home page opens with a dithered view of hills and a toy train.
+The theme switch turns the day into night.
+A map of India shows a stamp for each place visited, if a dream has the states as its steps.
+Books stand on a shelf, and the chosen book shows its cover.
+Drawings are in a sketchbook with pages that turn.
 On a phone, a bar at the bottom shows the sections.
-The home page shows each section as a band in its own colour.
-The first band has a map of India if a dream has the states as its steps.
-The footer is a dark panel with the name in painted letters.
 
 The clock shows only if the owner sets a location and a time zone.
 The owner sets both values in Settings.
-The clock does not show without both values.
 
-The design comes from Indian matchbox labels and painted signs.
-Each section has 1 flat colour, for example sky blue for books.
-The ink is a dark violet.
-The dark theme uses deep grounds with bright titles.
-
-Titles use Shrikhand.
-All other text uses Anek Latin.
-Dates and counts use tabular figures.
-Both fonts have an OFL license.
-The site serves its own font files.
+Titles use Londrina Solid.
+All other text uses Gabarito.
+Both fonts have an OFL license, and the site serves its own font files.
 Icons come from the Tabler set.
+
+[docs/DESIGN-SYSTEM.md](docs/DESIGN-SYSTEM.md) has the colours, type, spacing, motion and components.
 
 The site respects reduced-motion settings.
 
