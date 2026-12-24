@@ -227,7 +227,7 @@ const pageSchema: PageSchema = { type: 'ContactPage', breadcrumbs: [{ name: 'Con
           form.querySelector<HTMLInputElement | HTMLTextAreaElement>(
             `[name="${name}"]`,
           )?.value ?? '';
-        setSaving(sendButton, true);
+        setSaving(sendButton, true, 'Sending…');
         try {
           await api('/api/contact', {
             method: 'POST',

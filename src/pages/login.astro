@@ -131,7 +131,7 @@ const startAtCode = auth.totp_pending;
     passwordStep.addEventListener('submit', async (event) => {
       event.preventDefault();
       clearFormMessage(message);
-      setSaving(loginButton, true);
+      setSaving(loginButton, true, 'Checking…');
       try {
         const result = await api('/api/auth/login', {
           method: 'POST',
@@ -158,7 +158,7 @@ const startAtCode = auth.totp_pending;
     codeStep.addEventListener('submit', async (event) => {
       event.preventDefault();
       clearFormMessage(message);
-      setSaving(codeButton, true);
+      setSaving(codeButton, true, 'Checking…');
       try {
         const result = await api('/api/auth/login/totp', {
           method: 'POST',

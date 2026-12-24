@@ -453,6 +453,7 @@ a:hover > .icon-arrow-left, a:hover > .icon-chevron-left, button:hover > .icon-c
 }
 @media (hover: hover) and (pointer: fine) { .mobile-menu-link:not(.active):hover { color: var(--ink); background: var(--paper2); } }
 .mobile-menu-title { font-family: var(--font-display); font-weight: var(--display-weight); font-size: var(--fs-2xl); letter-spacing: var(--tracking-display); line-height: 1; color: var(--ink); }
+.mobile-menu-link:focus-visible { outline-offset: -3px; }
 .mobile-menu-link.active { background: var(--tone); }
 .mobile-menu-link.active :is(.mobile-menu-title, .mobile-menu-count) { color: var(--on-accent); }
 .mobile-menu-count { font-family: var(--font-text); font-size: var(--fs-sm); color: var(--ink3); text-align: right; font-variant-numeric: lining-nums tabular-nums; }
@@ -1397,6 +1398,7 @@ input:disabled, select:disabled, textarea:disabled {
   .nav-link { padding: 0 var(--space-2); }
 }
 .mobile-menu-foot .clock { display: block; }
+.nav-crowded .nav-link { padding: 0 var(--space-3); }
 /* With 6 section links, the top bar needs more width. The menu holds them below 1240px. */
 @media (max-width: 1240px) {
   .topbar-inner.nav-crowded { grid-template-columns: minmax(0, 1fr) auto; }
@@ -1413,6 +1415,7 @@ input:disabled, select:disabled, textarea:disabled {
   :root { --gutter: var(--space-5); }
   body { font-size: var(--fs-md); }
   .topbar-inner { height: 60px; padding: 0 var(--space-3) 0 var(--space-5); }
+  .mobile-menu { top: 60px; }
   /* On a phone the bar shows the logo mark only. The link keeps the name as its label. */
   .topbar .logo-lockup:has(.logo-mark, .logo-img) .logo-name { display: none; }
   .logo-wordmark { max-width: 50vw; overflow: hidden; text-overflow: ellipsis; }

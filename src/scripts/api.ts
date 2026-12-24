@@ -89,12 +89,12 @@ export function toast(message: string): void {
 }
 
 /** The function shows the busy state and the spinner on a button. */
-export function setSaving(button: HTMLButtonElement, saving: boolean): void {
+export function setSaving(button: HTMLButtonElement, saving: boolean, label = 'Saving…'): void {
   if (saving) {
     button.dataset.original = button.innerHTML;
     button.disabled = true;
     button.classList.add('is-saving');
-    button.innerHTML = `${icon('spinner', 19)}<span>Saving…</span>`;
+    button.innerHTML = `${icon('spinner', 19)}<span>${label}</span>`;
   } else {
     button.disabled = false;
     button.classList.remove('is-saving');
