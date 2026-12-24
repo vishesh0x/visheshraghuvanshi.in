@@ -1,0 +1,68 @@
+---
+/**
+ * A shelf of spines. The chosen book turns to show its cover, and the line
+ * under the shelf tells what it is. Hover, focus or a tap chooses a book.
+ */
+import BookCover from './BookCover.astro';
+import { BOOK_STATUS_LABELS, bookProgressText, clothColour, clothTextColour, img } from '../lib/site';
+import type { Book } from '../lib/types';
+
+interface Props {
+  books: Book[];
+}
+const { books } = Astro.props;
+const size = (title: string) => [...title].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
+const state = (book: Book) => (book.status === 'reading' ? `Reading now, ${bookProgressText(book)}` : BOOK_STATUS_LABELS[book.status]);
+---
+
+<div class="spines" data-spines>
+  <ul class="spine-row">
+    {books.map((book, index) => (
+      <li
+        class:list={['spine-item', { 'is-open': index === 0 }]}
+        style={`--tall:${82 + (size(book.title) % 19)}%;--cloth:${clothColour(book.title)};--cloth-text:${clothTextColour(clothColour(book.title))}`}
+        data-title={book.title}
+        data-author={book.author}
+        data-state={state(book)}
+        data-href={`/bookshelf/${book.id}`}
+      >
+        <button class="spine" type="button" aria-pressed={index === 0 ? 'true' : 'false'} aria-label={`Show ${book.title}`}><span>{book.title}</span></button>
+        <a class="spine-cover" href={`/bookshelf/${book.id}`} tabindex="-1" aria-hidden="true">
+          <BookCover book={book} coverUrl={img(book.cover_image_key, 360, Astro.request)} decorative eager={index === 0} />
+        </a>
+      </li>
+    ))}
+  </ul>
+  <div class="spine-info" aria-live="polite">
+    <p class="spine-title" data-spine-title>{books[0].title}</p>
+    <p data-spine-by>{books[0].author}</p>
+    <p class="spine-state" data-spine-state>{state(books[0])}</p>
+    <a class="btn btn-quiet" data-spine-link href={`/bookshelf/${books[0].id}`}>Open this book</a>
+  </div>
+</div>
+
+<script is:inline>
+  document.querySelectorAll('[data-spines]').forEach(function (shelf) {
+    function choose(event) {
+      var item = event.target.closest('.spine-item');
+      if (!item || item.classList.contains('is-open')) return;
+      var old = shelf.querySelector('.is-open');
+      old.classList.remove('is-open');
+      old.querySelector('.spine').setAttribute('aria-pressed', 'false');
+      item.classList.add('is-open');
+      item.querySelector('.spine').setAttribute('aria-pressed', 'true');
+      shelf.querySelector('[data-spine-title]').textContent = item.dataset.title;
+      shelf.querySelector('[data-spine-by]').textContent = item.dataset.author || '';
+      shelf.querySelector('[data-spine-state]').textContent = item.dataset.state;
+      shelf.querySelector('[data-spine-link]').href = item.dataset.href;
+    }
+    // A short wait, so a pointer that only crosses the shelf does not open every book.
+    var timer;
+    shelf.addEventListener('pointerover', function (event) {
+      clearTimeout(timer);
+      if (event.pointerType === 'mouse') timer = setTimeout(choose, 90, { target: event.target });
+    });
+    shelf.addEventListener('focusin', choose);
+    shelf.addEventListener('click', choose);
+  });
+</script>

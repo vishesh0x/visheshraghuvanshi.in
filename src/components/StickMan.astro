@@ -1,0 +1,29 @@
+---
+/** The stick figure from the sketchbook. His eyes follow the pointer (script in Base.astro). */
+interface Props {
+  /** The head only, for the zero in 404. */
+  head?: boolean;
+  /** A wobbly mouth, for a page that is lost. */
+  worried?: boolean;
+  class?: string;
+}
+const { head = false, worried = false, class: className } = Astro.props;
+---
+
+<svg class:list={['stickman', className]} viewBox={head ? '22 2 76 76' : '0 0 170 214'} aria-hidden="true" data-stickman>
+  {!head && (
+    <g class="sm-line">
+      <path class="sm-bag" d="M30 88q-14 4-14 22v22q0 8 8 8h22V88Z" />
+      <path d="M60 74q2 34 0 66M60 140q-10 24-16 64h-10M60 140q14 26 16 64h10" />
+      <path d="M60 92q-16 14-10 30l26-2M60 92q22 6 32 22" />
+      <path class="sm-book" d="M94 104q-12-10-26-6v26q14-4 26 6 12-10 26-6V98q-14-4-26 6ZM94 104v26" />
+      <path class="sm-pile-a" d="M108 190h54v14h-54Z" /><path class="sm-pile-b" d="M114 176h46v14h-46Z" /><path class="sm-pile-c" d="M106 164h48v12h-48Z" />
+    </g>
+  )}
+  <g class="sm-line">
+    <path class="sm-head" d="M60 8c20-1 33 13 32 32S78 73 59 72 27 58 28 39 41 9 60 8Z" />
+    <path d="M38 24q6-6 13-3M69 20q8-1 12 5" />
+    <path d={worried ? 'M44 58q5-4 9 0t9 0 10-1' : 'M46 55q13 12 27-1'} />
+  </g>
+  <g class="sm-eyes"><g class="sm-blink"><circle cx="46" cy="39" r="8" /><circle cx="74" cy="39" r="8" /></g><g class="sm-pupils"><circle cx="46" cy="39" r="4" /><circle cx="74" cy="39" r="4" /></g></g>
+</svg>

@@ -1,0 +1,75 @@
+---
+/** An open sketchbook. The left page has the words, the right page turns to the next drawing. */
+import Icon from './Icon.astro';
+import { formatDateShort, img } from '../lib/site';
+import type { Drawing } from '../lib/types';
+
+interface Props {
+  drawings: Drawing[];
+  level?: 2 | 3;
+}
+const { drawings, level = 3 } = Astro.props;
+const Heading = level === 2 ? 'h2' : 'h3';
+---
+
+<div class="flip" data-flip role="group" aria-roledescription="carousel" aria-label="Sketchbook">
+  <div class="flip-words">
+    <div aria-live="polite">
+      {drawings.map((drawing, index) => (
+        <div class="flip-note" hidden={index > 0}>
+          <Heading class="flip-title">{drawing.title || 'A drawing with no title'}</Heading>
+          {drawing.drawn_date && <p>Drawn on {formatDateShort(drawing.drawn_date)}</p>}
+          {drawing.note && <p class="flip-text">{drawing.note}</p>}
+        </div>
+      ))}
+    </div>
+    {drawings.length > 1 && (
+      <div class="flip-nav">
+        <button class="icon-button" type="button" data-flip-step="-1" aria-label="Previous drawing"><Icon name="arrow-left" size={22} /></button>
+        <span class="tnum"><b data-flip-now>1</b> of {drawings.length}</span>
+        <button class="icon-button" type="button" data-flip-step="1" aria-label="Next drawing"><Icon name="arrow-right" size={22} /></button>
+      </div>
+    )}
+  </div>
+  <div class="flip-pages">
+    {drawings.map((drawing, index) => {
+      const src = img(drawing.image_key, 960, Astro.request);
+      return (
+        <div class="leaf" style={`z-index:${drawings.length - index}`} aria-hidden={index > 0 ? 'true' : undefined}>
+          {src && <img src={src} alt={drawing.image_alt || drawing.title || 'Drawing'} loading={index ? 'lazy' : 'eager'} decoding="async" />}
+        </div>
+      );
+    })}
+  </div>
+</div>
+
+<script is:inline>
+  document.querySelectorAll('[data-flip]').forEach(function (book) {
+    var leaves = Array.from(book.querySelectorAll('.leaf'));
+    var notes = book.querySelectorAll('.flip-note');
+    var now = 0;
+    function go(step) {
+      now = (now + step + leaves.length) % leaves.length;
+      leaves.forEach(function (leaf, index) {
+        leaf.classList.toggle('is-turned', index < now);
+        if (index === now) leaf.removeAttribute('aria-hidden');
+        else leaf.setAttribute('aria-hidden', 'true');
+        notes[index].hidden = index !== now;
+      });
+      book.querySelector('[data-flip-now]').textContent = now + 1;
+    }
+    book.querySelectorAll('[data-flip-step]').forEach(function (button) {
+      button.addEventListener('click', function () { go(Number(button.dataset.flipStep)); });
+    });
+    // A swipe turns the page. The page still scrolls up and down (touch-action in the CSS).
+    var start = null;
+    var pages = book.querySelector('.flip-pages');
+    pages.addEventListener('pointerdown', function (event) { start = event.clientX; });
+    pages.addEventListener('pointerup', function (event) {
+      if (start === null || leaves.length < 2) return;
+      var moved = event.clientX - start;
+      start = null;
+      if (Math.abs(moved) > 40) go(moved < 0 ? 1 : -1);
+    });
+  });
+</script>
