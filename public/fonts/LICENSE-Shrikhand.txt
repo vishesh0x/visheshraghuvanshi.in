@@ -1,6 +1,4 @@
-Copyright 2014-2023 Adobe (http://www.adobe.com/), with Reserved Font Name ‘Source’.
-The files in this folder are modified versions (subset and instanced).
-The modified files use the family name Journal Serif, not the reserved name.
+Copyright (c) 2015 Jonny Pinhorn (jonpinhorn.typedesign@gmail.com)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

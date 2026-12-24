@@ -1,49 +1,26 @@
 /* Self-hosted fonts. scripts/build-fonts.sh makes the files.
-   Journal Display: Bricolage Grotesque 800, width 75 (SIL OFL 1.1).
-   Journal UI: Bricolage Grotesque 400 to 700, width 100 (SIL OFL 1.1).
-   Journal Serif: Source Serif 4, 400 to 700 (SIL OFL 1.1).
+   Journal Display: Shrikhand by Jonny Pinhorn (SIL OFL 1.1). Titles only.
+   Journal UI: Anek Latin by Ek Type, 400 to 800 (SIL OFL 1.1). All other text.
    The licences are in public/fonts. Each file has Latin only. */
 @font-face {
   font-family: 'Journal Display';
-  src: url('/fonts/display-v1.woff2') format('woff2');
+  src: url('/fonts/display-v2.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: 'Journal UI';
-  src: url('/fonts/ui-v1.woff2') format('woff2');
-  font-weight: 400 700;
+  src: url('/fonts/ui-v2.woff2') format('woff2');
+  font-weight: 400 800;
   font-style: normal;
   font-display: swap;
 }
-@font-face {
-  font-family: 'Journal Serif';
-  src: url('/fonts/serif-v1.woff2') format('woff2');
-  font-weight: 400 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Journal Serif';
-  src: url('/fonts/serif-italic-v1.woff2') format('woff2');
-  font-weight: 400 600;
-  font-style: italic;
-  font-display: swap;
-}
-/* Fallback faces with near metrics. They limit the layout shift
-   while the real fonts load. */
+/* A fallback with a near width. It limits the layout shift while the title font loads. */
 @font-face {
   font-family: 'Journal Display Fallback';
-  src: local('Arial Narrow Bold'), local('ArialNarrow-Bold'), local('Roboto Condensed Bold'), local('Arial Bold');
-  size-adjust: 92%;
-  ascent-override: 100%;
-  descent-override: 28%;
-}
-@font-face {
-  font-family: 'Journal Serif Fallback';
-  src: local('Georgia'), local('Times New Roman');
-  size-adjust: 96%;
-  ascent-override: 92%;
-  descent-override: 28%;
+  src: local('Georgia Bold Italic'), local('Georgia-BoldItalic'), local('Arial Bold');
+  size-adjust: 104%;
+  ascent-override: 103%;
+  descent-override: 43%;
 }

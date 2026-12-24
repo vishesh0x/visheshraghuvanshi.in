@@ -16,7 +16,6 @@ const PAD = 72;
 // dark theme --ink2 in global.css. A canvas cannot read CSS variables.
 const COLOURS = { ink: '#0C0D12', paper: '#FFFFFF', accent: '#F08A1C', ink2: '#CCCDD2' };
 const DISPLAY = '"Journal Display", "Journal Display Fallback", sans-serif';
-const SERIF = '"Journal Serif", "Journal Serif Fallback", serif';
 const UI = '"Journal UI", system-ui, sans-serif';
 
 function loadImage(src: string): Promise<HTMLImageElement | null> {
@@ -116,7 +115,7 @@ function draw(
   const tagline = (settings.tagline || settings.site_title || '').trim();
   if (tagline) {
     ctx.fillStyle = COLOURS.ink2;
-    ctx.font = `400 38px ${SERIF}`;
+    ctx.font = `400 38px ${UI}`;
     ctx.fillText(fitLine(ctx, tagline, WIDTH - PAD * 2), PAD, 546);
   }
 }
@@ -124,7 +123,7 @@ function draw(
 async function renderShareImage(settings: SiteSettings): Promise<Blob | null> {
   await Promise.all([
     document.fonts.load(`800 100px ${DISPLAY}`),
-    document.fonts.load(`400 38px ${SERIF}`),
+    document.fonts.load(`400 38px ${UI}`),
     document.fonts.load(`500 28px ${UI}`),
   ]).catch(() => undefined);
   const canvas = document.createElement('canvas');
