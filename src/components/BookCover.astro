@@ -1,5 +1,5 @@
 ---
-import { clothColour, clothTextColour } from '../lib/site';
+import { clothColour, clothTextColour, longestWord } from '../lib/site';
 import type { Book } from '../lib/types';
 
 /**
@@ -17,6 +17,7 @@ interface Props {
 }
 const { book, coverUrl, decorative = false, eager = false } = Astro.props;
 const alt = decorative ? '' : book.cover_image_alt || `Cover of ${book.title}`;
+const clothTitle = book.title.replace(/^Sample Book:\s*/i, '');
 ---
 
 <div class="book-cover">
@@ -24,9 +25,9 @@ const alt = decorative ? '' : book.cover_image_alt || `Cover of ${book.title}`;
     coverUrl ? (
       <img src={coverUrl} alt={alt} loading={eager ? 'eager' : 'lazy'} />
     ) : (
-      <div class="cloth-cover" style={`background:${clothColour(book.title)};color:${clothTextColour(clothColour(book.title))}`} aria-hidden="true">
+      <div class="cloth-cover" style={`background:${clothColour(book.title)};color:${clothTextColour(clothColour(book.title))};--longest:${longestWord(clothTitle)}`} aria-hidden="true">
         <div class="cloth-frame">
-          <span class="cloth-title">{book.title.replace(/^Sample Book:\s*/i, '')}</span>
+          <span class="cloth-title">{clothTitle}</span>
           {book.author && <span class="cloth-author">{book.author}</span>}
         </div>
       </div>

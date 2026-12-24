@@ -31,6 +31,9 @@ const NAV2 = [
   { key: 'storage', href: '/admin/storage', label: 'Storage', icon: 'database' },
   { key: 'security', href: '/admin/security', label: 'Security', icon: 'key' },
 ];
+/** Each dashboard page has the colour of the public section that it edits. */
+const TONES: Record<string, string> = { drawings: 'sketch', inbox: 'contact', settings: 'stats', storage: 'milestones' };
+const toneOf = (key: string) => TONES[key] ?? key;
 ---
 
 <!doctype html>
@@ -75,6 +78,7 @@ const NAV2 = [
               class={`admin-nav-link ${active === item.key ? 'active' : ''}`}
               href={item.href}
               aria-current={active === item.key ? 'page' : undefined}
+              data-tone={toneOf(item.key)}
             >
               <Icon name={item.icon} size={20} />
               {item.label}
@@ -89,6 +93,7 @@ const NAV2 = [
               class={`admin-nav-link ${active === item.key ? 'active' : ''}`}
               href={item.href}
               aria-current={active === item.key ? 'page' : undefined}
+              data-tone={toneOf(item.key)}
             >
               <Icon name={item.icon} size={20} />
               {item.label}
@@ -149,6 +154,7 @@ const NAV2 = [
                   class={`admin-nav-link ${active === item.key ? 'active' : ''}`}
                   href={item.href}
                   aria-current={active === item.key ? 'page' : undefined}
+              data-tone={toneOf(item.key)}
                 >
                   <Icon name={item.icon} size={18} />
                   {item.label}
@@ -163,7 +169,7 @@ const NAV2 = [
           </nav>
         </div>
 
-        <main class="admin-main">
+        <main class="admin-main" data-tone={toneOf(active)}>
           <header class="admin-head rise">
             <h1>{title}</h1>
             {lede && <p class="lede">{lede}</p>}
