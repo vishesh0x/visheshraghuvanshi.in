@@ -96,6 +96,8 @@ export function initEditor(config: EditorConfig): void {
     window.setTimeout(() => target?.focus({ preventScroll: true }), 60);
   }
   function closeSheet(): void {
+    // On a wide screen the form is not a sheet, and the focus stays where it is.
+    if (wide.matches && !formPanel.classList.contains('is-open')) return;
     formPanel.classList.remove('is-open');
     backdrop.hidden = true;
     document.body.classList.remove('sheet-open');

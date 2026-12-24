@@ -564,7 +564,7 @@ input:disabled, select:disabled, textarea:disabled {
 
 /* ---------- Dashboard counts ---------- */
 .avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; }
-.now-print { margin: var(--space-12) 0 0; }
+.now-print { grid-column: 1 / -1; width: min(100%, 720px); margin: var(--space-12) auto 0; }
 .now-print img { width: 100%; border-radius: var(--r-tile); }
 .contents { list-style: none; margin: 0; padding: 0; }
 .contents li { border-bottom: 1px solid var(--border); }
@@ -629,6 +629,7 @@ input:disabled, select:disabled, textarea:disabled {
 .filter-tab:active { background: var(--raised); }
 .filter-tab[aria-pressed='true'] { color: var(--on-text); background: var(--text); border-color: var(--text); }
 [data-tone] .filter-tab[aria-pressed='true'] { color: var(--on-tone); background: var(--tone); border-color: var(--tone); }
+.tab-count:empty { display: none; }
 .tab-count { font-family: var(--font-text); font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: lining-nums tabular-nums; }
 .filter-tab[aria-pressed='true'] .tab-count { color: inherit; opacity: 0.75; }
 
@@ -934,6 +935,8 @@ input:disabled, select:disabled, textarea:disabled {
 .social-list-label { white-space: nowrap; }
 .social-list .leader { display: none; }
 .social-list .icon { flex: none; }
+/* An email row has no arrow. The space keeps the addresses in 1 line. */
+.social-list-url:last-child { margin-right: calc(16px + var(--space-3)); }
 .social-link { font-family: var(--font-text); font-weight: var(--weight-medium); }
 .contact-privacy, .contact-off-note { font-family: var(--font-text); color: var(--muted); font-size: var(--fs-sm); margin-top: var(--space-4); }
 .contact-privacy .icon { margin-right: var(--space-1); vertical-align: -3px; }
@@ -1072,6 +1075,7 @@ input:disabled, select:disabled, textarea:disabled {
   display: flex; gap: var(--space-3); align-items: flex-start; margin-top: var(--space-11);
   padding-top: var(--space-6); border-top: 1px solid var(--text); color: var(--text-soft);
 }
+.legal-contact-line .icon { flex: none; margin-top: 4px; }
 .legal-contact-line a { color: var(--text); text-decoration: underline; text-decoration-color: var(--accent); }
 
 /* ---------- Auth ---------- */
@@ -1331,6 +1335,7 @@ input:disabled, select:disabled, textarea:disabled {
 /* Inbox */
 .inbox-grid { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: var(--space-10); align-items: start; }
 .inbox-grid > * { min-width: 0; }
+.inbox-grid:has(.empty-state) { grid-template-columns: minmax(0, 1fr); }
 .inbox-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--text); }
 .inbox-row {
   display: flex; gap: var(--space-3); width: 100%; text-align: left;
@@ -1584,7 +1589,8 @@ input:disabled, select:disabled, textarea:disabled {
 }
 .security-text { color: var(--text-soft); max-width: 60ch; margin-bottom: var(--space-5); }
 .security-field { max-width: 420px; }
-.security-password { max-width: 520px; }
+.security-password { max-width: 760px; }
+.security-password .field { max-width: 420px; }
 .security-enrol { display: flex; gap: var(--space-8); flex-wrap: wrap; align-items: flex-start; }
 .security-qr {
   background: var(--page); border: 1px solid var(--border); border-radius: var(--r-tile);
@@ -1653,6 +1659,8 @@ input:disabled, select:disabled, textarea:disabled {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 45%), 1fr));
   gap: var(--space-2); max-width: none;
 }
+/* 28 states and 8 territories fill 3, 4 or 6 columns with no card left over. */
+@media (min-width: 1000px) { .ladder-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 .ladder-grid li {
   border: 1px solid var(--border); border-radius: var(--r-tile);
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-10); font-size: var(--fs-sm); overflow-wrap: break-word;
@@ -1692,22 +1700,23 @@ input:disabled, select:disabled, textarea:disabled {
 @media (max-width: 640px) {
   .cover-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .cover-grid .book h3 { font-size: var(--fs-sm); margin-top: var(--space-3); }
-  /* A read book has a note, so on a phone the text gets the full width beside the cover. */
-  div.cover-grid { grid-template-columns: minmax(0, 1fr); gap: var(--space-7); }
-  div.cover-grid .book { display: grid; grid-template-columns: 104px minmax(0, 1fr); column-gap: var(--space-5); align-content: start; }
-  div.cover-grid .book > :not(.book-cover) { grid-column: 2; margin-inline: 0; }
-  div.cover-grid .book-cover { grid-row: 1 / span 9; align-self: start; padding: 0; border: 0; }
-  div.cover-grid .book h3 { font-size: var(--fs-md); margin-top: 0; }
-  div.cover-grid .book-author { font-size: var(--fs-sm); }
   .cover-grid .book-author { font-size: var(--fs-xs); }
   .cover-grid .cloth-cover { padding: var(--space-3); }
   .cover-grid .cloth-cover { --cloth-size: var(--fs-md); }
-  .stat-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
 
+/* A read book has a note, so its text stands beside the cover and gets a readable width. */
+div.cover-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--space-8); }
+div.cover-grid .book { display: grid; grid-template-columns: clamp(104px, 11vw, 140px) minmax(0, 1fr); column-gap: var(--space-5); align-content: start; }
+div.cover-grid .book > :not(.book-cover) { grid-column: 2; margin-inline: 0; }
+div.cover-grid .book-cover { grid-row: 1 / span 9; align-self: start; padding: 0; border: 0; }
+div.cover-grid .book h3 { font-size: var(--fs-md); margin-top: 0; }
+div.cover-grid .book-author { font-size: var(--fs-sm); }
+
 /* Stats: number tiles, each in the colour of its section. */
-.stat-tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 44%), 1fr)); gap: var(--space-4); }
-.stat-tile { container-type: inline-size; border-radius: var(--r-panel); background: var(--surface); color: var(--band-text); transition: transform var(--dur-short) var(--ease-out); }
+.stat-tiles { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--space-4); }
+/* The tiles of the last row share its width, so no tile stands alone in a corner. */
+.stat-tile { flex: 1 1 min(200px, 44%); container-type: inline-size; border-radius: var(--r-panel); background: var(--surface); color: var(--band-text); transition: transform var(--dur-short) var(--ease-out); }
 .stat-tile:active { transform: scale(0.98); }
 .stat-tile a { display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-10); height: 100%; padding: var(--space-6); border-radius: inherit; }
 .stat-tile a:hover { color: inherit; }
@@ -1820,9 +1829,12 @@ html[data-theme='dark'] .scene-front { background-image: url('/scene/front-night
 
 /* ---------- Lists of links ---------- */
 .index-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 0 var(--space-10); }
+/* 4 items stand 2 by 2, not 3 and 1. */
+@media (min-width: 700px) { .index-list:has(> li:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .index-list li { padding: var(--space-5) 0; border-top: 2px solid var(--band-line); min-width: 0; }
 .index-list h3 { font-size: var(--fs-lg); line-height: 1.25; }
 .index-list a:hover { color: inherit; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.index-note .icon { margin-right: var(--space-1); vertical-align: -0.15em; }
 .index-note { margin-top: var(--space-1); font-size: var(--fs-sm); color: var(--muted); overflow-wrap: break-word; }
 
 /* The stamp at the right side of a page title, with a postmark. */
@@ -1851,7 +1863,7 @@ html[data-theme='dark'] .scene-front { background-image: url('/scene/front-night
   .home-block { padding-top: var(--space-18); }
   .home-block-head .band-link { margin-left: 0; }
   .home-india, .section-head.has-picture, .detail-band.has-picture { grid-template-columns: minmax(0, 1fr); gap: var(--space-9); }
-  .section-head .india { max-width: 620px; }
+  .section-head .india { width: 100%; max-width: 620px; margin-inline: auto; }
   .detail-feature { grid-template-columns: minmax(0, 260px) minmax(0, 1fr); gap: var(--space-10); }
   .spine-row { margin-inline: calc(-1 * var(--gutter)); padding-inline: var(--gutter); height: 300px; }
   .spine-item { flex-grow: 0; }
@@ -1922,3 +1934,4 @@ html[data-theme='dark'] .minimal-page main { background-image: url('/scene/front
 @media (max-width: 560px) {
   .auth-card, .contact-form-col.bubble { padding: var(--space-7) var(--space-5); }
 }
+@media (max-width: 560px) { .quick-actions .btn { flex: 1 1 auto; } }
