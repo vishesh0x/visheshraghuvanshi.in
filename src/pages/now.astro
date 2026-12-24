@@ -21,7 +21,7 @@ const NOW_ICONS: Record<string, string> = {
   now_reading: 'book',
   now_drawing: 'pencil',
   now_learning: 'sprout',
-  now_obsession: 'sparkles',
+  now_obsession: 'bookmark',
 };
 const pageSchema: PageSchema = {
   type: 'AboutPage',
@@ -81,7 +81,6 @@ const nowDescription = now.length
           </div>
         ) : (
           <EmptyState
-            icon="page-blank"
             title="No entries yet."
             text="The current reading, drawing and learning will show here."
             actionHref={auth.authenticated ? '/admin/settings' : undefined}

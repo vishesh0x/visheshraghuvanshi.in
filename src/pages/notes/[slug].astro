@@ -56,7 +56,6 @@ const changed = note && note.updated_at.slice(0, 10) > (note.published_at ?? '')
     {
       !note ? (
         <EmptyState
-          icon="notebook"
           title="This note is not here."
           text="The link can be old, or the note is not published."
           actionHref="/notes"

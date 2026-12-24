@@ -42,7 +42,6 @@ const description = notes.length
     {
       notes.length === 0 ? (
         <EmptyState
-          icon="notebook"
           title="No notes yet."
           text="Notes will show here when they are published."
           actionHref={auth.authenticated ? '/admin/notes' : undefined}

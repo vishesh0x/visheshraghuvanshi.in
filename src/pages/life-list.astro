@@ -94,7 +94,6 @@ const lifeDescription = items.length
     {
       items.length === 0 ? (
         <EmptyState
-          icon="hill"
           title="No dreams yet."
           text="Dreams for a lifetime will show here, with the steps to each dream."
           actionHref={auth.authenticated ? '/admin/life-list' : undefined}
@@ -267,7 +266,10 @@ const lifeDescription = items.length
         });
       }
       tabs.forEach(function (tab) {
-        tab.addEventListener('click', function () { apply(tab.dataset.filter); });
+        tab.addEventListener('click', function () {
+          apply(tab.dataset.filter);
+          tab.scrollIntoView({ inline: 'center', block: 'nearest' });
+        });
       });
       var clear = document.querySelector('[data-clear-filter]');
       if (clear) clear.addEventListener('click', function () { apply('all'); });

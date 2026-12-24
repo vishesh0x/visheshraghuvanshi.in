@@ -38,7 +38,6 @@ const pageSchema: PageSchema = {
     {
       drawings.length === 0 ? (
         <EmptyState
-          icon="pencil"
           title="No drawings yet."
           text="Drawings with dates will show here."
           actionHref={auth.authenticated ? '/admin/drawings' : undefined}

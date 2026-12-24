@@ -90,7 +90,6 @@ const shelfDescription = books.length
     {
       books.length === 0 ? (
         <EmptyState
-          icon="shelf"
           title="No books yet."
           text="Books in progress, finished books and books to read will show here."
           actionHref={auth.authenticated ? '/admin/books' : undefined}
@@ -215,7 +214,10 @@ const shelfDescription = books.length
         });
       }
       tabs.forEach(function (tab) {
-        tab.addEventListener('click', function () { apply(tab.dataset.filter); });
+        tab.addEventListener('click', function () {
+          apply(tab.dataset.filter);
+          tab.scrollIntoView({ inline: 'center', block: 'nearest' });
+        });
       });
       var clear = document.querySelector('[data-clear-filter]');
       if (clear) clear.addEventListener('click', function () { apply('all'); });

@@ -1,12 +1,12 @@
 ---
 import Icon from './Icon.astro';
+import StickMan from './StickMan.astro';
 
 /**
- * An empty state for visitors: an icon, a title and a short text.
+ * An empty state for visitors: the stick figure, a title and a short text.
  * The pages give an add button only to the signed-in owner.
  */
 interface Props {
-  icon: string;
   title: string;
   text: string;
   actionHref?: string;
@@ -16,12 +16,12 @@ interface Props {
   /** The icon in the button. */
   actionIcon?: string;
 }
-const { icon, title, text, actionHref, actionLabel, level = 2, actionIcon = 'plus' } = Astro.props;
+const { title, text, actionHref, actionLabel, level = 2, actionIcon = 'plus' } = Astro.props;
 const Heading = level === 1 ? 'h1' : 'h2';
 ---
 
 <div class="empty-state rise">
-  <Icon name={icon} size={44} />
+  <StickMan head worried />
   <Heading>{title}</Heading>
   <p>{text}</p>
   {

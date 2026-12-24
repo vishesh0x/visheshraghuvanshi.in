@@ -60,7 +60,6 @@ const pageSchema: PageSchema = {
     {
       milestones.length === 0 ? (
         <EmptyState
-          icon="path"
           title="No milestones yet."
           text="Important days will show here, with the newest first."
           actionHref={auth.authenticated ? '/admin/milestones' : undefined}
