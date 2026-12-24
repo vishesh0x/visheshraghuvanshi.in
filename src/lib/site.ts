@@ -251,12 +251,12 @@ export function countLabel(
  * in this list too.
  */
 export const CLOTH_COLOURS: readonly { background: string; text: string }[] = [
-  { background: '#F2F2F4', text: '#0C0D12' },
-  { background: '#F9EACA', text: '#0C0D12' },
-  { background: '#FCE7CF', text: '#0C0D12' },
-  { background: '#E6E6EA', text: '#0C0D12' },
-  { background: '#0C0D12', text: '#FFFFFF' },
-  { background: '#F08A1C', text: '#0C0D12' },
+  { background: '#CF2136', text: '#FFFFFF' },
+  { background: '#FFB71B', text: '#1C1433' },
+  { background: '#2446D8', text: '#FFFFFF' },
+  { background: '#FF9DC3', text: '#1C1433' },
+  { background: '#0B7546', text: '#FFFFFF' },
+  { background: '#1C1433', text: '#FFFFFF' },
 ];
 
 export function clothColour(title: string): string {
@@ -411,5 +411,5 @@ export async function getAdminShell(request: Request): Promise<AdminShell> {
 /** Get a readable text colour for a generated cover colour. */
 export function clothTextColour(background: string): string {
   const pair = CLOTH_COLOURS.find((cloth) => cloth.background === background);
-  return pair ? pair.text : '#0C0D12';
+  return pair ? pair.text : '#1C1433';
 }

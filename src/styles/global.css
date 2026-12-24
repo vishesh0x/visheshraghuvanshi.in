@@ -1,72 +1,76 @@
-/* Hallmark stamp. Version 2.0.0. theme: editorial (dealt 1/3). genre: editorial. redesign: full.
-   Critique before fix: P3 H3 E2 S3 R3 V2. Cream, a serif head and a terracotta accent (gate 65).
-   Critique after fix: P4 H4 E4 S4 R4 V4.
-   Direction (1, final): a contemporary magazine. Plain white stock, neutral greys. Printed black ink.
-   No cream or warm paper: an AI search check read the cream (247, 245, 240) as a default look.
-   The journal leftovers (tape, hand-drawn lines, rotated prints) are gone. Do not add them back.
-   Journal Display (Bricolage Grotesque 800, width 75) sets every head.
-   Journal Serif (Source Serif 4) sets reading text and standfirsts.
-   Journal UI (Bricolage Grotesque, full width) sets labels, controls and the dashboard.
-   Soft corners on cards, controls and pictures. A thin ink line marks the top of a page section.
-   One orange, the colour of the VR logo: --accent (#F08A1C) for fills and marks only.
-   Text in the light theme uses --accent-text (#A14F00), because #F08A1C on paper is 2.3:1.
-   No grain, no glass, no shadow, no entrance animation. State motion only.
-   sloplint false alarms, on the record: 34 (this file sets overflow-x: clip on html and body),
-   50 (h1 to h3 set overflow-wrap and min-width here), 56 (.topbar and the admin bars are in
-   different layouts), 62 (the sun shows at rest; only the moon waits for the dark theme),
-   63 (the week squares are the legend of the week grid). */
+/* Direction: Indian matchbox labels and painted signs. Flat colour, fat lettering, no shadows.
+   Each section owns 1 colour (data-tone). The colour fills the page head, the nav pill and
+   the matching part of the home page. Ink text is readable on each of them.
+   In the dark theme the ground goes deep and the lettering takes the section colour.
+   Journal Display (Shrikhand) sets page titles, group titles and big numbers.
+   Journal UI (Anek Latin) sets all other text and the full dashboard.
+   --accent is the orange of the VR logo. Text on paper uses --accent-text, because
+   the orange on white is 2.3:1.
+   Motion is for state and for 1 entrance: the visited tiles of the map. */
 
 @import './fonts.css';
 
 :root {
   /* Colour roles. The accent is the orange of the VR logo. */
   --paper: #FFFFFF;
-  --paper2: #F2F2F4;
-  --paper3: #E6E6EA;
+  --paper2: #F6F3FB;
+  --paper3: #E9E4F3;
   --surface: #FFFFFF;
-  --ink: #0C0D12;
-  --ink2: #2A2B31;
-  --ink3: #55565D;
-  --line: #D9DADF;
-  --line2: #8A8B92;
+  --ink: #1C1433;
+  --ink2: #3B3252;
+  --ink3: #645B7A;
+  --line: #DDD6E9;
+  --line2: #92889F;
   --line-dark: var(--ink);
   --accent: #F08A1C;
   --accent-text: #A14F00;
-  --accent-soft: #FCE7CF;
+  --accent-soft: #FFE6C7;
   --done: var(--accent-text);
   --done-soft: var(--accent-soft);
-  --danger: #AF2B25;
-  --danger-soft: #FFE7E3;
+  --danger: #B3262B;
+  --danger-soft: #FFE5E3;
   --sample: #C5953B;
   --sample-soft: #F9EACA;
   --sample-text: #664610;
-  --on-accent: #0C0D12;
+  --on-accent: #1C1433;
   --on-ink: #FFFFFF;
   --inverse-bg: #FFFFFF;
-  --inverse-text: #0C0D12;
-  --inverse-muted: #BFC0C5;
-  --field-edge: #75767D;
+  --inverse-text: #1C1433;
+  --inverse-muted: #C3BAD6;
+  --field-edge: #7A708F;
   --focus: #C2620A;
-  --focus-on-ink: #F5A24A;
-  --footer-bg: #0C0D12;
-  --footer-text: #F3F3F5;
-  --footer-muted: #B9BAC0;
-  --footer-faint: #A0A1A7;
-  --footer-icon: #B9BAC0;
-  --footer-line: #323238;
-  --footer-hover: #F5A24A;
-  --sidebar-bg: #0C0D12;
-  --sidebar-text: #F3F3F5;
-  --sidebar-muted: #9A9BA1;
-  --sidebar-nav: #CCCDD2;
-  --sidebar-hover-bg: #1C1C23;
-  --sidebar-hover-text: #FAFAFB;
-  --sidebar-line: #2D2D33;
-  --backdrop: oklch(16% 0.012 280 / 0.72);
-  --backdrop-soft: oklch(16% 0.012 280 / 0.6);
-  --shadow: none;
-  --shadow-lift: none;
-  --bar-bg: var(--paper);
+  --focus-on-ink: #FFB71B;
+  --footer-bg: #1C1433;
+  --footer-text: #F6F3FB;
+  --footer-muted: #C3BAD6;
+  --footer-faint: #A99FBF;
+  --footer-icon: #F6F3FB;
+  --footer-line: #43385F;
+  --footer-hover: #FFB71B;
+  --sidebar-bg: #1C1433;
+  --sidebar-text: #F6F3FB;
+  --sidebar-muted: #A99FBF;
+  --sidebar-nav: #D5CDE4;
+  --sidebar-hover-bg: #2E2449;
+  --sidebar-hover-text: #FFFFFF;
+  --sidebar-line: #3A3056;
+  --backdrop: oklch(20% 0.06 295 / 0.78);
+  --backdrop-soft: oklch(20% 0.06 295 / 0.6);
+
+  /* Section colours. Ink on each is 7:1 or more. */
+  --marigold: #FFB71B;
+  --sky: #74BDFF;
+  --pink: #FF9DC3;
+  --parrot: #72D494;
+  --lilac: #C6B3FF;
+  --tangerine: #FF9159;
+  --lemon: #FFDD55;
+  --teal: #62D3C8;
+  /* Print colours for the map tiles. White on each is 4.5:1 or more. */
+  --print-red: #CF2136;
+  --print-blue: #2446D8;
+  --print-green: #0B7546;
+  --print-plum: #8A1C7C;
 
   --font-display: 'Journal Display', 'Journal Display Fallback', Georgia, serif;
   --font-text: 'Journal UI', ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -141,39 +145,55 @@
 }
 
 html[data-theme='dark'] {
-  --paper: #0E0F14;
-  --paper2: #17181D;
-  --paper3: #202127;
-  --surface: #131318;
-  --ink: #F1EEE9;
-  --ink2: #CDCAC5;
-  --ink3: #A19E99;
-  --line: #2F3035;
-  --line2: #5C5D63;
-  --field-edge: #84858F;
+  --paper: #130D26;
+  --paper2: #1D1636;
+  --paper3: #2A2148;
+  --surface: #1A1330;
+  --ink: #F6F1FF;
+  --ink2: #D6CDE8;
+  --ink3: #A79CBF;
+  --line: #342A52;
+  --line2: #6B6088;
+  --field-edge: #8E83AA;
   --accent: #F08A1C;
-  --accent-text: #F59A3C;
-  --accent-soft: #3A2410;
-  --danger: #ED7668;
-  --danger-soft: #3E1F1B;
+  --accent-text: #FFA64A;
+  --accent-soft: #40260F;
+  --danger: #FF8478;
+  --danger-soft: #47191F;
   --sample: #D2A249;
   --sample-soft: #332710;
   --sample-text: #E9C67D;
-  --on-accent: #0C0D12;
-  --on-ink: #0E0F14;
-  --inverse-bg: #F1EEE9;
-  --inverse-text: #0E0F14;
-  --footer-bg: #1A1B21;
-  --footer-text: #F1EEE9;
-  --footer-line: #34353C;
-  --footer-hover: #F5A24A;
-  --sidebar-bg: #050509;
-  --sidebar-hover-bg: #15161B;
-  --sidebar-line: #232429;
+  --on-accent: #1C1433;
+  --on-ink: #130D26;
+  --inverse-bg: #F6F1FF;
+  --inverse-text: #130D26;
+  --footer-bg: #1D1636;
+  --footer-line: #42366A;
+  --sidebar-bg: #0D081C;
+  --sidebar-hover-bg: #1D1636;
+  --sidebar-line: #2A2148;
   --focus: #F08A1C;
-  --backdrop: oklch(8% 0.010 280 / 0.78);
-  --backdrop-soft: oklch(8% 0.010 280 / 0.66);
+  --backdrop: oklch(12% 0.04 295 / 0.82);
+  --backdrop-soft: oklch(12% 0.04 295 / 0.68);
+  --print-red: #E8475A;
+  --print-blue: #7C95FF;
+  --print-green: #3DB97D;
+  --print-plum: #D876CB;
   color-scheme: dark;
+}
+
+/* Section tones. --band is the ground, --band-title the lettering, --band-text the text. */
+[data-tone] { --tone: var(--marigold); --band: var(--tone); --band-title: var(--ink); --band-text: var(--ink); --band-line: color-mix(in oklab, var(--ink) 28%, transparent); }
+[data-tone='books'] { --tone: var(--sky); }
+[data-tone='sketch'] { --tone: var(--pink); }
+[data-tone='stats'] { --tone: var(--parrot); }
+[data-tone='notes'] { --tone: var(--lilac); }
+[data-tone='contact'] { --tone: var(--tangerine); }
+[data-tone='now'] { --tone: var(--lemon); }
+[data-tone='milestones'] { --tone: var(--teal); }
+html[data-theme='dark'] [data-tone] {
+  --band: color-mix(in oklab, var(--tone) 17%, var(--paper)); --band-title: var(--tone); --band-text: var(--ink);
+  --band-line: color-mix(in oklab, var(--tone) 40%, transparent);
 }
 
 /* ---------- Base ---------- */
@@ -887,7 +907,7 @@ input:disabled, select:disabled, textarea:disabled {
 .note-body li::marker { color: var(--accent-text); }
 .note-body blockquote {
   margin-left: 0; margin-right: 0; padding-left: var(--space-5);
-  border-left: 3px solid var(--accent); color: var(--ink); font-style: italic;
+  border-left: 3px solid var(--accent); color: var(--ink);
 }
 .note-body a {
   color: var(--ink); text-decoration: underline; text-decoration-color: var(--accent);

@@ -41,12 +41,12 @@ function thisYearDaysAgo(days: number): string {
 export const SAMPLE_PALETTE = {
   paper: '#FFFFFF',
   surface: '#FFFFFF',
-  ink: '#0C0D12',
-  ink2: '#2A2B31',
+  ink: '#1C1433',
+  ink2: '#3B3252',
   accent: '#F08A1C',
   done: '#A14F00',
   sampleSoft: '#F9EACA',
-  doneSoft: '#FCE7CF',
+  doneSoft: '#FFE6C7',
 } as const;
 
 function sampleSketchSvg(title: string, shapes: string, background: string): string {

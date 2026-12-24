@@ -68,7 +68,7 @@ function escapeXml(value: string): string {
  * change needs a change in this list too.
  */
 export const LOGO_COLOURS = {
-  ink: '#0C0D12',
+  ink: '#1C1433',
   paper: '#FFFFFF',
   accent: '#F08A1C',
 } as const;

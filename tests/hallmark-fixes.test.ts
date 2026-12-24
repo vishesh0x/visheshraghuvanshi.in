@@ -86,12 +86,12 @@ describe('count grammar', () => {
 
 describe('book cloth colours', () => {
   const allowed = new Set([
-    '#F2F2F4',
-    '#F9EACA',
-    '#FCE7CF',
-    '#E6E6EA',
-    '#0C0D12',
-    '#F08A1C',
+    '#CF2136',
+    '#FFB71B',
+    '#2446D8',
+    '#FF9DC3',
+    '#0B7546',
+    '#1C1433',
   ]);
 
   it('uses palette colours only', () => {
@@ -184,6 +184,17 @@ describe('token contrast', () => {
     }
   });
 
+  it('gives ink text 7 to 1 contrast on each section colour, and white 4.5 to 1 on each tile colour', () => {
+    const ink = tokenHex(light, light, '--ink')!;
+    for (const name of ['marigold', 'sky', 'pink', 'parrot', 'lilac', 'tangerine', 'lemon', 'teal']) {
+      expect(contrastRatio(tokenHex(light, light, `--${name}`)!, ink), name).toBeGreaterThanOrEqual(7);
+    }
+    for (const name of ['red', 'blue', 'green', 'plum']) {
+      expect(contrastRatio(tokenHex(light, light, `--print-${name}`)!, '#FFFFFF'), name).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(tokenHex(dark, light, `--print-${name}`)!, tokenHex(dark, light, '--paper')!), name).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   it('gives the footer focus ring 3 to 1 contrast or more', () => {
     for (const [theme, tokens] of [
       ['light', light],
@@ -194,7 +205,7 @@ describe('token contrast', () => {
       // theme. The fallback is the light ink value. The dark
       // theme --ink value is light, so --ink is not a safe
       // fallback for the footer background.
-      const footer = tokenHex(tokens, light, '--footer-bg') ?? '#0C0D12';
+      const footer = tokenHex(tokens, light, '--footer-bg') ?? '#1C1433';
       expect(focus, `--focus-on-ink in the ${theme} theme`).not.toBeNull();
       expect(contrastRatio(focus!, footer)).toBeGreaterThanOrEqual(3);
     }
