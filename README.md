@@ -83,21 +83,21 @@ The design is a contemporary magazine on plain white.
 The top bar is a plain row with a thin line.
 The active link has an orange underline.
 On a phone, a bar at the bottom shows the sections.
-The home page shows the newest entries as cards.
-Below the cards, books show covers and drawings show pictures.
-The footer is a dark panel.
+The home page shows each section as a band in its own colour.
+The first band has a map of India if a dream has the states as its steps.
+The footer is a dark panel with the name in painted letters.
 
 The clock shows only if the owner sets a location and a time zone.
 The owner sets both values in Settings.
 The clock does not show without both values.
 
-The light theme uses near-black ink and neutral greys.
-The dark theme uses a near-black page.
-The one accent color is orange.
+The design comes from Indian matchbox labels and painted signs.
+Each section has 1 flat colour, for example sky blue for books.
+The ink is a dark violet.
+The dark theme uses deep grounds with bright titles.
 
-Titles use Bricolage Grotesque in a narrow, heavy style.
-Text and notes use Source Serif 4.
-Controls use Bricolage Grotesque.
+Titles use Shrikhand.
+All other text uses Anek Latin.
 Dates and counts use tabular figures.
 Both fonts have an OFL license.
 The site serves its own font files.
