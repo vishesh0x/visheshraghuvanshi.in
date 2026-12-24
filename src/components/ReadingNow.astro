@@ -1,0 +1,39 @@
+---
+/** The book in progress: a large cover, the title and a progress bar. The home page and the bookshelf use it. */
+import BookCover from './BookCover.astro';
+import Icon from './Icon.astro';
+import Stars from './Stars.astro';
+import { bookProgressText, formatDateShort } from '../lib/site';
+import type { Book } from '../lib/types';
+
+interface Props {
+  book: Book;
+  coverUrl: string | null;
+  /** The heading level of the title. */
+  level?: 2 | 3;
+}
+const { book, coverUrl, level = 2 } = Astro.props;
+const Heading = level === 3 ? 'h3' : 'h2';
+---
+
+<article class="reading-now card-link">
+  <BookCover book={book} coverUrl={coverUrl} decorative eager={level === 2} />
+  <div>
+    <p class="reading-kicker">
+      {book.is_demo && <span class="chip chip-demo">Demo</span>}
+      Reading now
+    </p>
+    <Heading class="reading-title"><a class="stretched" href={`/bookshelf/${book.id}`}>{book.title}</a></Heading>
+    {book.author && <p class="reading-author">{book.author}</p>}
+    <div class="progress-line" role="img" aria-label={`${book.progress_percent} percent complete`}>
+      <span style={`transform:scaleX(${book.progress_percent / 100})`} />
+    </div>
+    <p class="reading-meta tnum">
+      <span>{bookProgressText(book)}</span>
+      {book.started_at && <span>Started on {formatDateShort(book.started_at)}</span>}
+      <Stars rating={book.rating} />
+      {book.favourite && <span class="fav-mark"><Icon name="heart" size={16} /> Favourite</span>}
+    </p>
+    {book.note && <p class="reading-note">{book.note}</p>}
+  </div>
+</article>

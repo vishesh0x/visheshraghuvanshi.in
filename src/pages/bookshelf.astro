@@ -6,6 +6,7 @@ import SectionHead from '../components/SectionHead.astro';
 import EmptyState from '../components/EmptyState.astro';
 import Stars from '../components/Stars.astro';
 import BookCover from '../components/BookCover.astro';
+import ReadingNow from '../components/ReadingNow.astro';
 import {
   formatDateShort,
   getAuthStatus,
@@ -30,26 +31,27 @@ const reading = books.filter((book) => book.status === 'reading');
 const featured = reading[0];
 const restReading = reading.slice(1);
 const finished = books.filter((book) => book.status === 'finished');
-const favourites = books.filter((book) => book.favourite);
+const favourites = books.filter((book) => book.favourite && book !== featured);
 const want = books.filter((book) => book.status === 'want');
 
+// The first book in progress is in the page head, so the filters do not count it.
 // A filter shows only when it has books. The row shows only when 2 or more groups have books.
 const GROUP_FILTERS = [
-  { key: 'reading', label: 'Reading now', count: reading.length },
+  { key: 'reading', label: 'Reading now', count: restReading.length },
   { key: 'finished', label: 'Finished', count: finished.length },
   { key: 'want', label: 'Want to read', count: want.length },
 ].filter((filter) => filter.count > 0);
 const FILTERS = GROUP_FILTERS.length >= 2
   ? [
-      { key: 'all', label: 'All', count: books.length },
+      { key: 'all', label: 'All', count: books.length - (featured ? 1 : 0) },
       ...GROUP_FILTERS,
       ...(favourites.length > 0 ? [{ key: 'favourite', label: 'Favourites', count: favourites.length }] : []),
     ]
   : [];
 
 const shelves = [
-  { key: 'reading', title: 'More books in progress', icon: 'bookmark', items: restReading },
-  { key: 'finished', title: 'Finished', icon: 'check-circle', items: finished },
+  { key: 'reading', title: 'More books in progress', items: restReading },
+  { key: 'finished', title: 'Finished', items: finished },
 ].filter((shelf) => shelf.items.length > 0);
 // Structured data and a description from the real books.
 const origin = (Astro.site ?? Astro.url).origin;
@@ -74,13 +76,14 @@ const shelfDescription = books.length
 <Base title="Bookshelf" description={shelfDescription} settings={settings} auth={auth} active="books" schema={pageSchema}>
   <div class="container">
     <SectionHead
-      icon="book"
       title="Bookshelf"
       aside={settings.aside_books}
       lede="Books I read now, books I finished, and books I want to read, with my notes."
       demo={hasDemo(books)}
       loggedIn={auth.authenticated}
-    />
+    >
+      {featured && <ReadingNow slot="picture" book={featured} coverUrl={img(featured.cover_image_key, 480, Astro.request)} />}
+    </SectionHead>
 
     {
       books.length === 0 ? (
@@ -109,62 +112,20 @@ const shelfDescription = books.length
             </div>
           )}
 
-          {featured && (
-            <section class="shelf-reading" data-shelf="reading" aria-labelledby="reading-heading">
-              <h2 id="reading-heading" class="reading-heading">
-                <Icon name="bookmark" size={24} />
-                <span>Reading now</span>
-              </h2>
-              <article class="reading-feature card-link rise" data-book data-status="reading" data-favourite={featured.favourite ? '1' : '0'}>
-                <BookCover book={featured} coverUrl={img(featured.cover_image_key, 480, Astro.request)} decorative />
-                <div>
-                  <h3>
-                    {featured.is_demo && (
-                      <span class="chip chip-demo">Demo</span>
-                    )}
-                    <a class="stretched" href={`/bookshelf/${featured.id}`}>{featured.title}</a>
-                  </h3>
-                  {featured.author && (
-                    <p class="reading-author">by {featured.author}</p>
-                  )}
-                  <div class="progress-line" role="img" aria-label={`${featured.progress_percent} percent complete`}>
-                    <span style={`transform:scaleX(${featured.progress_percent / 100})`} />
-                  </div>
-                  <p class="meta tnum">
-                    <span>{bookProgressText(featured)}</span>{' '}
-                    {featured.started_at && (
-                      <span>Started on {formatDateShort(featured.started_at)}</span>
-                    )}
-                  </p>
-                  {featured.note && <p class="reading-note">{featured.note}</p>}
-                  <p class="reading-meta">
-                    <Stars rating={featured.rating} />
-                    {featured.favourite && (
-                      <span class="fav-mark"><Icon name="heart" size={16} /> Favourite</span>
-                    )}
-                  </p>
-                </div>
-              </article>
-            </section>
-          )}
-
           {shelves.map((shelf) => (
             <section class="shelf-group" data-shelf={shelf.key} aria-labelledby={`shelf-${shelf.key}`}>
               <h2 id={`shelf-${shelf.key}`}>
-                <Icon name={shelf.icon} size={24} />
                 {shelf.title}
               </h2>
-              <div class="shelf">
-                {shelf.items.map((book, index) => (
+              <div class="cover-grid">
+                {shelf.items.map((book) => (
                   <article
-                    class="book card-link rise"
-                    style={`--d:${Math.min(index, 6) * 40}ms`}
+                    class="book card-link"
                     data-book
                     data-status={book.status}
                     data-favourite={book.favourite ? '1' : '0'}
                   >
                     <BookCover book={book} coverUrl={img(book.cover_image_key, 400, Astro.request)} decorative />
-                    <div class="shelf-board" aria-hidden="true" />
                     <h3>
                       {book.is_demo && (
                         <span class="chip chip-demo">Demo</span>
@@ -199,7 +160,6 @@ const shelfDescription = books.length
           {want.length > 0 && (
             <section class="shelf-group" data-shelf="want" aria-labelledby="shelf-want">
               <h2 id="shelf-want">
-                <Icon name="star" size={24} />
                 Want to read
                 <span class="group-count tnum">{want.length}</span>
               </h2>

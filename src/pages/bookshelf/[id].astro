@@ -55,6 +55,7 @@ const pageSchema: PageSchema | undefined = book
   settings={settings}
   auth={auth}
   active="books"
+  flood
   ogImage={coverUrl}
   ogImageAlt={book ? `Cover of ${book.title}` : undefined}
   ogType="article"
@@ -74,20 +75,18 @@ const pageSchema: PageSchema | undefined = book
           level={1}
         />
       ) : (
-        <article>
+        <article class="band book-page">
           <a class="back-link" href="/bookshelf"><Icon name="arrow-left" size={18} /> Bookshelf</a>
 
           <div class="reading-feature detail-feature">
-            <BookCover book={book} coverUrl={coverUrl} />
+            <BookCover book={book} coverUrl={coverUrl} eager />
             <div>
-              <header class="detail-head detail-head-flush">
+              <header>
                 {book.is_demo && <p class="detail-demo"><span class="chip chip-demo">Demo</span></p>}
                 <h1>{book.title}</h1>
-                {book.author && <p class="lede">by {book.author}</p>}
+                {book.author && <p class="lede">{book.author}</p>}
                 <p class="detail-meta">
-                  <span class={`chip ${book.status === 'finished' ? 'chip-done' : book.status === 'reading' ? 'chip-progress' : ''}`}>
-                    {BOOK_STATUS_LABELS[book.status]}
-                  </span>
+                  <span>{BOOK_STATUS_LABELS[book.status]}</span>
                   {book.favourite && (
                     <span class="fav-mark"><Icon name="heart" size={16} /> Favourite</span>
                   )}
@@ -113,7 +112,7 @@ const pageSchema: PageSchema | undefined = book
               </p>
               {book.note && (
                 <section class="detail-section" aria-labelledby="book-note-heading">
-                  <h2 id="book-note-heading"><Icon name="notebook" size={24} /> Note</h2>
+                  <h2 id="book-note-heading">Note</h2>
                   {book.note.split(/\n\s*\n/).map((paragraph) => <p>{paragraph}</p>)}
                 </section>
               )}

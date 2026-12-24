@@ -12,15 +12,17 @@ interface Props {
   coverUrl: string | null;
   /** In a list, the title next to the cover names the book, so the image has empty alt text. */
   decorative?: boolean;
+  /** The cover is on the first screen. */
+  eager?: boolean;
 }
-const { book, coverUrl, decorative = false } = Astro.props;
+const { book, coverUrl, decorative = false, eager = false } = Astro.props;
 const alt = decorative ? '' : book.cover_image_alt || `Cover of ${book.title}`;
 ---
 
 <div class="book-cover">
   {
     coverUrl ? (
-      <img src={coverUrl} alt={alt} loading="lazy" />
+      <img src={coverUrl} alt={alt} loading={eager ? 'eager' : 'lazy'} />
     ) : (
       <div class="cloth-cover" style={`background:${clothColour(book.title)};color:${clothTextColour(clothColour(book.title))}`} aria-hidden="true">
         <div class="cloth-frame">
