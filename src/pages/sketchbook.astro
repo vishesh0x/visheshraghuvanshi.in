@@ -22,10 +22,9 @@ const pageSchema: PageSchema = {
 };
 ---
 
-<Base title="Sketchbook" description={`Drawings by ${settings.display_name}, with dates. The newest drawing is first.`} settings={settings} auth={auth} active="sketch" schema={pageSchema}>
+<Base title="Sketchbook" description={`Drawings by ${settings.display_name}, with dates. The newest drawing is first.`} settings={settings} auth={auth} active="sketch" flood schema={pageSchema}>
   <div class="container">
     <SectionHead
-      icon="pencil"
       title="Sketchbook"
       aside={settings.aside_sketch}
       lede="My drawings, with the date of each one. Select a drawing to see it large."
@@ -45,7 +44,7 @@ const pageSchema: PageSchema = {
       ) : (
         <div class="sketch-grid">
           {drawings.map((drawing, index) => {
-            const thumb = img(drawing.image_key, 720, Astro.request);
+            const thumb = img(drawing.image_key, index === 0 ? 1200 : 720, Astro.request);
             const large = img(drawing.image_key, 1600, Astro.request);
             return (
               <figure class="sketch" id={`sketch-${drawing.id}`}>
