@@ -1716,6 +1716,8 @@ input:disabled, select:disabled, textarea:disabled {
 .stat-value span { color: var(--muted); font-size: 0.6em; }
 .stat-tile .progress-line { width: 100%; margin: var(--space-2) 0 0; }
 .stat-label .icon { flex: none; color: var(--accent); }
+.stat-label > span { text-wrap: balance; }
+@media (max-width: 560px) { .stat-tile a { padding: var(--space-4); } }
 .stat-label { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-2); font-size: var(--fs-md); font-weight: var(--weight-strong); line-height: 1.25; }
 
 /* ---------- Home: the picture ---------- */
