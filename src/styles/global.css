@@ -1817,7 +1817,7 @@ html[data-theme='dark'] .scene-front { background-image: url('/scene/front-night
 .flip-nav b { color: inherit; }
 .flip-nav .icon-button { color: var(--night); }
 .flip-nav .icon-button:hover { background: var(--sky); color: var(--night); }
-.flip-pages { position: relative; align-self: stretch; aspect-ratio: 5 / 4; touch-action: pan-y; cursor: grab; }
+.flip-pages { position: relative; align-self: stretch; width: 100%; aspect-ratio: 5 / 4; touch-action: pan-y; cursor: grab; }
 .leaf {
   position: absolute; inset: 0; background: var(--page); border-radius: 0 18px 18px 0; padding: clamp(14px, 3%, 32px);
   transform-origin: 0 50%; backface-visibility: hidden; background-image: linear-gradient(to right, rgb(20 32 79 / 0.12), transparent 26px);
