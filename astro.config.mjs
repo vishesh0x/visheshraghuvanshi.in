@@ -20,7 +20,7 @@ import cloudflare from '@astrojs/cloudflare';
 // That workflow also uses dashboard repository import.
 // The README upgrade section gives details.
 export default defineConfig({
-  site: 'https://www.visheshraghuvanshi.in',
+  site: 'https://visheshraghuvanshi.in',
   output: 'server',
   adapter: cloudflare({
     // R2 stores all uploaded images.

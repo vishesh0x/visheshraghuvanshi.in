@@ -17,7 +17,7 @@ workers_dev = false
 
 # Each deploy connects these domains to the Worker.
 # Cloudflare creates the DNS records and the certificates.
-# The Worker sends apex visitors to the www domain.
+# The Worker sends www visitors to the apex domain.
 # Fork owners must use their own domains or remove this block.
 routes = [
   { pattern = "visheshraghuvanshi.in", custom_domain = true },
