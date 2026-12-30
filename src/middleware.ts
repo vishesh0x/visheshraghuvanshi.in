@@ -22,10 +22,10 @@ const NO_STORE_PREFIXES = [
 ];
 
 export const onRequest = defineMiddleware(async (context, next) => {
-  // The site has 1 address. The www address sends each visitor to it.
+  // The www address is canonical. Send the apex address there.
   const url = new URL(context.request.url);
-  if (url.hostname.startsWith('www.')) {
-    url.hostname = url.hostname.slice(4);
+  if (url.hostname === 'visheshraghuvanshi.in') {
+    url.hostname = `www.${url.hostname}`;
     return withSecurityHeaders(new Response(null, { status: 308, headers: { location: url.href } }), url.href);
   }
   const cacheable = isCacheablePageRequest(context.request);
